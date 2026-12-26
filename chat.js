@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   CESC HUB — CHAT LOGIC (Phase 1.7)
+   NAINET — CHAT LOGIC (Phase 1.7)
    Inbox + Global + DMs + Groups + Notes + Receipts + Presence
    + Windowed message loading (20/page) + Typing indicator
    ═══════════════════════════════════════════════════════════ */
@@ -1210,7 +1210,7 @@ function renderInbox() {
   const globalLastMsg = globalEntry?.lastMessage;
   const globalPreviewText = globalLastMsg
     ? buildPreviewText(globalLastMsg)
-    : 'Everyone in CESC';
+    : 'Everyone on NAINET';
 
   list.appendChild(buildInboxRow({
     kind: 'global',
@@ -1909,7 +1909,7 @@ async function openGlobalChat() {
   renderInbox();
   updateChatHeader({
     name: 'Global Chat',
-    sub: 'Everyone in CESC',
+    sub: 'Everyone on NAINET',
     avatarType: 'global'
   });
   showChatView();
@@ -2932,10 +2932,10 @@ function updateBadgeCounter() {
   if (document.hidden) {
     if (unreadCount > 0) {
       const label = unreadCount > 99 ? '99+' : unreadCount;
-      document.title = `(${label}) CESC Hub — Chat`;
+      document.title = `(${label}) NAINET — Chat`;
       if ('setAppBadge' in navigator) navigator.setAppBadge(unreadCount).catch(() => {});
     } else {
-      document.title = 'CESC Hub — Chat';
+      document.title = 'NAINET — Chat';
       if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
     }
   }
@@ -4061,7 +4061,7 @@ async function pageInit() {
     isPageVisible = !document.hidden;
     if (isPageVisible) {
       unreadCount = 0;
-      document.title = 'CESC Hub — Chat';
+      document.title = 'NAINET — Chat';
       if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
       window.updateLastSeen?.();
     }
