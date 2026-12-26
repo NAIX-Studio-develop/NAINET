@@ -1632,3 +1632,8 @@ html::-webkit-scrollbar {
     position: relative;
   }
 }
+
+/* QUARK identity mark — static three-electron symbol */
+.quark-symbol{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.18em;flex:0 0 auto;overflow:visible}
+.nav-icon .quark-symbol,.downbar-icon .quark-symbol,.downbar-more-icon .quark-symbol{width:1.35em;height:1.35em}
+.di-icon .quark-symbol{width:1.1em;height:1.1em}
