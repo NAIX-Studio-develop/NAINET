@@ -1,0 +1,8 @@
+{
+  "name": "NAINET",
+  "short_name": "NAINET",
+  "start_url": "./login.html",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#4a9eff"
+}
