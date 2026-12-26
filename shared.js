@@ -89,12 +89,12 @@ function downbarMoreItem(href, icon, label, opts) {
 
 // ── HEADER ──
 function renderHeaderNav() {
-  const title = document.body.dataset.pageTitle || 'CESC Hub';
+  const title = document.body.dataset.pageTitle || 'NAINET';
   return ''
     + '<header class="top-header">'
     +   '<div class="header-left">'
     +     '<a href="' + appPath('/') + '" class="header-logo">'
-    +       '<img src="https://uploads.onecompiler.io/43m56waex/44huzak7q/232a0cec-1d90-4e0b-8377-41d13d78b763.png" alt="CESC Hub"/>'
+    +       '<img src="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png" alt="NAINET"/>'
     +     '</a>'
     +     '<span class="header-page-title">' + title + '</span>'
     +   '</div>'
@@ -116,7 +116,7 @@ function renderHeaderNav() {
     +       '<div class="profile-dropdown" id="profile-dropdown">'
     +         '<div class="dd-header">'
     +           '<div class="dd-name" id="dd-name">—</div>'
-    +           '<div class="dd-sub">CESC Hub member</div>'
+    +           '<div class="dd-sub">NAINET member</div>'
     +         '</div>'
     +         '<a href="' + appPath('/profiles') + '" class="dd-item"><span class="di-icon"><i class="fas fa-user"></i></span> My Profile</a>'
     +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
