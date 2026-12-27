@@ -1598,7 +1598,12 @@ async function loadComments(postId) {
   comments.forEach((c) => {
     const isOwnComment = window.currentUser && c.username === window.currentUser.username;
     const item = document.createElement('div');
-    item.className = 'comment-item';
+    item.className = c.parent_comment_id ? 'comment-item comment-reply' : 'comment-item';
+    if (c.parent_comment_id) {
+      item.style.marginLeft = '22px';
+      item.style.borderLeft = '2px solid var(--border)';
+      item.style.paddingLeft = '10px';
+    }
     item.appendChild(window.buildAvatar(c.username, window.pfpCache[c.username] || null, 28, 'comment-av'));
     const body = document.createElement('div');
     body.className = 'comment-body';
