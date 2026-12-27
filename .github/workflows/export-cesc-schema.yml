@@ -1,0 +1,36 @@
+name: Export CESC Hub schema
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out NAINET
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Export CESC public schema
+        env:
+          CESC_DB_URL: ${{ secrets.CESC_DB_URL }}
+        run: |
+          test -n "$CESC_DB_URL"
+          supabase db dump --db-url "$CESC_DB_URL" --schema public -f cesc_public_schema.sql
+
+      - name: Commit exported schema
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cesc_public_schema.sql
+          git commit -m "Export CESC Hub public schema" || echo "No schema changes"
+          git push
