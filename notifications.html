@@ -1,1 +1,281 @@
-<!-- NAINET placeholder: future page. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NAINET — Notifications</title>
+<meta name="theme-color" content="#4a9eff">
+<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
+<link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="./shared.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="./shared.js"></script>
+<link rel="stylesheet" href="./css/notifications.css"/>
+<script src="./js/theme-presets.js"></script>
+<script src="./js/theme-engine.js"></script>
+</head>
+<body data-page-title="Notifications">
+<div id="loading-screen">
+  <div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+  <div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div>
+  <div class="loading-progress-wrap"><div class="loading-progress-bar"><div class="loading-progress-fill" id="loading-progress-fill"></div></div><div class="loading-progress-text" id="loading-progress-text">0%</div></div>
+  <div class="loading-status"><div class="loading-status-friendly" id="loading-status-friendly">Initializing...</div><div class="loading-status-technical" id="loading-status-technical">Starting up</div></div>
+  <div class="loading-error" id="loading-error"><div class="loading-error-friendly" id="loading-error-friendly"></div><div class="loading-error-technical" id="loading-error-technical"></div><div class="loading-error-bar"><div class="loading-error-fill"></div></div><button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()"><i class="fas fa-redo"></i> Retry</button></div>
+  <div class="loading-debug-hint">[ESC] force show</div>
+</div>
+<div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="toast" id="toast"></div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+<div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+<div id="app-header"></div>
+<div id="app-sidebar"></div>
+<main class="main">
+  <div class="page-header notif-page-header">
+    <div><h1>Notifications</h1><p id="notif-subtitle">Loading...</p></div>
+    <button class="mark-all-btn" id="mark-all-btn" onclick="window.markAllNotificationsRead()">Mark all read</button>
+  </div>
+  <div class="notif-list" id="notif-list">
+    <div class="skel-notif"><div class="skel-av"></div><div class="skel-lines"><div class="skel-line long"></div><div class="skel-line short"></div></div></div>
+    <div class="skel-notif"><div class="skel-av"></div><div class="skel-lines"><div class="skel-line long"></div><div class="skel-line short"></div></div></div>
+  </div>
+</main>
+<div id="app-downbar"></div>
+<div id="app-downbar-more"></div>
+<script>
+const NOTIF_PAGE_SIZE = 50;
+let notificationRows = [];
+let notificationRefreshTimer = null;
+let notificationRefreshBusy = false;
+
+function notificationLabel(type) {
+  const labels = {
+    new_follower: 'started following you',
+    follow_request: 'requested to follow you',
+    follow_accepted: 'accepted your follow request',
+    post_like: 'liked your post',
+    post_comment: 'commented on your post',
+    comment_reply: 'replied to your comment',
+    post_share: 'shared your post',
+    direct_message: 'sent you a message',
+    message_request: 'sent you a message request',
+    message_request_accepted: 'accepted your message request',
+    product_updates: 'NAINET has an update for you'
+  };
+  return labels[type] || 'sent you a notification';
+}
+
+function notificationIcon(type) {
+  const icons = {
+    new_follower: 'fa-user-plus', follow_request: 'fa-user-clock',
+    follow_accepted: 'fa-user-check', post_like: 'fa-heart',
+    post_comment: 'fa-comment', comment_reply: 'fa-reply',
+    post_share: 'fa-share-nodes', direct_message: 'fa-message',
+    message_request: 'fa-envelope', message_request_accepted: 'fa-envelope-open',
+    product_updates: 'fa-bullhorn'
+  };
+  return icons[type] || 'fa-bell';
+}
+
+function notificationIconColor(type) {
+  if (type === 'post_like') return '#ff4d6d';
+  if (type.startsWith('follow')) return 'var(--yellow)';
+  if (type.includes('message') || type === 'direct_message') return 'var(--neon2)';
+  if (type === 'product_updates') return 'var(--yellow)';
+  return 'var(--neon)';
+}
+
+function setNotificationBadges(unread) {
+  const label = unread > 99 ? '99+' : String(unread);
+  ['notif-badge', 'notif-nav-badge', 'downbar-more-notif-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = label;
+    el.classList.toggle('show', unread > 0);
+  });
+}
+
+async function loadNotifications() {
+  if (!window.session || notificationRefreshBusy) return;
+  notificationRefreshBusy = true;
+  try {
+    const { data, error } = await window.supabaseClient
+      .from('notifications')
+      .select('id,recipient_id,actor_id,type,post_id,comment_id,follow_id,metadata,is_read,read_at,created_at')
+      .eq('recipient_id', window.session.user.id)
+      .order('created_at', { ascending: false })
+      .limit(NOTIF_PAGE_SIZE);
+    if (error) throw error;
+
+    const rows = data || [];
+    const actorIds = [...new Set(rows.map(row => row.actor_id).filter(Boolean))];
+    let profilesById = {};
+    if (actorIds.length) {
+      const { data: profiles, error: profileError } = await window.supabaseClient
+        .from('profiles').select('id,username,display_name,pfp_url').in('id', actorIds);
+      if (profileError) throw profileError;
+      profilesById = Object.fromEntries((profiles || []).map(profile => [profile.id, profile]));
+    }
+
+    notificationRows = rows.map(row => ({
+      ...row,
+      actor: profilesById[row.actor_id] || null,
+      metadata: row.metadata || {}
+    }));
+    renderNotifications();
+    const unread = rows.filter(row => !row.is_read).length;
+    setNotificationBadges(unread);
+  } catch (error) {
+    console.error('loadNotifications:', error);
+    const list = document.getElementById('notif-list');
+    if (list) list.innerHTML = '<div class="notif-error">Could not load notifications. Please refresh the page.</div>';
+  } finally {
+    notificationRefreshBusy = false;
+  }
+}
+
+function renderNotifications() {
+  const list = document.getElementById('notif-list');
+  const subtitle = document.getElementById('notif-subtitle');
+  if (!list || !subtitle) return;
+  const unread = notificationRows.filter(row => !row.is_read).length;
+  subtitle.textContent = notificationRows.length + ' total · ' + unread + ' unread';
+  const markAll = document.getElementById('mark-all-btn');
+  if (markAll) markAll.disabled = unread === 0;
+
+  if (!notificationRows.length) {
+    list.innerHTML = '<div class="empty-notifs"><div class="big"><i class="fas fa-bell"></i></div><div>No notifications yet.<br>They will appear here when someone interacts with you.</div></div>';
+    return;
+  }
+  list.replaceChildren(...notificationRows.map((row, index) => buildNotificationRow(row, index)));
+}
+
+function buildNotificationRow(row, index) {
+  const item = document.createElement('article');
+  item.className = 'notif-item' + (row.is_read ? '' : ' unread');
+  item.style.animationDelay = (index * 0.035) + 's';
+
+  const avatar = document.createElement('div');
+  avatar.className = 'notif-av';
+  const actor = row.actor;
+  const username = actor?.username || '';
+  const initial = document.createElement('span');
+  initial.textContent = (actor?.display_name || username || 'N')[0].toUpperCase();
+  avatar.appendChild(initial);
+  if (actor?.pfp_url) {
+    const img = document.createElement('img');
+    img.src = actor.pfp_url;
+    img.alt = '';
+    img.onload = () => { img.classList.add('loaded'); initial.style.display = 'none'; };
+    img.onerror = () => img.remove();
+    avatar.appendChild(img);
+  }
+  item.appendChild(avatar);
+
+  const body = document.createElement('div');
+  body.className = 'notif-body';
+  const text = document.createElement('div');
+  text.className = 'notif-text';
+  const name = document.createElement('strong');
+  name.textContent = actor?.display_name || (username ? '@' + username : 'NAINET');
+  text.append(name, document.createTextNode(' ' + notificationLabel(row.type)));
+  body.appendChild(text);
+
+  const preview = row.metadata?.preview || row.metadata?.message_preview || row.metadata?.content_preview;
+  if (preview) {
+    const previewEl = document.createElement('div');
+    previewEl.className = 'notif-preview';
+    previewEl.textContent = '“' + String(preview).slice(0, 180) + '”';
+    body.appendChild(previewEl);
+  }
+  const time = document.createElement('div');
+  time.className = 'notif-time';
+  time.textContent = window.timeAgo(row.created_at);
+  body.appendChild(time);
+  item.appendChild(body);
+
+  const icon = document.createElement('div');
+  icon.className = 'notif-type-icon';
+  icon.innerHTML = '<i class="fas ' + notificationIcon(row.type) + '"></i>';
+  icon.style.color = notificationIconColor(row.type);
+  item.appendChild(icon);
+
+  item.addEventListener('click', async () => {
+    if (!row.is_read) {
+      const { error } = await window.supabaseClient.from('notifications')
+        .update({ is_read: true }).eq('id', row.id).eq('recipient_id', window.session.user.id);
+      if (error) {
+        console.error('mark notification read:', error);
+        window.showToast('Could not mark notification as read', 'error');
+        return;
+      }
+      row.is_read = true;
+      renderNotifications();
+      setNotificationBadges(notificationRows.filter(item => !item.is_read).length);
+    }
+    navigateFromNotification(row);
+  });
+  item.setAttribute('role', 'button');
+  item.setAttribute('tabindex', '0');
+  item.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); item.click(); }
+  });
+  return item;
+}
+
+function navigateFromNotification(row) {
+  const meta = row.metadata || {};
+  if (['new_follower','follow_request','follow_accepted'].includes(row.type)) {
+    // NAINET has no standalone public profile route yet.
+    window.location.href = './index.html';
+  } else if (['post_like','post_comment','post_share','comment_reply'].includes(row.type) && row.post_id) {
+    window.location.href = './index.html?post=' + encodeURIComponent(row.post_id);
+  } else if (['direct_message','message_request','message_request_accepted'].includes(row.type)) {
+    window.location.href = './chat.html';
+  }
+}
+
+window.markAllNotificationsRead = async function() {
+  if (!window.session) return;
+  const button = document.getElementById('mark-all-btn');
+  if (button) button.disabled = true;
+  try {
+    const { error } = await window.supabaseClient.from('notifications')
+      .update({ is_read: true })
+      .eq('recipient_id', window.session.user.id)
+      .eq('is_read', false);
+    if (error) throw error;
+    notificationRows.forEach(row => { row.is_read = true; });
+    renderNotifications();
+    setNotificationBadges(0);
+    window.showToast('All caught up', 'success');
+  } catch (error) {
+    console.error('markAllNotificationsRead:', error);
+    window.showToast('Could not mark notifications as read', 'error');
+    if (button) button.disabled = false;
+  }
+};
+
+async function pageInit() {
+  defineLoadingSteps([
+    { id: 'notifications', label: 'Loading notifications...', technical: 'Fetching your notifications' },
+    { id: 'ready', label: 'Done!', technical: 'Notifications ready' }
+  ]);
+  nextLoadingStep();
+  await loadNotifications();
+  nextLoadingStep();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initPage(pageInit));
+} else {
+  initPage(pageInit);
+}
+
+window.addEventListener('beforeunload', () => {
+  if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
+});
+</script>
+</body>
+</html>
