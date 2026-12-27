@@ -21,6 +21,13 @@ function appPath(path = '') {
 let session = null;
 let currentUser = null;
 const pfpCache = {};
+
+// Keep the shared session state synchronized with Supabase Auth.
+// The callback stays synchronous; page-specific work happens after auth calls resolve.
+supabaseClient.auth.onAuthStateChange((event, nextSession) => {
+  session = nextSession || null;
+  if (event === 'SIGNED_OUT') currentUser = null;
+});
 let isDownbarMoreOpen = false;
 let _loadingSteps = [];
 let _currentStepIndex = 0;
