@@ -2639,3 +2639,9 @@
 .group-create-card>button:last-child{padding:11px;border:0;border-radius:9px;background:var(--neon);color:#111;font-weight:800;cursor:pointer}
 .group-create-card>button:disabled{opacity:.55;cursor:wait}
 .group-create-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:var(--muted);font-size:1.5rem;cursor:pointer}
+
+.group-details-members{display:grid;gap:7px;max-height:220px;overflow:auto;padding:10px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.group-details-member{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 9px;border-radius:8px;background:var(--surface);font-size:.82rem;color:var(--text)}
+.group-details-member small{color:var(--muted);font-size:.7rem}
+.group-details-card>button:not(.group-create-close){padding:10px;border:0;border-radius:8px;background:var(--neon);color:#111;font-weight:800;cursor:pointer}
+.group-details-card .group-details-leave{background:transparent!important;color:#e07878!important;border:1px solid rgba(224,120,120,.35)!important}
