@@ -703,21 +703,7 @@ async function submitPost() {
     return;
   }
 
-  // CEIN award for post — server-side, idempotent, capped at 3/day
-  if (insertedPost?.id) {
-    try {
-      const { data: cein } = await window.supabaseClient.rpc('award_post_cein', {
-        p_post_id: insertedPost.id
-      });
-      if (cein && cein.ok) {
-        window.showToast(`📝 posted · +${cein.amount} QUARK`, 'success');
-        await refreshCEINDisplays();
-      }
-    } catch (e) {
-      console.error('award_post_cein failed:', e);
-    }
-  }
-
+  // Post creation is complete; feed state is refreshed below.
   document.getElementById('post-ta').value = '';
   document.getElementById('post-preview').innerHTML = '';
   document.getElementById('post-preview-wrap').classList.remove('show');
@@ -1229,7 +1215,8 @@ function trackViewsForVisiblePosts() {
       if (viewTrackedThisSession.has(id)) return;
       viewTrackedThisSession.add(id);
       window.supabaseClient
-        .rpc('record_post_view', { p_post_id: id })
+        .from('post_views')
+        .insert({ post_id: id, viewer_id: window.session.user.id })
         .then(() => {}, () => {});
       observer.unobserve(entry.target);
     });
@@ -1630,20 +1617,6 @@ async function submitComment(postId) {
     return;
   }
 
-  // CEIN award for comment — server-side, idempotent, capped at 10/day
-  if (insertedComment?.id) {
-    try {
-      const { data: cein } = await window.supabaseClient.rpc('award_comment_cein', {
-        p_comment_id: insertedComment.id
-      });
-      if (cein && cein.ok) {
-        window.showToast(`💬 +${cein.amount} QUARK`, 'success');
-        await refreshCEINDisplays();
-      }
-    } catch (e) {
-      console.error('award_comment_cein failed:', e);
-    }
-  }
   
   input.value = '';
   
