@@ -2705,7 +2705,12 @@ async function saveEdit() {
 
   const currentAttachments = Array.isArray((window.__nainetEditingMessage||{}).attachments) ? window.__nainetEditingMessage.attachments : [];
   let nextAttachments = currentAttachments.filter(a => a && a.type !== 'image');
-  if (document.getElementById('image-preview-wrap').classList.contains('show') && image_url) nextAttachments = [...nextAttachments,{type:'image',url:image_url}];
+  if (document.getElementById('image-preview-wrap').classList.contains('show') && image_url) {
+    const existingImage = currentAttachments.find(a => a && a.type === 'image');
+    nextAttachments = [...nextAttachments, newlyUploadedEditPath
+      ? { type: 'image', path: newlyUploadedEditPath }
+      : (existingImage?.path ? existingImage : { type: 'image', url: image_url })];
+  }
   const updateData = { content: newText || '📷', attachments: nextAttachments };
 
   const { error } = await window.supabaseClient.from('messages')
