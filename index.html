@@ -303,6 +303,7 @@ const POSTS_PER_BATCH = 10;
 const FEED_TAB_KEY = 'nainet_feed_tab';
 
 let pendingImageFile = null;
+let uploadedImagePath = null;
 let emojiPickerInitialized = false;
 let allPosts = [];
 let currentBatch = 0;
@@ -631,6 +632,12 @@ function confirmLink() {
 function handleImageUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
+  const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+  if (!allowedImageTypes.has(file.type)) {
+    window.showToast('Use a JPEG, PNG, GIF or WebP image', 'error');
+    e.target.value = '';
+    return;
+  }
   if (file.size > MAX_IMAGE_SIZE) {
     window.showToast(`Image too large (${(file.size/1024).toFixed(0)}KB). Max 500KB`, 'error');
     e.target.value = '';
@@ -657,7 +664,9 @@ function removeImage() {
 
 async function uploadImage(file) {
   if (!file) return null;
-  const ext = file.name.split('.').pop();
+  const extByType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
+  const ext = extByType[file.type];
+  if (!ext) return null;
   const path = `${window.session.user.id}/${Date.now()}.${ext}`;
   const { error } = await window.supabaseClient.storage.from('post-images').upload(path, file, {
     contentType: file.type
@@ -666,6 +675,7 @@ async function uploadImage(file) {
     window.showToast('Image upload failed: ' + error.message, 'error');
     return null;
   }
+  uploadedImagePath = path;
   const { data: urlData } = window.supabaseClient.storage.from('post-images').getPublicUrl(path);
   return urlData.publicUrl;
 }
@@ -706,6 +716,10 @@ async function submitPost() {
   }).select('id').single();
 
   if (error) {
+    if (uploadedImagePath) {
+      await window.supabaseClient.storage.from('post-images').remove([uploadedImagePath]);
+      uploadedImagePath = null;
+    }
     window.showToast('post failed: ' + error.message, 'error');
     btn.disabled = false;
     btn.innerHTML = '<span>Post</span> <i class="fas fa-paper-plane"></i>';
@@ -719,6 +733,7 @@ async function submitPost() {
   document.getElementById('post-img-preview').classList.remove('show');
   document.getElementById('post-link-preview-modal').classList.remove('show');
   pendingImageFile = null;
+  uploadedImagePath = null;
   btn.disabled = false;
   btn.innerHTML = '<span>Post</span> <i class="fas fa-paper-plane"></i>';
 
