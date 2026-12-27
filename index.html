@@ -1098,16 +1098,11 @@ async function loadFeed() {
   const feedEl = document.getElementById('feed');
 
   // Fetch posts + profiles in parallel
-  const [postsRes, profilesRes] = await Promise.all([
-    window.supabaseClient
-      .from('posts')
-      .select('*')
-      .eq('status', 'published')
-      .order('created_at', { ascending: false }),
-    window.supabaseClient
-      .from('profiles')
-      .select('username, pfp_url')
-  ]);
+  const postsRes = await window.supabaseClient
+    .from('posts')
+    .select('*')
+    .eq('status', 'published')
+    .order('created_at', { ascending: false });
 
   if (postsRes.error) {
     window.showToast('could not load feed: ' + postsRes.error.message, 'error');
@@ -1217,8 +1212,7 @@ async function loadFeed() {
     document.getElementById('feed-loading').textContent = 'Scroll for more posts...';
   }
 
-  // Track views on visible posts (debounced, once per post per session)
-  setTimeout(() => trackViewsForVisiblePosts(), 800);
+  // View tracking will be enabled after its NAINET RPC is implemented.
 }
 
 // ═══════════════════════════════════════════════════════════
