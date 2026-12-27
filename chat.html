@@ -122,6 +122,7 @@ if ('serviceWorker' in navigator) {
       
       <!-- Chat list / search results -->
       <div id="message-request-panel" class="message-request-panel"></div>
+      <button class="new-group-btn" type="button" onclick="window.openCreateGroupModal()"><i class="fas fa-users"></i> New group</button>
       <div class="inbox-list" id="inbox-list">
         <!-- rendered by js/chat.js -->
       </div>
@@ -306,6 +307,21 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
+
+
+<div class="group-create-overlay" id="group-create-modal" onclick="if(event.target===this)window.closeCreateGroupModal()">
+  <section class="group-create-card" role="dialog" aria-modal="true" aria-labelledby="group-create-title">
+    <button class="group-create-close" type="button" onclick="window.closeCreateGroupModal()" aria-label="Close">×</button>
+    <h2 id="group-create-title">Create a group</h2>
+    <p>Choose a name and add members by their NAINET usernames.</p>
+    <label for="group-name-input">Group name</label>
+    <input id="group-name-input" maxlength="60" placeholder="e.g. Project team">
+    <label for="group-members-input">Member usernames</label>
+    <textarea id="group-members-input" rows="3" placeholder="username1, username2"></textarea>
+    <small>Separate usernames with commas or spaces. You’ll be the group owner.</small>
+    <button id="group-create-submit" type="button" onclick="window.createGroupConversation()">Create group</button>
+  </section>
+</div>
 
 <div id="app-downbar"></div>
 
