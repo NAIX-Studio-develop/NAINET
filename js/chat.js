@@ -994,7 +994,7 @@ async function openGroupConversation(conversationId){
   const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=(convo.memberCount||0)+' members';
   const av=document.getElementById('chat-head-avatar');if(av)av.innerHTML='<span><i class="fas fa-users"></i></span>';
   showChatView();setMobileView('chat');
-  await loadMessagesForChat();setupRealtimeForChat();await markConversationRead(convo.id);
+  await loadMessagesForChat();setupRealtimeForChat();subscribeMessageReads(convo.id);await markConversationRead(convo.id);
   pushUrl(convo.id);
 }
 
@@ -1633,6 +1633,7 @@ async function openConversationBySlug(slug,hintUsername) {
   const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
+  teardownMessageReads();
   const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='none';
   renderInbox();updateChatHeader({name:activeChat.displayName,sub:'@'+profile.username,avatarType:'user',avatarUser:profile});showChatView();setMobileView('chat');await loadMessagesForChat();
   if(activeChat.conversationId){setupRealtimeForChat();await markConversationRead(activeChat.conversationId);}
@@ -1914,9 +1915,8 @@ function teardownMessageReads() {
 // ── READ RECEIPTS ──
 // ═══════════════════════════════════════════════════════════
 function attachAllReceipts() {
-  // Per-message seen_at receipts belong to the retired CESC schema.
+  // NAINET displays group read positions, not per-message DM delivery receipts.
   document.querySelectorAll('.msg-receipt').forEach(el => el.remove());
-  return;
   
   if (!activeChat || activeChat.type !== 'dm') return;
 
