@@ -1081,7 +1081,7 @@ function closeCreateGroupModal(){
 async function createGroupConversation(){
   const name=(document.getElementById('group-name-input')?.value||'').trim();
   const raw=(document.getElementById('group-members-input')?.value||'').trim();
-  const usernames=[...new Set(raw.split(/[,\\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
+  const usernames=[...new Set(raw.split(/[,\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   if(!name){window.showToast('Enter a group name.','error');return;}
   if(!usernames.length){window.showToast('Add at least one member username.','error');return;}
   if(usernames.includes(username.toLowerCase())){window.showToast('You are already added as the group owner.','error');return;}
