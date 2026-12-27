@@ -2,6 +2,9 @@ name: Export CESC Hub schema
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/export-cesc-schema.yml"
 
 permissions:
   contents: write
