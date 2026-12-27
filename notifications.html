@@ -257,14 +257,32 @@ window.markAllNotificationsRead = async function() {
   }
 };
 
-async function pageInit() {
+function definePageSteps() {
   defineLoadingSteps([
+    { id: 'theme', label: 'Loading theme...', technical: 'Applying saved theme preferences' },
+    { id: 'auth', label: 'Connecting...', technical: 'Checking authentication' },
+    { id: 'profile', label: 'Loading profile...', technical: 'Fetching your account' },
+    { id: 'pfp', label: 'Loading avatars...', technical: 'Preparing profile pictures' },
     { id: 'notifications', label: 'Loading notifications...', technical: 'Fetching your notifications' },
+    { id: 'online', label: 'Checking online status...', technical: 'Finishing page setup' },
     { id: 'ready', label: 'Done!', technical: 'Notifications ready' }
   ]);
-  nextLoadingStep();
+}
+
+async function pageInit() {
+  definePageSteps();
+  nextLoadingStep(); // theme
+  nextLoadingStep(); // auth
+  nextLoadingStep(); // profile
+  nextLoadingStep(); // pfp
+  nextLoadingStep(); // notifications
   await loadNotifications();
-  nextLoadingStep();
+  nextLoadingStep(); // online
+  nextLoadingStep(); // ready
+  if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
+  notificationRefreshTimer = setInterval(() => {
+    if (!document.hidden) loadNotifications();
+  }, 10000);
 }
 
 if (document.readyState === 'loading') {
