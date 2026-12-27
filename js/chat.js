@@ -299,190 +299,22 @@ async function loadProfilesIndex() {
   data.forEach(p => { profilesIndex[p.username] = p; });
 }
 
-async function fillGlobalChatPreview(globalEntry) {
-  if (!globalEntry) return;
-  try {
-    const { data: globalLast } = await window.supabaseClient
-      .from('messages')
-      .select('content, username, display_name, image_url, created_at, user_id')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (globalLast && globalLast.length > 0) {
-      const last = globalLast[0];
-      globalEntry.lastMessage = {
-        content: last.content,
-        username: last.username,
-        display_name: last.display_name,
-        image_url: last.image_url,
-        created_at: last.created_at,
-      };
-      globalEntry.lastAt = last.created_at;
-
-      const { data: myMember } = await window.supabaseClient
-        .from('conversation_members')
-        .select('last_read_at')
-        .eq('conversation_id', globalEntry.id)
-        .eq('user_id', myUserId)
-        .maybeSingle();
-
-      const myLastRead = myMember?.last_read_at || '1970-01-01';
-      globalEntry.unread = globalLast.filter(m =>
-        m.user_id !== myUserId && m.created_at > myLastRead
-      ).length;
-    }
-  } catch (e) {
-    console.error('fillGlobalChatPreview:', e);
-  }
-}
+async function fillGlobalChatPreview(globalEntry) {}
 
 async function loadConversations() {
-  const { data: members, error: memErr } = await window.supabaseClient
-    .from('conversation_members')
-    .select(`
-      conversation_id,
-      last_read_at,
-      nickname,
-      conversations(
-        id, type, slug, name, pfp_url,
-        dm_user_a, dm_user_b,
-        member_count, message_count, last_message_at
-      )
-    `)
-    .eq('user_id', myUserId);
-
-  if (memErr) { console.error(memErr); return; }
-  if (!members || members.length === 0) { conversationsCache = []; return; }
-
-  const convos = [];
-  const dmIds = [];
-  const gcIds = [];
-  const lastReadMap = {};
-
-  for (const m of members) {
-    const c = m.conversations;
-    if (!c) continue;
-
-    lastReadMap[c.id] = m.last_read_at || '1970-01-01';
-
-    let otherUsername = null;
-    let otherProfile = null;
-    let displayName = c.name || 'Conversation';
-    let pfpUrl = c.pfp_url || null;
-
-    if (c.type === 'dm') {
-      otherUsername = resolveDMOther(c);
-      otherProfile = otherUsername ? (profilesIndex[otherUsername] || null) : null;
-      displayName = otherProfile?.display_name || otherProfile?.username || otherUsername || 'Unknown';
-      pfpUrl = otherProfile?.pfp_url || null;
-      dmIds.push(c.id);
-    } else if (c.slug === 'global-chat') {
-      // Keep it in the cache but don't add to gcIds (its messages live in `messages` table, not gc_messages)
-      // We'll fill its lastMessage + unread separately below
-    } else {
-      gcIds.push(c.id);
-    }
-
-    convos.push({
-      id: c.id,
-      slug: c.slug,
-      type: c.type,
-      otherUsername,
-      otherProfile,
-      displayName,
-      pfpUrl,
-      lastMessage: null,
-      lastAt: c.last_message_at || null,
-      unread: 0,
-      memberCount: c.member_count || 0,
-    });
-  }
-
-  const allIds = [...dmIds, ...gcIds];
-  // Note: do NOT return early here — we still need to process global-chat below
-  // even if the user has no DMs/GCs. Otherwise the global-chat entry never gets
-  // its last message / unread count.
-  if (allIds.length === 0) {
-    // Still process global-chat, then bail
-    const globalEntry = convos.find(c => c.slug === 'global-chat');
-    if (globalEntry) {
-      await fillGlobalChatPreview(globalEntry);
-    }
-    conversationsCache = convos;
-    return;
-  }
-
-  const convoMap = {};
-  convos.forEach(c => { convoMap[c.id] = c; });
-
-  const fetches = [];
-  if (dmIds.length > 0) {
-    fetches.push(
-      window.supabaseClient
-        .from('dm_messages')
-        .select('conversation_id, content, username, display_name, image_url, created_at, user_id')
-        .in('conversation_id', dmIds)
-        .order('created_at', { ascending: false })
-        .limit(150)
-    );
-  }
-  if (gcIds.length > 0) {
-    fetches.push(
-      window.supabaseClient
-        .from('gc_messages')
-        .select('conversation_id, content, username, display_name, image_url, created_at, user_id')
-        .in('conversation_id', gcIds)
-        .order('created_at', { ascending: false })
-        .limit(150)
-    );
-  }
-
-  const results = await Promise.all(fetches);
-
-  const grouped = {};
-  results.forEach(res => {
-    (res.data || []).forEach(msg => {
-      const cid = msg.conversation_id;
-      if (!grouped[cid]) grouped[cid] = [];
-      grouped[cid].push(msg);
-    });
-  });
-
-  Object.keys(grouped).forEach(cid => {
-    const msgs = grouped[cid];
-    if (!msgs || msgs.length === 0) return;
-    const lastRead = lastReadMap[cid] || '1970-01-01';
-    const last = msgs[0];
-    const convo = convoMap[cid];
-    if (!convo) return;
-
-    convo.lastMessage = {
-      content: last.content,
-      username: last.username,
-      display_name: last.display_name,
-      image_url: last.image_url,
-      created_at: last.created_at,
-    };
-    convo.lastAt = last.created_at;
-    convo.unread = msgs.filter(m =>
-      m.user_id !== myUserId && m.created_at > lastRead
-    ).length;
-  });
-
-  // Fetch last message + unread for global-chat from the `messages` table
-  const globalEntry = convos.find(c => c.slug === 'global-chat');
-  if (globalEntry) {
-    await fillGlobalChatPreview(globalEntry);
-  }
-
-  convos.sort((a, b) => {
-    if (!a.lastAt && !b.lastAt) return 0;
-    if (!a.lastAt) return 1;
-    if (!b.lastAt) return -1;
-    return new Date(b.lastAt) - new Date(a.lastAt);
-  });
-
-  conversationsCache = convos;
+  const {data:memberships,error}=await window.supabaseClient.from('conversation_participants').select('conversation_id,last_read_at,conversations(id,created_by,title,is_group,created_at,updated_at)').eq('user_id',myUserId);
+  if(error){console.error('loadConversations:',error);conversationsCache=[];return;}
+  const rows=memberships||[],ids=rows.map(x=>x.conversation_id).filter(Boolean);if(!ids.length){conversationsCache=[];return;}
+  const {data:participants}=await window.supabaseClient.from('conversation_participants').select('conversation_id,user_id,participant_role,last_read_at').in('conversation_id',ids);
+  const allMembers=participants||[],otherIds=[...new Set(allMembers.filter(x=>x.user_id!==myUserId).map(x=>x.user_id))];let profiles=[];
+  if(otherIds.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',otherIds);profiles=data||[];}
+  const pmap=new Map(profiles.map(p=>[p.id,p]));
+  const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
+  const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
+  conversationsCache=rows.map(row=>{const convo=row.conversations;if(!convo)return null;const members=allMembers.filter(p=>p.conversation_id===convo.id),other=members.find(p=>p.user_id!==myUserId),profile=other?pmap.get(other.user_id):null,last=lastMap.get(convo.id);
+    const unread=(messages||[]).filter(m=>m.conversation_id===convo.id&&m.sender_id!==myUserId&&m.created_at>(row.last_read_at||'1970-01-01')).length;
+    return {id:convo.id,slug:profile?.username||convo.id,type:convo.is_group?'group':'dm',otherUsername:profile?.username||null,otherProfile:profile||null,displayName:convo.title||profile?.display_name||profile?.username||'Conversation',pfpUrl:profile?.pfp_url||null,lastMessage:last?{content:last.content,username:pmap.get(last.sender_id)?.username||'member',display_name:pmap.get(last.sender_id)?.display_name||'Member',created_at:last.created_at}:null,lastAt:last?.created_at||convo.updated_at,unread,memberCount:members.length};
+  }).filter(Boolean).sort((a,b)=>new Date(b.lastAt||0)-new Date(a.lastAt||0));
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1926,240 +1758,22 @@ async function openGlobalChat() {
 
 
 
-async function openConversationBySlug(slug, hintUsername) {
-  stopActiveStatusTicker();
-  stopTyping();
-
-  let { data: existing } = await window.supabaseClient
-    .from('conversations')
-    .select('id, type, slug, name, pfp_url, dm_user_a, dm_user_b, member_count, message_count, last_message_at')
-    .eq('slug', slug)
-    .maybeSingle();
-
-  let otherUsername = null;
-  let otherProfile = null;
-  let displayName = existing?.name || 'Conversation';
-  let pfpUrl = existing?.pfp_url || null;
-
-  if (existing) {
-    if (existing.type === 'dm') {
-      otherUsername = resolveDMOther(existing);
-      otherProfile = otherUsername ? (profilesIndex[otherUsername] || null) : null;
-      displayName = otherProfile?.display_name || otherProfile?.username || otherUsername || 'Unknown';
-      pfpUrl = otherProfile?.pfp_url || null;
-    }
-  } else {
-    let rawUser = null;
-    if (hintUsername && profilesIndex[hintUsername]) {
-      rawUser = hintUsername;
-    } else if (profilesIndex[slug]) {
-      rawUser = slug;
-    }
-    if (!rawUser) {
-      window.showToast('User not found', 'error');
-      closeChat();
-      return;
-    }
-
-    otherUsername = rawUser;
-    otherProfile = profilesIndex[rawUser];
-    displayName = otherProfile.display_name || otherProfile.username;
-    pfpUrl = otherProfile.pfp_url || null;
-
-    slug = dmSlugForMe(rawUser);
-    const { data: retry } = await window.supabaseClient
-      .from('conversations')
-      .select('id, type, slug, name, pfp_url, dm_user_a, dm_user_b, member_count, message_count, last_message_at')
-      .eq('slug', slug)
-      .maybeSingle();
-    if (retry) existing = retry;
-  }
-
-  if (existing && existing.type === 'dm' && !otherUsername) {
-    otherUsername = resolveDMOther(existing);
-    otherProfile = otherUsername ? (profilesIndex[otherUsername] || null) : null;
-    displayName = otherProfile?.display_name || otherProfile?.username || otherUsername || 'Unknown';
-    pfpUrl = otherProfile?.pfp_url || null;
-  }
-
-  activeChat = {
-    type: existing?.type || 'dm',
-    slug,
-    conversationId: existing?.id || null,
-    ephemeral: !existing,
-    otherUsername,
-    otherProfile,
-    displayName,
-    pfpUrl,
-  };
-
-  renderInbox();
-  updateChatHeader({
-    name: displayName,
-    sub: activeChat.type === 'dm'
-      ? ('@' + (otherUsername || slug))
-      : ('Group · ' + (existing?.member_count || 0) + ' members'),
-    avatarType: activeChat.type === 'group' ? 'group' : 'user',
-    avatarUser: activeChat.type === 'group'
-      ? { username: slug, pfp_url: pfpUrl }
-      : (otherProfile || { username: otherUsername }),
-  });
-  showChatView();
-  setMobileView('chat');
-  await loadMessagesForChat();
-  if (activeChat.conversationId) {
-    setupRealtimeForChat();
-    subscribeTyping();
-    await markConversationRead(activeChat.conversationId);
-  }
-
-  if (activeChat.type === 'dm' && activeChat.otherUsername) {
-    startActiveStatusTicker();
-  }
-}
-
-function closeChat() {
-  stopActiveStatusTicker();
-  stopTyping();
-  if (typingChannel) {
-    window.supabaseClient.removeChannel(typingChannel);
-    typingChannel = null;
-  }
-  if (typingPruneInterval) {
-    clearInterval(typingPruneInterval);
-    typingPruneInterval = null;
-  }
-  for (const k in typingState) delete typingState[k];
-  teardownMessageReads();
-  activeChat = null;
-  teardownRealtime();
-  pushUrl(null);
-  const view = document.getElementById('chat-view');
-  const empty = document.getElementById('chat-empty');
-  if (view) view.style.display = 'none';
-  if (empty) empty.style.display = 'flex';
-  renderInbox();
-  setMobileView('inbox');
-}
-
-function showChatView() {
-  const view = document.getElementById('chat-view');
-  const empty = document.getElementById('chat-empty');
-  if (view) view.style.display = 'flex';
-  if (empty) empty.style.display = 'none';
-}
-
-// ═══════════════════════════════════════════════════════════
-// ── CHAT HEADER ──
-// ═══════════════════════════════════════════════════════════
-function updateChatHeader(opts) {
-  const av = document.getElementById('chat-head-avatar');
-  const nameEl = document.getElementById('chat-head-name');
-  const subEl = document.getElementById('chat-head-sub');
-  if (!av || !nameEl || !subEl) return;
-
-  av.classList.remove('global');
-  av.innerHTML = '';
-
-  if (opts.avatarType === 'global' || opts.avatarType === 'group') {
-    av.classList.add('global');
-    av.innerHTML = opts.avatarType === 'global'
-      ? '<i class="fas fa-globe"></i>'
-      : '<i class="fas fa-users"></i>';
-    if (opts.avatarType === 'group' && opts.avatarUser?.pfp_url) {
-      av.innerHTML = '';
-      const img = document.createElement('img');
-      img.src = opts.avatarUser.pfp_url;
-      img.onload = () => img.classList.add('loaded');
-      av.appendChild(img);
-    }
-  } else {
-    const u = opts.avatarUser || {};
-    const span = document.createElement('span');
-    span.textContent = (u.username?.[0] || '?').toUpperCase();
-    av.appendChild(span);
-    const pfp = u.pfp_url || (window.pfpCache && u.username ? window.pfpCache[u.username] : null);
-    if (pfp) {
-      const img = document.createElement('img');
-      img.src = pfp;
-      img.onload = () => { img.classList.add('loaded'); span.style.display = 'none'; };
-      img.onerror = () => img.remove();
-      av.appendChild(img);
-    }
-    if (u.username && isUserOnline(u.username)) {
-      const dot = document.createElement('div');
-      dot.className = 'active-dot';
-      av.appendChild(dot);
-    }
-  }
-
-  nameEl.textContent = opts.name || '—';
-
-  subEl.classList.remove('active-now');
-  if (opts.avatarType === 'user' && opts.avatarUser?.username) {
-    const uname = opts.avatarUser.username;
-    if (isUserOnline(uname)) {
-      subEl.textContent = 'Active now';
-      subEl.classList.add('active-now');
-    } else {
-      const lastSeen = profilesIndex[uname]?.last_seen;
-      subEl.textContent = 'Active ' + timeAgoShort(lastSeen);
-    }
-  } else {
-    subEl.textContent = opts.sub || '';
-  }
-
-  const input = document.getElementById('msg-input');
-  if (input) input.placeholder = `Message ${opts.name}...`;
+async function openConversationBySlug(slug,hintUsername) {
+  const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');closeChat();return;}
+  const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
+  activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
+  renderInbox();updateChatHeader({name:activeChat.displayName,sub:'@'+profile.username,avatarType:'user',avatarUser:profile});showChatView();setMobileView('chat');await loadMessagesForChat();
+  if(activeChat.conversationId){setupRealtimeForChat();await markConversationRead(activeChat.conversationId);}
 }
 
 // ═══════════════════════════════════════════════════════════
 // ── MESSAGES LOADING (windowed: 20 per page) ──
 // ═══════════════════════════════════════════════════════════
 async function loadMessagesForChat() {
-  const container = document.getElementById('messages');
-  if (!container) return;
-  container.innerHTML = '<div class="loading-msgs"><div class="loading-spin"></div>loading messages...</div>';
-  resetMessageRenderState();
-
-  msgWindow = {
-    table: null,
-    conversationId: null,
-    oldestAt: null,
-    newestAt: null,
-    hasOlder: true,
-    loading: false,
-  };
-
-  if (activeChat.type === 'global') {
-    msgWindow.table = 'messages';
-    await loadMessagesWindow({ initial: true });
-    if (activeChat.conversationId) {
-      await loadMessageReads(activeChat.conversationId);
-      renderSeenBy();
-    }
-  } else if (activeChat.ephemeral) {
-    container.innerHTML = '';
-    const sys = document.createElement('div');
-    sys.className = 'system-msg';
-    sys.textContent = 'Say hi 👋 — this conversation will be created when you send a message';
-    container.appendChild(sys);
-    return;
-  } else if (activeChat.type === 'dm') {
-    msgWindow.table = 'dm_messages';
-    msgWindow.conversationId = activeChat.conversationId;
-    await loadMessagesWindow({ initial: true });
-    attachAllReceipts();
-    markDMMessagesSeen(activeChat.conversationId);
-  } else if (activeChat.type === 'group') {
-    msgWindow.table = 'gc_messages';
-    msgWindow.conversationId = activeChat.conversationId;
-    await loadMessagesWindow({ initial: true });
-    await loadMessageReads(activeChat.conversationId);
-    renderSeenBy();
-  }
-
-  installScrollLoader();
+  const container=document.getElementById('messages');if(!container)return;resetMessageRenderState();
+  msgWindow={table:'messages',conversationId:activeChat?.conversationId||null,oldestAt:null,newestAt:null,hasOlder:true,loading:false};
+  if(!activeChat?.conversationId){container.innerHTML='<div class="system-msg">Send a message request to start this conversation.</div>';return;}
+  await loadMessagesWindow({initial:true});installScrollLoader();
 }
 
 async function loadMessagesWindow({ initial = false } = {}) {
@@ -2276,24 +1890,8 @@ async function maybeLoadOlder() {
 }
 
 async function markConversationRead(conversationId) {
-  if (!conversationId) return;
-
-  // Existing: unread badge tracking
-  window.supabaseClient
-    .from('conversation_members')
-    .update({ last_read_at: new Date().toISOString() })
-    .eq('conversation_id', conversationId)
-    .eq('user_id', myUserId)
-    .then(() => {}, () => {});
-
-  // NEW: seen-by watermark
-  window.supabaseClient
-    .rpc('mark_conversation_seen', { p_conversation_id: conversationId })
-    .then(() => {}, () => {});
-
-  const c = conversationsCache.find(x => x.id === conversationId);
-  if (c) c.unread = 0;
-  renderInbox();
+  if(!conversationId)return;await window.supabaseClient.from('conversation_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',conversationId).eq('user_id',myUserId);
+  const item=conversationsCache.find(x=>x.id===conversationId);if(item)item.unread=0;renderInbox();
 }
 
 async function markDMMessagesSeen(conversationId) {
@@ -2749,46 +2347,16 @@ function buildMessageGroup(msg, isContinued) {
 // ═══════════════════════════════════════════════════════════
 // ── REALTIME (active chat) ──
 // ═══════════════════════════════════════════════════════════
+function normalizeNainetMessage(row) {
+  const profile=(profilesIndexById||{})[row.sender_id]||{},attachments=Array.isArray(row.attachments)?row.attachments:[];
+  return {...row,username:profile.username||(row.sender_id===myUserId?username:'member'),display_name:profile.display_name||profile.username||'Member',image_url:attachments.find(a=>a&&a.url)?.url||null,reply_to:row.reply_to_id||null,edited:!!row.edited_at};
+}
 function setupRealtimeForChat() {
-  teardownRealtime();
-  if (!activeChat) return;
-
-  const channelName = 'chat-' + activeChat.slug + '-' + Date.now();
-  let ch = window.supabaseClient.channel(channelName);
-
-  if (activeChat.type === 'global') {
-    ch = ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => handleIncoming(p.new));
-    ch = ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, p => handleMessageUpdate(p.new));
-    ch = ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, p => {
-      if (!p.old?.id) return;
-      document.querySelector(`.msg-group[data-id="${p.old.id}"]`)?.remove();
-    });
-  } else if (activeChat.type === 'dm' && activeChat.conversationId) {
-    const filter = `conversation_id=eq.${activeChat.conversationId}`;
-    ch = ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages', filter }, p => handleIncoming(p.new));
-    ch = ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'dm_messages', filter }, p => {
-      const msg = p.new;
-      if (msg.username === username && msg.seen_at) {
-        updateReceiptForMessage(msg);
-      }
-      handleMessageUpdate(msg);
-    });
-    ch = ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'dm_messages', filter }, p => {
-      if (!p.old?.id) return;
-      document.querySelector(`.msg-group[data-id="${p.old.id}"]`)?.remove();
-      attachAllReceipts();
-    });
-  } else if (activeChat.type === 'group' && activeChat.conversationId) {
-    const filter = `conversation_id=eq.${activeChat.conversationId}`;
-    ch = ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_messages', filter }, p => handleIncoming(p.new));
-    ch = ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'gc_messages', filter }, p => handleMessageUpdate(p.new));
-    ch = ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'gc_messages', filter }, p => {
-      if (!p.old?.id) return;
-      document.querySelector(`.msg-group[data-id="${p.old.id}"]`)?.remove();
-    });
-  }
-
-  activeChannel = ch.subscribe();
+  teardownRealtime();if(!activeChat?.conversationId)return;const filter='conversation_id=eq.'+activeChat.conversationId;
+  activeChannel=window.supabaseClient.channel('chat-'+activeChat.conversationId)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter},p=>handleIncoming(normalizeNainetMessage(p.new)))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter},p=>handleMessageUpdate(normalizeNainetMessage(p.new)))
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages',filter},p=>document.querySelector('.msg-group[data-id="'+p.old.id+'"]')?.remove()).subscribe();
 }
 
 function teardownRealtime() {
@@ -3209,96 +2777,20 @@ window.sendMsg = function() {
   sendMessageToActive(text, btn);
 };
 
-async function sendMessageToActive(text, btn) {
-  let image_url = null;
-  if (pendingImageFile) {
-    const ext = pendingImageFile.name.split('.').pop();
-    const path = `${window.session.user.id}/${Date.now()}_chat.${ext}`;
-    const { error: upErr } = await window.supabaseClient.storage
-      .from('post-images').upload(path, pendingImageFile, { contentType: pendingImageFile.type });
-    if (upErr) {
-      window.showToast('Image upload failed: ' + upErr.message, 'error');
-      btn.disabled = false; isUploading = false;
-      return;
-    }
-    const { data: urlData } = window.supabaseClient.storage.from('post-images').getPublicUrl(path);
-    image_url = urlData.publicUrl;
-    pendingImageFile = null;
-    document.getElementById('image-preview-wrap').classList.remove('show');
+async function sendMessageToActive(text,btn) {
+  if(!activeChat||!window.session)return;const clean=(text||'').trim();if(!clean&&!pendingImageFile)return;btn.disabled=true;isUploading=true;let attachment=null;
+  if(pendingImageFile){const file=pendingImageFile,ext=(file.name.split('.').pop()||'jpg').toLowerCase(),path=myUserId+'/'+Date.now()+'_chat.'+ext;
+    const {error:upErr}=await window.supabaseClient.storage.from('post-images').upload(path,file,{contentType:file.type});
+    if(upErr){window.showToast('Image upload failed: '+upErr.message,'error');btn.disabled=false;isUploading=false;return;}
+    attachment={type:'image',url:window.supabaseClient.storage.from('post-images').getPublicUrl(path).data.publicUrl};pendingImageFile=null;document.getElementById('image-preview-wrap')?.classList.remove('show');
   }
-
-  const payload = {
-    user_id: window.session.user.id,
-    username: username,
-    display_name: currentDisplayName,
-    content: text || '📷',
-    image_url: image_url || null,
-    ...(replyTo ? {
-      reply_to: replyTo.id,
-      reply_username: replyTo.username,
-      reply_preview: replyTo.content.slice(0, 100)
-    } : {})
-  };
-
-  let error, insertedRow;
-  const wasNewConversation = activeChat.type === 'dm' && !activeChat.conversationId;
-
-  if (activeChat.type === 'global') {
-    ({ data: insertedRow, error } = await window.supabaseClient
-      .from('messages').insert(payload).select('*').single());
-  } else if (activeChat.type === 'dm') {
-    if (!activeChat.conversationId) {
-      const ok = await createDMConversation();
-      if (!ok) { window.showToast('Could not create conversation', 'error'); btn.disabled = false; isUploading = false; return; }
-    }
-    payload.conversation_id = activeChat.conversationId;
-    payload.receiver_username = activeChat.otherUsername;
-    ({ data: insertedRow, error } = await window.supabaseClient
-      .from('dm_messages').insert(payload).select('*').single());
-  } else if (activeChat.type === 'group') {
-    if (!activeChat.conversationId) {
-      window.showToast('Group not found', 'error'); btn.disabled = false; isUploading = false;
-      return;
-    }
-    payload.conversation_id = activeChat.conversationId;
-    ({ data: insertedRow, error } = await window.supabaseClient
-      .from('gc_messages').insert(payload).select('*').single());
+  if(!activeChat.conversationId){const {data:requestId,error}=await window.supabaseClient.rpc('send_message_request',{p_recipient_id:activeChat.otherProfile.id,p_initial_message:clean||'📷'});
+    if(error){window.showToast('Could not send request: '+error.message,'error');btn.disabled=false;isUploading=false;return;}
+    activeChat.pendingRequestId=requestId;window.showToast('Message request sent. It must be accepted before chatting.','success');
+  }else{const {data:inserted,error}=await window.supabaseClient.from('messages').insert({conversation_id:activeChat.conversationId,sender_id:myUserId,content:clean,attachments:attachment?[attachment]:[],reply_to_id:replyTo?.id||null}).select('*').single();
+    if(error){window.showToast('Send failed: '+error.message,'error');btn.disabled=false;isUploading=false;return;}appendMessage(normalizeNainetMessage(inserted),false);const container=document.getElementById('messages');if(container)container.scrollTop=container.scrollHeight;
   }
-
-  if (error) {
-    window.showToast('Send failed: ' + error.message, 'error');
-    btn.disabled = false; isUploading = false;
-    return;
-  }
-
-  if (insertedRow) {
-    if (wasNewConversation) {
-      const sys = document.querySelector('#messages .system-msg');
-      if (sys) sys.remove();
-    }
-    const container = document.getElementById('messages');
-    appendMessage(insertedRow, false);
-    if (container) container.scrollTop = container.scrollHeight;
-  }
-
-  if (text && text.includes('@')) {
-    sendMentionNotifications(text, insertedRow?.id).catch(() => {});
-  }
-
-  if (activeChat.type !== 'global') {
-    if (wasNewConversation) setupRealtimeForChat();
-    await loadConversations();
-    renderInbox();
-  }
-
-  await window.updateLastSeen();
-  document.getElementById('msg-input').value = '';
-  document.getElementById('msg-input').style.height = 'auto';
-  btn.disabled = false;
-  isUploading = false;
-  window.cancelReply();
-  closeMentionPanel();
-  stopTyping();
+  document.getElementById('msg-input').value='';document.getElementById('msg-input').style.height='auto';btn.disabled=false;isUploading=false;window.cancelReply?.();stopTyping();await loadConversations();renderInbox();
 }
 
 async function createDMConversation() {
