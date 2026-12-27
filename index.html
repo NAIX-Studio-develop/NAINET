@@ -902,6 +902,7 @@ async function loadMorePosts() {
   feedEl.appendChild(frag);
   
   await Promise.all([attachCommentCounts(batchPosts), attachLikeData(batchPosts)]);
+  trackViewsForVisiblePosts();
   
   try {
     if (window.Ads && typeof window.Ads.mountFeedInjection === 'function') {
@@ -1188,6 +1189,7 @@ async function loadFeed() {
   feedEl.appendChild(frag);
 
   await Promise.all([attachCommentCounts(firstBatch), attachLikeData(firstBatch)]);
+  trackViewsForVisiblePosts();
 
   if (allPosts.length <= POSTS_PER_BATCH) {
     hasMorePosts = false;
@@ -1198,7 +1200,7 @@ async function loadFeed() {
     document.getElementById('feed-loading').textContent = 'Scroll for more posts...';
   }
 
-  // View tracking will be enabled after its NAINET RPC is implemented.
+  // View tracking writes directly to post_views under the user's RLS policy.
 }
 
 // ═══════════════════════════════════════════════════════════
