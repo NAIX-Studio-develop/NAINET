@@ -125,11 +125,11 @@ if ('serviceWorker' in navigator) {
 
     <!-- FORM -->
     <div class="field">
-      <label for="login-input">Username or Email</label>
+      <label for="login-input">Email</label>
       <input
-        type="text"
+        type="email"
         id="login-input"
-        placeholder="Enter your username or email"
+        placeholder="Enter your account email"
         autocomplete="username"
         onkeydown="window.onEnter(event)"
       />
@@ -269,50 +269,28 @@ function showErr(msg) {
 }
 
 window.login = async function () {
-  const raw = document.getElementById('login-input').value.trim();
+  const email = document.getElementById('login-input').value.trim().toLowerCase();
   const password = document.getElementById('password').value;
-
   document.getElementById('err').className = 'msg error';
 
-  if (!raw) { showErr('Username or email is required'); return; }
+  if (!email) { showErr('Email is required'); return; }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    showErr('Enter the email address linked to your account. Username login is not connected yet.');
+    return;
+  }
   if (!password) { showErr('Password is required'); return; }
 
   setLoading(true, 'signing in...');
-
-  let signInErr = null;
-
-  if (raw.includes('@')) {
-    const result = await window.supabaseClient.auth.signInWithPassword({
-      email: raw.toLowerCase(),
-      password: password,
-    });
-    signInErr = result.error;
-  } else {
-    const { data, error } = await window.supabaseClient.functions.invoke('username-login', {
-      body: { username: raw.toLowerCase(), password }
-    });
-
-    if (error) {
-      signInErr = error;
-    } else if (data?.session?.access_token && data?.session?.refresh_token) {
-      const { error: sessionErr } = await window.supabaseClient.auth.setSession({
-        access_token: data.session.access_token,
-        refresh_token: data.session.refresh_token
-      });
-      signInErr = sessionErr;
-    } else {
-      signInErr = new Error('Invalid login response');
-    }
+  try {
+    const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    window.location.href = './index.html';
+  } catch (error) {
+    console.error('Sign in failed:', error);
+    showErr('Could not sign in. Check your email and password, then try again.');
+  } finally {
+    setLoading(false);
   }
-
-  setLoading(false);
-
-  if (signInErr) {
-    showErr("Wrong username/email or password. Please try again.");
-    return;
-  }
-
-  window.location.href = './index.html';
 };
 
 // ─── DIRECT SIGNUP ────────────────────────────
