@@ -312,7 +312,7 @@ async function loadConversations() {
   const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
   conversationsCache=rows.map(row=>{const convo=row.conversations;if(!convo)return null;const members=allMembers.filter(p=>p.conversation_id===convo.id),other=members.find(p=>p.user_id!==myUserId),profile=other?pmap.get(other.user_id):null,last=lastMap.get(convo.id);
     const unread=(messages||[]).filter(m=>m.conversation_id===convo.id&&m.sender_id!==myUserId&&m.created_at>(row.last_read_at||'1970-01-01')).length;
-    return {id:convo.id,slug:profile?.username||convo.id,type:convo.is_group?'group':'dm',otherUsername:profile?.username||null,otherProfile:profile||null,displayName:convo.title||profile?.display_name||profile?.username||'Conversation',pfpUrl:profile?.pfp_url||null,lastMessage:last?{content:last.content,username:pmap.get(last.sender_id)?.username||'member',display_name:pmap.get(last.sender_id)?.display_name||'Member',created_at:last.created_at}:null,lastAt:last?.created_at||convo.updated_at,unread,memberCount:members.length};
+    return {id:convo.id,slug:profile?.username||convo.id,type:convo.is_group?'group':'dm',otherUsername:profile?.username||null,otherProfile:profile||null,displayName:convo.title||profile?.display_name||profile?.username||'Conversation',createdBy:convo.created_by,pfpUrl:profile?.pfp_url||null,lastMessage:last?{content:last.content,username:pmap.get(last.sender_id)?.username||'member',display_name:pmap.get(last.sender_id)?.display_name||'Member',created_at:last.created_at}:null,lastAt:last?.created_at||convo.updated_at,unread,memberCount:members.length};
   }).filter(Boolean).sort((a,b)=>new Date(b.lastAt||0)-new Date(a.lastAt||0));
 }
 
@@ -1102,7 +1102,7 @@ async function createGroupConversation(){
     document.getElementById('group-members-input').value='';
     await loadConversations();
     const memberProfiles=(found||[]);
-    activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,pfpUrl:null,memberCount:members.length,memberProfiles};
+    activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,createdBy:myUserId,pfpUrl:null,memberCount:members.length,memberProfiles};
     renderInbox();
     const title=document.getElementById('chat-head-name');if(title)title.textContent=name;
     const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=members.length+' members';
@@ -1116,8 +1116,9 @@ async function createGroupConversation(){
 async function openGroupConversation(conversationId){
   const convo=conversationsCache.find(c=>c.id===conversationId);
   if(!convo)return;
-  activeChat={type:'group',slug:convo.id,conversationId:convo.id,displayName:convo.displayName,pfpUrl:convo.pfpUrl,memberCount:convo.memberCount};
+  activeChat={type:'group',slug:convo.id,conversationId:convo.id,displayName:convo.displayName,createdBy:convo.createdBy,pfpUrl:convo.pfpUrl,memberCount:convo.memberCount};
   renderInbox();
+  const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='';
   const title=document.getElementById('chat-head-name');if(title)title.textContent=convo.displayName;
   const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=(convo.memberCount||0)+' members';
   const av=document.getElementById('chat-head-avatar');if(av)av.innerHTML='<span><i class="fas fa-users"></i></span>';
@@ -1848,6 +1849,7 @@ async function openConversationBySlug(slug,hintUsername) {
   const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
+  const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='none';
   renderInbox();updateChatHeader({name:activeChat.displayName,sub:'@'+profile.username,avatarType:'user',avatarUser:profile});showChatView();setMobileView('chat');await loadMessagesForChat();
   if(activeChat.conversationId){setupRealtimeForChat();await markConversationRead(activeChat.conversationId);}
 }
