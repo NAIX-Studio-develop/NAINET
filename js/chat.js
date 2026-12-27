@@ -2474,7 +2474,7 @@ function teardownRealtime() {
 
 function handleIncoming(msg) {
   if (!activeChat) return;
-  if (activeChat.type === 'dm' && msg.conversation_id && activeChat.conversationId && msg.conversation_id !== activeChat.conversationId) return;
+  if (msg.conversation_id && activeChat.conversationId && msg.conversation_id !== activeChat.conversationId) return;
 
   const sys = document.querySelector('#messages .system-msg');
   if (sys) sys.remove();
@@ -2744,34 +2744,15 @@ async function sendMentionNotifications(content, messageId) {
 // ── TYPING INDICATOR ──
 // ═══════════════════════════════════════════════════════════
 function onInputTyping() {
-  if (!activeChat || !activeChat.conversationId) return;
-  const now = Date.now();
-  if (now - lastTypingSent < TYPING_THROTTLE_MS) return;
-  lastTypingSent = now;
-
-  window.supabaseClient.rpc('set_typing', {
-    p_conversation_id: activeChat.conversationId,
-    p_is_typing: true,
-  }).then(() => {}, () => {});
-
-  clearTimeout(typingTimeout);
-  typingTimeout = setTimeout(() => {
-    if (!activeChat || !activeChat.conversationId) return;
-    window.supabaseClient.rpc('set_typing', {
-      p_conversation_id: activeChat.conversationId,
-      p_is_typing: false,
-    }).then(() => {}, () => {});
-  }, TYPING_THROTTLE_MS);
+  // Typing presence is intentionally disabled: NAINET has no typing RPC/table.
 }
 
 function stopTyping() {
-  if (!activeChat || !activeChat.conversationId) return;
   clearTimeout(typingTimeout);
   lastTypingSent = 0;
-  window.supabaseClient.rpc('set_typing', {
-    p_conversation_id: activeChat.conversationId,
-    p_is_typing: false,
-  }).then(() => {}, () => {});
+  for (const key in typingState) delete typingState[key];
+  const subEl = document.getElementById('chat-head-sub');
+  if (subEl) subEl.classList.remove('typing-active');
 }
 
 function subscribeTyping() {
@@ -2783,47 +2764,7 @@ function subscribeTyping() {
     clearInterval(typingPruneInterval);
     typingPruneInterval = null;
   }
-  for (const k in typingState) delete typingState[k];
-
-  if (!activeChat || !activeChat.conversationId) return;
-
-  typingChannel = window.supabaseClient
-    .channel('typing-' + activeChat.conversationId)
-    .on(
-      'postgres_changes',
-      {
-        event: '*',
-        schema: 'public',
-        table: 'typing_status',
-        filter: `conversation_id=eq.${activeChat.conversationId}`,
-      },
-      (payload) => {
-        const row = payload.new;
-        if (!row || row.username === username) return;
-        if (row.is_typing) {
-          typingState[row.username] = {
-            displayName: row.display_name || row.username,
-            ts: Date.now(),
-          };
-        } else {
-          delete typingState[row.username];
-        }
-        renderTypingLine();
-      }
-    )
-    .subscribe();
-
-  typingPruneInterval = setInterval(() => {
-    let changed = false;
-    const now = Date.now();
-    for (const u in typingState) {
-      if (now - typingState[u].ts > TYPING_EXPIRE_MS) {
-        delete typingState[u];
-        changed = true;
-      }
-    }
-    if (changed) renderTypingLine();
-  }, 2000);
+  for (const key in typingState) delete typingState[key];
 }
 
 function renderTypingLine() {
@@ -3686,8 +3627,9 @@ async function pageInit() {
   setupInboxRealtime();
   setupProfilesRealtime();
 
-  await loadNotes();
-  setupNotesRealtime();
+  // Notes are not part of the current NAINET schema; keep legacy UI code dormant.
+  const notesRow = document.getElementById('notes-row');
+  if (notesRow) notesRow.hidden = true;
 
   startChatAdRotation();
 
