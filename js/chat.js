@@ -1688,11 +1688,11 @@ async function loadMessagesWindow({ initial = false } = {}) {
     if(replySenderIds.length){const {data:replyProfiles}=await window.supabaseClient.from('profiles').select('id,username,display_name').in('id',replySenderIds);(replyProfiles||[]).forEach(p=>{profilesIndexById[p.id]=p;profilesIndex[p.username]=p;});}
   }
   const replyMap=new Map(replyRows.map(m=>[m.id,m]));
-  const rows=rawRows.map(row=>{
-    const msg=normalizeNainetMessage(row),reply=replyMap.get(row.reply_to_id);
+  const rows=await Promise.all(rawRows.map(async row=>{
+    const msg=normalizeNainetMessage(await resolveChatAttachmentUrls(row)),reply=replyMap.get(row.reply_to_id);
     if(reply){const profile=profilesIndexById[reply.sender_id]||{};msg.reply_username=profile.display_name||profile.username||'Member';msg.reply_preview=(reply.content||'').slice(0,120);}
     return msg;
-  });
+  }));
 
   if (rows.length === 0) {
     if (initial) {
@@ -2206,6 +2206,16 @@ function buildMessageGroup(msg, isContinued) {
 // ═══════════════════════════════════════════════════════════
 // ── REALTIME (active chat) ──
 // ═══════════════════════════════════════════════════════════
+async function resolveChatAttachmentUrls(row) {
+  const attachments = Array.isArray(row?.attachments) ? row.attachments : [];
+  const resolved = await Promise.all(attachments.map(async attachment => {
+    if (!attachment || attachment.type !== 'image' || !attachment.path) return attachment;
+    const { data, error } = await window.supabaseClient.storage.from('chat-attachments').createSignedUrl(attachment.path, 3600);
+    return error || !data?.signedUrl ? { ...attachment, url: null } : { ...attachment, url: data.signedUrl };
+  }));
+  return { ...row, attachments: resolved };
+}
+
 function normalizeNainetMessage(row) {
   const profile=(profilesIndexById||{})[row.sender_id]||{},attachments=Array.isArray(row.attachments)?row.attachments:[];
   return {...row,username:profile.username||(row.sender_id===myUserId?username:'member'),display_name:profile.display_name||profile.username||'Member',image_url:attachments.find(a=>a&&a.url)?.url||null,reply_to:row.reply_to_id||null,edited:!!row.edited_at};
@@ -2227,6 +2237,7 @@ function teardownRealtime() {
 
 async function handleIncoming(msg) {
   if (!activeChat) return;
+  msg = normalizeNainetMessage(await resolveChatAttachmentUrls(msg));
   if (msg.conversation_id && activeChat.conversationId && msg.conversation_id !== activeChat.conversationId) return;
 
   const sys = document.querySelector('#messages .system-msg');
@@ -2264,7 +2275,8 @@ async function handleIncoming(msg) {
   if (activeChat.conversationId) markConversationRead(activeChat.conversationId);
 }
 
-function handleMessageUpdate(msg) {
+async function handleMessageUpdate(msg) {
+  msg = normalizeNainetMessage(await resolveChatAttachmentUrls(msg));
   const textEl = document.getElementById(`text-${msg.id}`);
   if (textEl) {
     let imageHTML = '';
@@ -2466,34 +2478,8 @@ function canSendMentionNotification(recipientUsername) {
   saveMentionSpamMap(map);
   return true;
 }
-async function sendMentionNotifications(content, messageId) {
-  if (!content || !window.session) return;
-  const tokens = content.match(/@([a-zA-Z0-9_]+)/g);
-  if (!tokens || tokens.length === 0) return;
-  const unames = [...new Set(tokens.map(t => t.slice(1).toLowerCase()))];
-  const myU = username.toLowerCase();
-  const filtered = unames.filter(u => u !== myU);
-  if (filtered.length === 0) return;
-  const { data: profiles, error } = await window.supabaseClient
-    .from('profiles')
-    .select('id, username, display_name, pfp_url')
-    .in('username', filtered);
-  if (error || !profiles || profiles.length === 0) return;
-  const toNotify = profiles.filter(p => p.id && canSendMentionNotification(p.username));
-  if (toNotify.length === 0) return;
-  const inserts = toNotify.map(p => ({
-    recipient_id: p.id,
-    actor_username: username,
-    actor_display_name: currentDisplayName,
-    actor_pfp_url: myPfpUrl,
-    type: 'chat_mention',
-    ref_id: messageId || null,
-    preview: content.slice(0, 80)
-  }));
-  try { await window.supabaseClient.from('notifications').insert(inserts); } catch {}
-}
+async function sendMentionNotifications() { /* Notification triggers handle mentions. */ }
 
-// ═══════════════════════════════════════════════════════════
 // ── TYPING INDICATOR ──
 // ═══════════════════════════════════════════════════════════
 function onInputTyping() {
@@ -2569,18 +2555,18 @@ async function sendMessageToActive(text,btn) {
     const file=pendingImageFile,extByType={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp'},ext=extByType[file.type];
     if(!ext){window.showToast('Unsupported image type','error');btn.disabled=false;isUploading=false;return;}
     if(file.size>MAX_IMAGE_SIZE){window.showToast('Chat images must be 500 KB or smaller.','error');btn.disabled=false;isUploading=false;return;}
-    const path=myUserId+'/'+Date.now()+'_chat.'+ext;
-    const {error:upErr}=await window.supabaseClient.storage.from('post-images').upload(path,file,{contentType:file.type});
+    const path=activeChat.conversationId+'/'+myUserId+'/'+Date.now()+'_chat.'+ext;
+    const {error:upErr}=await window.supabaseClient.storage.from('chat-attachments').upload(path,file,{contentType:file.type});
     if(upErr){window.showToast('Image upload failed: '+upErr.message,'error');btn.disabled=false;isUploading=false;return;}
     uploadedAttachmentPath=path;
-    attachment={type:'image',url:window.supabaseClient.storage.from('post-images').getPublicUrl(path).data.publicUrl};
+    attachment={type:'image',path};
     pendingImageFile=null;document.getElementById('image-preview-wrap')?.classList.remove('show');
   }
   if(!activeChat.conversationId){const {data:requestId,error}=await window.supabaseClient.rpc('send_message_request',{p_recipient_id:activeChat.otherProfile.id,p_initial_message:clean||'📷'});
     if(error){window.showToast('Could not send request: '+error.message,'error');btn.disabled=false;isUploading=false;return;}
     activeChat.pendingRequestId=requestId;window.showToast('Message request sent. It must be accepted before chatting.','success');
   }else{const {data:inserted,error}=await window.supabaseClient.from('messages').insert({conversation_id:activeChat.conversationId,sender_id:myUserId,content:clean,attachments:attachment?[attachment]:[],reply_to_id:replyTo?.id||null}).select('*').single();
-    if(error){if(uploadedAttachmentPath)await window.supabaseClient.storage.from('post-images').remove([uploadedAttachmentPath]);window.showToast('Send failed: '+error.message,'error');btn.disabled=false;isUploading=false;return;}appendMessage(normalizeNainetMessage(inserted),false);const container=document.getElementById('messages');if(container)container.scrollTop=container.scrollHeight;
+    if(error){if(uploadedAttachmentPath)await window.supabaseClient.storage.from('chat-attachments').remove([uploadedAttachmentPath]);window.showToast('Send failed: '+error.message,'error');btn.disabled=false;isUploading=false;return;}appendMessage(normalizeNainetMessage(await resolveChatAttachmentUrls(inserted)),false);const container=document.getElementById('messages');if(container)container.scrollTop=container.scrollHeight;
   }
   document.getElementById('msg-input').value='';document.getElementById('msg-input').style.height='auto';btn.disabled=false;isUploading=false;window.cancelReply?.();stopTyping();await loadConversations();renderInbox();
 }
@@ -2706,13 +2692,13 @@ async function saveEdit() {
     const ext = extByType[pendingImageFile.type];
     if (!ext) { window.showToast('Unsupported image type', 'error'); return; }
     if (pendingImageFile.size > MAX_IMAGE_SIZE) { window.showToast('Chat images must be 500 KB or smaller.', 'error'); return; }
-    const path = `${window.session.user.id}/${Date.now()}_chat.${ext}`;
+    const path = `${activeChat.conversationId}/${window.session.user.id}/${Date.now()}_chat.${ext}`;
     const { error: upErr } = await window.supabaseClient.storage
-      .from('post-images').upload(path, pendingImageFile, { contentType: pendingImageFile.type });
+      .from('chat-attachments').upload(path, pendingImageFile, { contentType: pendingImageFile.type });
     if (upErr) { window.showToast('Image upload failed: ' + upErr.message, 'error'); return; }
     newlyUploadedEditPath = path;
-    const { data: urlData } = window.supabaseClient.storage.from('post-images').getPublicUrl(path);
-    image_url = urlData.publicUrl;
+    const { data: urlData } = await window.supabaseClient.storage.from('chat-attachments').createSignedUrl(path, 3600);
+    image_url = urlData?.signedUrl || null;
     pendingImageFile = null;
     document.getElementById('image-preview-wrap').classList.remove('show');
   }
@@ -2728,7 +2714,7 @@ async function saveEdit() {
     .eq('sender_id', window.session.user.id);
 
   if (error) {
-    if (newlyUploadedEditPath) await window.supabaseClient.storage.from('post-images').remove([newlyUploadedEditPath]);
+    if (newlyUploadedEditPath) await window.supabaseClient.storage.from('chat-attachments').remove([newlyUploadedEditPath]);
     window.showToast('Edit failed: ' + error.message, 'error');
     return;
   }
