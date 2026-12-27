@@ -1037,21 +1037,7 @@ function renderInbox() {
   list.innerHTML = '';
 
   // Global chat gets its own row, with real unread/lastMessage from DB
-  const globalEntry = conversationsCache.find(c => c.slug === 'global-chat');
-  const globalLastMsg = globalEntry?.lastMessage;
-  const globalPreviewText = globalLastMsg
-    ? buildPreviewText(globalLastMsg)
-    : 'Everyone on NAINET';
-
-  list.appendChild(buildInboxRow({
-    kind: 'global',
-    name: 'Global Chat',
-    sub: globalPreviewText,
-    avatarType: 'global',
-    time: globalEntry?.lastAt || null,
-    unread: globalEntry?.unread || 0,
-    active: activeChat && activeChat.type === 'global'
-  }));
+  // Global public chat is not part of NAINET's private-conversation model.
 
 
   if (conversationsCache.length > 0) {
@@ -1654,11 +1640,8 @@ async function openChatBySlug(slug, hintUsername) {
   if (!slug) { closeChat(); return; }
   pushUrl(slug);
 
-  if (slug === GLOBAL_CHAT_SLUG) {
-    await openGlobalChat();
-  } else {
-    await openConversationBySlug(slug, hintUsername);
-  }
+  if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NAINET release.','error'); closeChat(); return; }
+  await openConversationBySlug(slug, hintUsername);
 }
 
 async function ensureGlobalChatConversation() {
