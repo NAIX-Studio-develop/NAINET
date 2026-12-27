@@ -2794,6 +2794,7 @@ window.sendMsg = function() {
 
 async function sendMessageToActive(text,btn) {
   if(!activeChat||!window.session)return;const clean=(text||'').trim();if(!clean&&!pendingImageFile)return;btn.disabled=true;isUploading=true;let attachment=null;
+  if(pendingImageFile&&!activeChat.conversationId){window.showToast('Image attachments are available after the message request is accepted. Send a text request first.','info');btn.disabled=false;isUploading=false;return;}
   if(pendingImageFile){const file=pendingImageFile,ext=(file.name.split('.').pop()||'jpg').toLowerCase(),path=myUserId+'/'+Date.now()+'_chat.'+ext;
     const {error:upErr}=await window.supabaseClient.storage.from('post-images').upload(path,file,{contentType:file.type});
     if(upErr){window.showToast('Image upload failed: '+upErr.message,'error');btn.disabled=false;isUploading=false;return;}
@@ -2987,6 +2988,9 @@ window.startEditMode = function(id) {
   editingMsgCreatedAt = createdAt;
   const currentText = group.dataset.content || '';
   editingImageUrl = group.dataset.image_url || null;
+  window.__nainetEditingMessage = {attachments:[]};
+  const {data:messageRow} = await window.supabaseClient.from('messages').select('attachments').eq('id',id).maybeSingle();
+  if(messageRow)window.__nainetEditingMessage=messageRow;
   document.getElementById('edit-banner').classList.add('show');
   document.getElementById('edit-banner-text').textContent =
     currentText.slice(0, 60) + (currentText.length > 60 ? '...' : '');
@@ -3055,20 +3059,15 @@ async function saveEdit() {
     document.getElementById('image-preview-wrap').classList.remove('show');
   }
 
-  const updateData = { content: newText || '📷', edited: true };
-  if (image_url !== editingImageUrl || pendingImageFile) updateData.image_url = image_url;
-  if (!document.getElementById('image-preview-wrap').classList.contains('show') && !editingImageUrl) {
-    updateData.image_url = null;
-  }
+  const currentAttachments = Array.isArray((window.__nainetEditingMessage||{}).attachments) ? window.__nainetEditingMessage.attachments : [];
+  let nextAttachments = currentAttachments.filter(a => a && a.url !== editingImageUrl);
+  if (image_url && (image_url !== editingImageUrl || pendingImageFile)) nextAttachments = [...nextAttachments,{type:'image',url:image_url}];
+  const updateData = { content: newText || '📷', attachments: nextAttachments };
 
-  const table = activeChat.type === 'global' ? 'messages'
-             : activeChat.type === 'dm' ? 'dm_messages'
-             : 'gc_messages';
-
-  const { error } = await window.supabaseClient.from(table)
+  const { error } = await window.supabaseClient.from('messages')
     .update(updateData)
     .eq('id', editingId)
-    .eq('user_id', window.session.user.id);
+    .eq('sender_id', window.session.user.id);
 
   if (error) { window.showToast('Edit failed: ' + error.message, 'error'); return; }
 
@@ -3116,13 +3115,10 @@ window.scrollToMsg = function(id) {
 // ═══════════════════════════════════════════════════════════
 window.deleteMsg = async function(id) {
   if (!confirm('Delete this message? No undo.')) return;
-  const table = activeChat.type === 'global' ? 'messages'
-             : activeChat.type === 'dm' ? 'dm_messages'
-             : 'gc_messages';
-  const { error } = await window.supabaseClient.from(table)
+  const { error } = await window.supabaseClient.from('messages')
     .delete()
     .eq('id', id)
-    .eq('user_id', window.session.user.id);
+    .eq('sender_id', window.session.user.id);
   if (error) { window.showToast('Delete failed: ' + error.message, 'error'); return; }
   document.querySelector(`.msg-group[data-id="${id}"]`)?.remove();
 
