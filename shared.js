@@ -1075,7 +1075,7 @@ async function initPage(pageInitFn) {
     nextLoadingStep();
     const profile = await loadUserProfile();
     if (profile) {
-      const isOnboardingPage = /(^|\\/)onboarding(?:\\.html)?$/.test(window.location.pathname);
+      const isOnboardingPage = /(^|\/)onboarding(?:\.html)?$/.test(window.location.pathname);
       if (!profile.onboarding_completed_at && !isOnboardingPage) {
         _loadingInProgress = false;
         window.location.replace(appPath('/onboarding'));
