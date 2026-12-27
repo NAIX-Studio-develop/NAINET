@@ -1066,6 +1066,9 @@ async function refreshMessageRequestPanel() {
 
 
 /* NAINET group conversations */
+window.openCreateGroupModal=openCreateGroupModal;
+window.closeCreateGroupModal=closeCreateGroupModal;
+window.createGroupConversation=createGroupConversation;
 function openCreateGroupModal(){
   const modal=document.getElementById('group-create-modal');
   if(!modal)return;
@@ -1078,8 +1081,7 @@ function closeCreateGroupModal(){
 async function createGroupConversation(){
   const name=(document.getElementById('group-name-input')?.value||'').trim();
   const raw=(document.getElementById('group-members-input')?.value||'').trim();
-  const usernames=[...new Set(raw.split(/[,
-\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
+  const usernames=[...new Set(raw.split(/[,\\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   if(!name){window.showToast('Enter a group name.','error');return;}
   if(!usernames.length){window.showToast('Add at least one member username.','error');return;}
   if(usernames.includes(username.toLowerCase())){window.showToast('You are already added as the group owner.','error');return;}
@@ -1172,7 +1174,6 @@ function renderInbox() {
       isGroup,
       conversation: c
     });
-    if(isGroup) row.addEventListener('click',()=>openGroupConversation(c.id));
     list.appendChild(row);
   });
 
@@ -1352,6 +1353,7 @@ function buildInboxRow(opts) {
 
   row.onclick = () => {
     if (opts.kind === 'global') navigateTo(GLOBAL_CHAT_SLUG);
+    else if (opts.kind === 'group') openGroupConversation(opts.conversation.id);
     else navigateTo(opts.slug);
   };
 
