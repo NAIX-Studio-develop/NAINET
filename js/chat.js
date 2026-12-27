@@ -3083,14 +3083,17 @@ async function saveEdit() {
   }
 
   let image_url = editingImageUrl;
+  let newlyUploadedEditPath = null;
   if (pendingImageFile) {
     const extByType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
     const ext = extByType[pendingImageFile.type];
     if (!ext) { window.showToast('Unsupported image type', 'error'); return; }
+    if (pendingImageFile.size > MAX_IMAGE_SIZE) { window.showToast('Chat images must be 500 KB or smaller.', 'error'); return; }
     const path = `${window.session.user.id}/${Date.now()}_chat.${ext}`;
     const { error: upErr } = await window.supabaseClient.storage
       .from('post-images').upload(path, pendingImageFile, { contentType: pendingImageFile.type });
     if (upErr) { window.showToast('Image upload failed: ' + upErr.message, 'error'); return; }
+    newlyUploadedEditPath = path;
     const { data: urlData } = window.supabaseClient.storage.from('post-images').getPublicUrl(path);
     image_url = urlData.publicUrl;
     pendingImageFile = null;
@@ -3107,7 +3110,11 @@ async function saveEdit() {
     .eq('id', editingId)
     .eq('sender_id', window.session.user.id);
 
-  if (error) { window.showToast('Edit failed: ' + error.message, 'error'); return; }
+  if (error) {
+    if (newlyUploadedEditPath) await window.supabaseClient.storage.from('post-images').remove([newlyUploadedEditPath]);
+    window.showToast('Edit failed: ' + error.message, 'error');
+    return;
+  }
 
   const group = document.querySelector(`.msg-group[data-id="${editingId}"]`);
   if (group) {
