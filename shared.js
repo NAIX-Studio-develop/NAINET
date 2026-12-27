@@ -624,7 +624,7 @@ async function loadNotifCount() {
       .from('notifications')
       .select('*', { count: 'exact', head: true })
       .eq('recipient_id', session.user.id)
-      .eq('read', false);
+      .eq('is_read', false);
     
     const badge = document.getElementById('notif-badge');
     const navBadge = document.getElementById('notif-nav-badge');
