@@ -1025,6 +1025,45 @@ function stopActiveStatusTicker() {
 // ═══════════════════════════════════════════════════════════
 // ── INBOX RENDERING ──
 // ═══════════════════════════════════════════════════════════
+async function loadMessageRequests() {
+  const {data:rows,error}=await window.supabaseClient.from('message_requests')
+    .select('id,sender_id,recipient_id,initial_message,status,created_at')
+    .eq('recipient_id',myUserId).eq('status','pending').order('created_at',{ascending:false});
+  if(error){console.error('loadMessageRequests:',error);return [];}
+  const ids=[...new Set((rows||[]).map(r=>r.sender_id))];
+  let profiles=[];if(ids.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('id',ids);profiles=data||[];}
+  const pmap=new Map(profiles.map(p=>[p.id,p]));
+  return (rows||[]).map(r=>({...r,sender:pmap.get(r.sender_id)||{username:'member',display_name:'Member'}}));
+}
+async function respondToMessageRequest(requestId,accept) {
+  const {data:conversationId,error}=await window.supabaseClient.rpc('respond_message_request',{p_request_id:requestId,p_accept:accept});
+  if(error){window.showToast('Could not update request: '+error.message,'error');return;}
+  window.showToast(accept?'Message request accepted':'Message request declined','success');
+  await loadConversations();await refreshMessageRequestPanel();renderInbox();
+  if(accept&&conversationId){
+    const convo=conversationsCache.find(x=>x.id===conversationId);
+    if(convo)await openConversationBySlug(convo.slug,convo.otherUsername);
+  }
+}
+async function refreshMessageRequestPanel() {
+  const panel=document.getElementById('message-request-panel');if(!panel)return;
+  const requests=await loadMessageRequests();panel.innerHTML='';
+  const heading=document.createElement('div');heading.className='inbox-section-label';heading.textContent='Message requests'+(requests.length?' ('+requests.length+')':'');panel.appendChild(heading);
+  if(!requests.length){const empty=document.createElement('div');empty.className='request-empty';empty.textContent='No pending requests';panel.appendChild(empty);return;}
+  requests.forEach(request=>{
+    const card=document.createElement('div');card.className='message-request-card';
+    const info=document.createElement('div');info.className='message-request-info';
+    const name=document.createElement('strong');name.textContent=request.sender.display_name||request.sender.username;
+    const handle=document.createElement('span');handle.textContent='@'+request.sender.username;
+    const message=document.createElement('p');message.textContent=request.initial_message||'';
+    info.append(name,handle,message);
+    const actions=document.createElement('div');actions.className='message-request-actions';
+    const accept=document.createElement('button');accept.type='button';accept.className='request-accept';accept.textContent='Accept';accept.addEventListener('click',()=>respondToMessageRequest(request.id,true));
+    const decline=document.createElement('button');decline.type='button';decline.className='request-decline';decline.textContent='Decline';decline.addEventListener('click',()=>respondToMessageRequest(request.id,false));
+    actions.append(accept,decline);card.append(info,actions);panel.appendChild(card);
+  });
+}
+
 function renderInbox() {
   const list = document.getElementById('inbox-list');
   if (!list) return;
@@ -1035,10 +1074,8 @@ function renderInbox() {
   }
 
   list.innerHTML = '';
-
-  // Global chat gets its own row, with real unread/lastMessage from DB
-  // Global public chat is not part of NAINET's private-conversation model.
-
+  const requestPanel=document.getElementById('message-request-panel');
+  if(requestPanel)refreshMessageRequestPanel();
 
   if (conversationsCache.length > 0) {
     const label = document.createElement('div');
@@ -1052,6 +1089,7 @@ function renderInbox() {
     empty.className = 'inbox-empty';
     empty.innerHTML = `<span class="big">💬</span>No conversations yet.<br>Search someone to start one.`;
     list.appendChild(empty);
+    maybeInjectChatAdRow(list);maybeInjectBottomAd(list);
     return;
   }
 
@@ -1510,13 +1548,14 @@ function attachInboxDeleteTrigger(row, convo) {
 async function confirmDeleteConversation(convo) {
   if (!convo || convo.type !== 'dm') return;
   const otherName = convo.displayName || convo.otherUsername || 'this user';
-  const ok = confirm(`Delete your conversation with ${otherName}?\n\nThis deletes all messages for both of you. No undo.`);
+  const ok = confirm(`Delete your conversation with ${otherName}?\n\nThis removes the conversation from your inbox. The other participant keeps their copy.`);
   if (!ok) return;
 
   const { error } = await window.supabaseClient
-    .from('conversations')
+    .from('conversation_participants')
     .delete()
-    .eq('id', convo.id);
+    .eq('conversation_id', convo.id)
+    .eq('user_id', myUserId);
 
   if (error) {
     window.showToast('Delete failed: ' + error.message, 'error');
