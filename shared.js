@@ -650,64 +650,27 @@ async function loadNotifCount() {
 // Includes: DMs + GCs + Global chat.
 // Updates every chat badge in the DOM.
 async function loadChatUnreadCount() {
-  if (!session) return;
+  if (!session?.user?.id) return;
   const myId = session.user.id;
-
   try {
-    // Fetch my conversation memberships with last_read_at + last_message_at
-    const { data: members, error } = await supabaseClient
-      .from('conversation_members')
-      .select(`
-        conversation_id,
-        last_read_at,
-        conversations(
-          id, type, slug, last_message_at
-        )
-      `)
+    const { data: memberships, error } = await supabaseClient
+      .from('conversation_participants')
+      .select('conversation_id,last_read_at,conversations(id,is_group)')
       .eq('user_id', myId);
-
-    if (error || !members) {
-      console.error('loadChatUnreadCount:', error);
-      return;
-    }
-
-    let unreadConvoCount = 0;
-
-    // Identify the global-chat conversation id (uses `messages` table, not gc_messages)
-    let globalChatId = null;
-    const globalEntry = members.find(m => m.conversations?.slug === 'global-chat');
-    if (globalEntry) globalChatId = globalEntry.conversations.id;
-
-    for (const m of members) {
-      const c = m.conversations;
-      if (!c) continue;
-
-      const lastRead = m.last_read_at || '1970-01-01T00:00:00Z';
-
-      if (c.id === globalChatId) {
-        // Global chat: check latest `messages` row directly
-        const { data: latestGlobal } = await supabaseClient
-          .from('messages')
-          .select('created_at, user_id')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (latestGlobal && latestGlobal.user_id !== myId && latestGlobal.created_at > lastRead) {
-          unreadConvoCount++;
-        }
-      } else {
-        // DM + GC: use conversations.last_message_at
-        if (c.last_message_at && c.last_message_at > lastRead) {
-          unreadConvoCount++;
-        }
-      }
-    }
-
-    updateChatBadges(unreadConvoCount);
-  } catch (e) {
-    console.error('loadChatUnreadCount exception:', e);
-  }
+    if (error) throw error;
+    const rows = (memberships || []).filter(row => row.conversations?.id);
+    if (!rows.length) { updateChatBadges(0); return; }
+    const checks = await Promise.all(rows.map(async row => {
+      let query = supabaseClient.from('messages').select('id')
+        .eq('conversation_id', row.conversation_id).neq('sender_id', myId)
+        .order('created_at', { ascending: false }).limit(1);
+      if (row.last_read_at) query = query.gt('created_at', row.last_read_at);
+      const { data, error: queryError } = await query;
+      if (queryError) throw queryError;
+      return !!data?.length;
+    }));
+    updateChatBadges(checks.filter(Boolean).length);
+  } catch (error) { console.error('loadChatUnreadCount:', error); }
 }
 
 // Update all chat badges in the DOM
@@ -751,11 +714,9 @@ function startChatUnreadRealtime() {
   try {
     _chatUnreadChannel = supabaseClient
       .channel('global-chat-unread')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages' }, scheduleRefresh)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_messages' }, scheduleRefresh)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, scheduleRefresh)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${session.user.id}` }, scheduleRefresh)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${session.user.id}` }, scheduleRefresh)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_participants', filter: `user_id=eq.${session.user.id}` }, scheduleRefresh)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversation_participants', filter: `user_id=eq.${session.user.id}` }, scheduleRefresh)
       .subscribe();
   } catch (e) {
     console.error('startChatUnreadRealtime:', e);
