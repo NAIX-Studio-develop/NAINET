@@ -1113,7 +1113,7 @@ async function createGroupConversation(){
   }catch(e){console.error('createGroupConversation:',e);window.showToast(e.message||'Could not create group.','error');}
   finally{if(btn)btn.disabled=false;}
 }
-async function openGroupConversation(conversationId){
+async async function openGroupConversation(conversationId){
   const convo=conversationsCache.find(c=>c.id===conversationId);
   if(!convo)return;
   activeChat={type:'group',slug:convo.id,conversationId:convo.id,displayName:convo.displayName,pfpUrl:convo.pfpUrl,memberCount:convo.memberCount};
