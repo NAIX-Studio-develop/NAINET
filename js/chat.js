@@ -704,7 +704,6 @@ window.submitNoteReply = async function() {
     window.showToast('Could not send reply: ' + (error.message || 'Unknown error'), 'error');
   } finally { if (sendBtn) sendBtn.disabled = false; }
 };
-};
 
 // ═══════════════════════════════════════════════════════════
 // ── SUBMIT / DELETE NOTE ──
@@ -964,7 +963,7 @@ async function createGroupConversation(){
     if(missing.length)throw new Error('Usernames not found: '+missing.map(x=>'@'+x).join(', '));
     const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:myUserId,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
     if(createError)throw createError;
-    const members=[myUserId,...usernames.map(u=>byName.get(u).id)];
+    const members=usernames.map(u=>byName.get(u).id);
     const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
     if(memberError)throw memberError;
     closeCreateGroupModal();
@@ -972,11 +971,11 @@ async function createGroupConversation(){
     document.getElementById('group-members-input').value='';
     await loadConversations();
     const memberProfiles=(found||[]);
-    activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,createdBy:myUserId,pfpUrl:null,memberCount:members.length,memberProfiles};
+    activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,createdBy:myUserId,pfpUrl:null,memberCount:members.length+1,memberProfiles};
     const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='';
     renderInbox();
     const title=document.getElementById('chat-head-name');if(title)title.textContent=name;
-    const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=members.length+' members';
+    const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=(members.length+1)+' members';
     const av=document.getElementById('chat-head-avatar');if(av)av.innerHTML='<span><i class="fas fa-users"></i></span>';
     showChatView();setMobileView('chat');
     await loadMessagesForChat();setupRealtimeForChat();await markConversationRead(created.id);
