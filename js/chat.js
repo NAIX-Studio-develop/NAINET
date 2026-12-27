@@ -2162,8 +2162,10 @@ function teardownMessageReads() {
 // ── READ RECEIPTS ──
 // ═══════════════════════════════════════════════════════════
 function attachAllReceipts() {
+  // Per-message seen_at receipts belong to the retired CESC schema.
   document.querySelectorAll('.msg-receipt').forEach(el => el.remove());
-
+  return;
+  
   if (!activeChat || activeChat.type !== 'dm') return;
 
   const groups = Array.from(document.querySelectorAll('.msg-group.own'));
@@ -2960,10 +2962,9 @@ window.refreshChat = async function() {
     await loadProfilesIndex();
     await loadConversations();
     renderInbox();
-    await loadNotes();
     if (activeChat) {
       await loadMessagesForChat();
-      if (activeChat.conversationId) subscribeTyping();
+      if (activeChat.conversationId) setupRealtimeForChat();
     }
   } catch (e) {
     console.error('refreshChat:', e);
