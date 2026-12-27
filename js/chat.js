@@ -1738,7 +1738,7 @@ function clearSearchInput() {
 // ═══════════════════════════════════════════════════════════
 // ── OPEN A CHAT ──
 // ═══════════════════════════════════════════════════════════
-async function openChatBySlug(slug, hintUsername) {
+async async function openChatBySlug(slug, hintUsername) {
   if (!slug) { closeChat(); return; }
   pushUrl(slug);
 
