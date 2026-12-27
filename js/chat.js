@@ -2482,14 +2482,8 @@ function handleIncoming(msg) {
     renderTypingLine();
   }
 
-  if (activeChat.type === 'dm' && msg.receiver_username === username && !msg.seen_at) {
-    markDMMessagesSeen(activeChat.conversationId);
-  }
-
-  // Refresh seen-by line on new incoming message
-  if (activeChat.type === 'global' || activeChat.type === 'group') {
-    renderSeenBy();
-  }
+  // NAINET read state is tracked per participant, not on individual message rows.
+  if (activeChat.conversationId) markConversationRead(activeChat.conversationId);
 }
 
 function handleMessageUpdate(msg) {
