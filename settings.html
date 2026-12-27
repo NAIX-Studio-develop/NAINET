@@ -535,9 +535,9 @@ async function loadFollowRequests() {
   list.innerHTML = '<div class="privacy-requests-empty">Loading...</div>';
 
   try {
-    const { data, error } = await window.supabaseClient.rpc('get_pending_follow_requests');
+    const { data, error } = await window.supabaseClient.rpc('get_my_follow_requests');
     if (error) {
-      console.error('get_pending_follow_requests:', error);
+      console.error('get_my_follow_requests:', error);
       list.innerHTML = '<div class="privacy-requests-empty">Failed to load requests</div>';
       return;
     }
