@@ -677,163 +677,33 @@ window.closeNoteReplyComposer = function() {
 };
 
 window.submitNoteReply = async function() {
-  if (!currentReplyingToNote) return;
+  if (!currentReplyingToNote || !window.session?.user?.id) return;
   const input = document.getElementById('note-reply-input');
-  if (!input) return;
-  const replyText = input.value.trim();
-  if (!replyText) {
-    window.showToast('Write a reply first', 'error');
-    return;
-  }
-
-  const noteOwner = currentReplyingToNote;
   const sendBtn = document.getElementById('note-reply-send');
+  const replyText = input?.value?.trim() || '';
+  if (!replyText) { window.showToast('Write a reply first', 'error'); return; }
   if (sendBtn) sendBtn.disabled = true;
-
   try {
-    // 1. Check if DM conversation already exists
-    const dmSlugStr = dmSlug(username, noteOwner.username);
-    const { data: existingConvo } = await window.supabaseClient
-      .from('conversations')
-      .select('id')
-      .eq('slug', dmSlugStr)
-      .maybeSingle();
-
-    let convoId = existingConvo?.id || null;
-
-    if (!convoId) {
-      // Need to create the conversation. Fetch note owner profile id first.
-      const { data: ownerProfile } = await window.supabaseClient
-        .from('profiles')
-        .select('id, username')
-        .eq('username', noteOwner.username)
-        .maybeSingle();
-
-      if (!ownerProfile?.id) {
-        window.showToast('Could not find note owner', 'error');
-        if (sendBtn) sendBtn.disabled = false;
-        return;
-      }
-
-      const sorted = [username.toLowerCase(), noteOwner.username.toLowerCase()].sort();
-
-      const { data: newConvo, error: cErr } = await window.supabaseClient
-        .from('conversations')
-        .insert({
-          type: 'dm',
-          slug: dmSlugStr,
-          name: `${sorted[0]}-${sorted[1]}`,
-          created_by: window.session.user.id,
-          owner_id: null,
-          dm_user_a: sorted[0],
-          dm_user_b: sorted[1]
-        })
-        .select('id')
-        .single();
-
-      if (cErr) {
-        // Retry once if it was a race (unique violation)
-        if (cErr.code === '23505') {
-          const { data: retry } = await window.supabaseClient
-            .from('conversations')
-            .select('id')
-            .eq('slug', dmSlugStr)
-            .maybeSingle();
-          if (retry?.id) convoId = retry.id;
-        }
-        if (!convoId) {
-          console.error('submitNoteReply create convo:', cErr);
-          window.showToast('Could not send reply. @' + noteOwner.username + ' might have DMs restricted.', 'error');
-          if (sendBtn) sendBtn.disabled = false;
-          return;
-        }
-      } else {
-        convoId = newConvo.id;
-      }
-
-      // Add self + other as conversation members
-      try {
-        await window.supabaseClient
-          .from('conversation_members')
-          .insert({ conversation_id: convoId, user_id: window.session.user.id, role: 'member' });
-      } catch (e) { /* duplicate ok */ }
-
-      try {
-        await window.supabaseClient
-          .from('conversation_members')
-          .insert({ conversation_id: convoId, user_id: ownerProfile.id, role: 'member' });
-      } catch (e) {
-        console.error('submitNoteReply add other member:', e);
-        window.showToast('Could not send reply. @' + noteOwner.username + ' might have DMs restricted.', 'error');
-        if (sendBtn) sendBtn.disabled = false;
-        return;
-      }
-    } else {
-      // Conversation exists. Ensure we're both members (edge case for older convos).
-      const { data: existingMembers } = await window.supabaseClient
-        .from('conversation_members')
-        .select('user_id')
-        .eq('conversation_id', convoId);
-      const existingIds = new Set((existingMembers || []).map(m => m.user_id));
-
-      const { data: ownerProfile } = await window.supabaseClient
-        .from('profiles')
-        .select('id')
-        .eq('username', noteOwner.username)
-        .maybeSingle();
-
-      if (ownerProfile?.id && !existingIds.has(ownerProfile.id)) {
-        try {
-          await window.supabaseClient
-            .from('conversation_members')
-            .insert({ conversation_id: convoId, user_id: ownerProfile.id, role: 'member' });
-        } catch (e) {}
-      }
-      if (!existingIds.has(window.session.user.id)) {
-        try {
-          await window.supabaseClient
-            .from('conversation_members')
-            .insert({ conversation_id: convoId, user_id: window.session.user.id, role: 'member' });
-        } catch (e) {}
-      }
+    let recipientId = currentReplyingToNote.user_id || null;
+    if (!recipientId) {
+      const { data: owner, error: ownerError } = await window.supabaseClient
+        .from('profiles').select('id').eq('username', currentReplyingToNote.username).maybeSingle();
+      if (ownerError || !owner?.id) throw ownerError || new Error('Note owner not found');
+      recipientId = owner.id;
     }
-
-    // 2. Compose the reply body with note context prefix
-    const noteText = (noteOwner.content || '').trim();
-    const prefix = noteText
-      ? `Replied to your note:\n"${noteText}"\n\n`
-      : `Replied to your note:\n\n`;
-    const fullContent = prefix + replyText;
-
-    // 3. Insert the DM message
-    const { error: msgErr } = await window.supabaseClient
-      .from('dm_messages')
-      .insert({
-        conversation_id: convoId,
-        user_id: window.session.user.id,
-        username: username,
-        display_name: currentDisplayName,
-        content: fullContent,
-        receiver_username: noteOwner.username,
-      });
-
-    if (msgErr) {
-      console.error('submitNoteReply dm insert:', msgErr);
-      window.showToast('Could not send reply: ' + msgErr.message, 'error');
-      if (sendBtn) sendBtn.disabled = false;
-      return;
-    }
-
-    // 4. Success
-    window.showToast('Reply sent to @' + noteOwner.username, 'success');
-    closeNoteReplyComposer();
-    window.closeNoteModal();
-  } catch (e) {
-    console.error('submitNoteReply exception:', e);
-    window.showToast('Something went wrong', 'error');
-  } finally {
-    if (sendBtn) sendBtn.disabled = false;
-  }
+    const noteText = (currentReplyingToNote.content || '').trim();
+    const prefix = noteText ? 'Replied to your note:\n"' + noteText + '"\n\n' : 'Replied to your note:\n\n';
+    const { error } = await window.supabaseClient.rpc('send_message_request', {
+      p_recipient_id: recipientId, p_initial_message: prefix + replyText
+    });
+    if (error) throw error;
+    window.showToast('Message request sent to @' + currentReplyingToNote.username, 'success');
+    closeNoteReplyComposer(); window.closeNoteModal();
+  } catch (error) {
+    console.error('submitNoteReply:', error);
+    window.showToast('Could not send reply: ' + (error.message || 'Unknown error'), 'error');
+  } finally { if (sendBtn) sendBtn.disabled = false; }
+};
 };
 
 // ═══════════════════════════════════════════════════════════
@@ -1095,7 +965,7 @@ async function createGroupConversation(){
     const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:myUserId,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
     if(createError)throw createError;
     const members=[myUserId,...usernames.map(u=>byName.get(u).id)];
-    const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.slice(1).map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
+    const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
     if(memberError)throw memberError;
     closeCreateGroupModal();
     document.getElementById('group-name-input').value='';
@@ -1750,98 +1620,11 @@ async function openChatBySlug(slug, hintUsername) {
   await openConversationBySlug(slug, hintUsername);
 }
 
-async function ensureGlobalChatConversation() {
-  const { data: existing } = await window.supabaseClient
-    .from('conversations')
-    .select('id')
-    .eq('slug', 'global-chat')
-    .maybeSingle();
-
-  if (existing?.id) return existing.id;
-
-  // Create if missing
-  const { data: created } = await window.supabaseClient
-    .from('conversations')
-    .insert({
-      type: 'group',
-      slug: 'global-chat',
-      name: 'Global Chat',
-      member_count: 0,
-      message_count: 0
-    })
-    .select('id')
-    .single();
-
-  return created?.id || null;
-}
-
-async function ensureGlobalMembership(globalConvId) {
-  if (!globalConvId || !window.session?.user?.id) return false;
-
-  try {
-    const { data: existing } = await window.supabaseClient
-      .from('conversation_members')
-      .select('user_id')
-      .eq('conversation_id', globalConvId)
-      .eq('user_id', window.session.user.id)
-      .maybeSingle();
-
-    if (existing) return true;
-
-    const { error } = await window.supabaseClient
-      .from('conversation_members')
-      .insert({
-        conversation_id: globalConvId,
-        user_id: window.session.user.id,
-        role: 'member'
-      });
-
-    if (error) {
-      // Duplicate is fine — treat as success
-      if (error.code === '23505') return true;
-      console.error('ensureGlobalMembership:', error);
-      return false;
-    }
-
-    return true;
-  } catch (e) {
-    console.error('ensureGlobalMembership exception:', e);
-    return false;
-  }
-}
-
+async function ensureGlobalChatConversation() { return null; }
+async function ensureGlobalMembership() { return false; }
 async function openGlobalChat() {
-  stopActiveStatusTicker();
-  stopTyping();
-
-  const globalConvId = await ensureGlobalChatConversation();
-  if (globalConvId) {
-    await ensureGlobalMembership(globalConvId);
-  }
-
-  activeChat = {
-    type: 'global',
-    slug: GLOBAL_CHAT_SLUG,
-    conversationId: globalConvId
-  };
-
-
-  renderInbox();
-  updateChatHeader({
-    name: 'Global Chat',
-    sub: 'Everyone on NAINET',
-    avatarType: 'global'
-  });
-  showChatView();
-  setMobileView('chat');
-  await loadMessagesForChat();
-  setupRealtimeForChat();
-  subscribeTyping();
-
-  if (globalConvId) {
-    await markConversationRead(globalConvId);
-    subscribeMessageReads(globalConvId);
-  }
+  window.showToast('Global Chat is not available in this NAINET release.', 'info');
+  closeChat();
 }
 
 
@@ -2000,19 +1783,8 @@ async function markConversationRead(conversationId) {
   const item=conversationsCache.find(x=>x.id===conversationId);if(item)item.unread=0;renderInbox();
 }
 
-async function markDMMessagesSeen(conversationId) {
-  if (!conversationId) return;
-  const { error } = await window.supabaseClient
-    .from('dm_messages')
-    .update({ seen_at: new Date().toISOString() })
-    .eq('conversation_id', conversationId)
-    .eq('receiver_username', username)
-    .is('seen_at', null);
+// NAINET stores read receipts on conversation_participants.last_read_at.
 
-  if (error) {
-    console.error('markDMMessagesSeen error:', error);
-  }
-}
 
 
 // ═══════════════════════════════════════════════════════════
@@ -2022,16 +1794,23 @@ async function markDMMessagesSeen(conversationId) {
 async function loadMessageReads(conversationId) {
   if (!conversationId) { messageReadsCache = []; return; }
   try {
-    const { data } = await window.supabaseClient
-      .from('message_reads')
-      .select('username, display_name, last_read_at')
-      .eq('conversation_id', conversationId);
-    messageReadsCache = data || [];
-  } catch (e) {
-    console.error('loadMessageReads:', e);
-    messageReadsCache = [];
-  }
+    const { data: participants, error } = await window.supabaseClient
+      .from('conversation_participants').select('user_id,last_read_at').eq('conversation_id', conversationId);
+    if (error) throw error;
+    const ids = (participants || []).map(row => row.user_id);
+    const { data: profiles, error: profileError } = ids.length
+      ? await window.supabaseClient.from('profiles').select('id,username,display_name').in('id', ids)
+      : { data: [], error: null };
+    if (profileError) throw profileError;
+    const byId = new Map((profiles || []).map(profile => [profile.id, profile]));
+    messageReadsCache = (participants || []).map(row => {
+      const profile = byId.get(row.user_id) || {};
+      return { user_id: row.user_id, username: profile.username || 'member',
+        display_name: profile.display_name || profile.username || 'Member', last_read_at: row.last_read_at };
+    });
+  } catch (error) { console.error('loadMessageReads:', error); messageReadsCache = []; }
 }
+
 
 function renderSeenBy() {
   // Remove existing elements
@@ -2112,41 +1891,14 @@ window.closeSeenByModal = function(e) {
 };
 
 function subscribeMessageReads(conversationId) {
-  if (readsChannel) {
-    window.supabaseClient.removeChannel(readsChannel);
-    readsChannel = null;
-  }
+  if (readsChannel) { window.supabaseClient.removeChannel(readsChannel); readsChannel = null; }
   if (!conversationId) return;
-
-  readsChannel = window.supabaseClient
-    .channel('reads-' + conversationId + '-' + Date.now())
-    .on('postgres_changes', {
-      event: '*',
-      schema: 'public',
-      table: 'message_reads',
-      filter: `conversation_id=eq.${conversationId}`
-    }, (payload) => {
-      const row = payload.new;
-      if (!row) return;
-
-      const idx = messageReadsCache.findIndex(r => r.username === row.username);
-      if (idx >= 0) {
-        messageReadsCache[idx] = {
-          username: row.username,
-          display_name: row.display_name,
-          last_read_at: row.last_read_at
-        };
-      } else {
-        messageReadsCache.push({
-          username: row.username,
-          display_name: row.display_name,
-          last_read_at: row.last_read_at
-        });
-      }
-
-      renderSeenBy();
-    })
-    .subscribe();
+  readsChannel = window.supabaseClient.channel('participant-reads-' + conversationId)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_participants',
+      filter: 'conversation_id=eq.' + conversationId }, async () => {
+      await loadMessageReads(conversationId); renderSeenBy();
+    }).subscribe();
+  loadMessageReads(conversationId).then(renderSeenBy);
 }
 
 function teardownMessageReads() {
@@ -2563,26 +2315,14 @@ function scheduleInboxRefresh() {
   }, 250);
 }
 
-function handleInboxMessage(msg, kind) {
+function handleInboxMessage(msg) {
   scheduleInboxRefresh();
-
-  if (activeChat) {
-    if (activeChat.type === 'dm' && kind === 'dm' && msg.conversation_id === activeChat.conversationId) return;
-    if (activeChat.type === 'group' && kind === 'gc' && msg.conversation_id === activeChat.conversationId) return;
-  }
-
-  if (msg.username === username) return;
-
+  if (!msg || msg.sender_id === myUserId) return;
+  if (activeChat?.conversationId && msg.conversation_id === activeChat.conversationId) return;
   if (!document.hidden) playNotificationSound();
-  sendChatNotification(msg.display_name || msg.username, msg.content || '', msg.image_url || null);
-
-  if (kind === 'dm' && msg.receiver_username === username && !msg.seen_at) {
-    window.supabaseClient
-      .from('dm_messages')
-      .update({ seen_at: new Date().toISOString() })
-      .eq('id', msg.id)
-      .then(() => {}, () => {});
-  }
+  const sender = profilesIndexById[msg.sender_id] || {};
+  const imageUrl = Array.isArray(msg.attachments) ? msg.attachments.find(item => item?.url)?.url : null;
+  sendChatNotification(sender.display_name || sender.username || 'NAINET member', msg.content || '', imageUrl || null);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2846,129 +2586,7 @@ async function sendMessageToActive(text,btn) {
   document.getElementById('msg-input').value='';document.getElementById('msg-input').style.height='auto';btn.disabled=false;isUploading=false;window.cancelReply?.();stopTyping();await loadConversations();renderInbox();
 }
 
-async function createDMConversation() {
-  if (!activeChat.otherProfile || !activeChat.otherProfile.id) {
-    const { data: p } = await window.supabaseClient
-      .from('profiles')
-      .select('id, username, display_name, pfp_url')
-      .eq('username', activeChat.otherUsername)
-      .maybeSingle();
-    if (!p) {
-      window.showToast('User not found', 'error');
-      return false;
-    }
-    activeChat.otherProfile = p;
-    profilesIndex[p.username] = p;
-  }
-
-  const { data: existing } = await window.supabaseClient
-    .from('conversations').select('id').eq('slug', activeChat.slug).maybeSingle();
-  if (existing) {
-    activeChat.conversationId = existing.id;
-    await ensureMembership(existing.id);
-    return true;
-  }
-
-  const sorted = [username.toLowerCase(), activeChat.otherUsername.toLowerCase()].sort();
-
-  const { data: newConvo, error: cErr } = await window.supabaseClient
-    .from('conversations')
-    .insert({
-      type: 'dm',
-      slug: activeChat.slug,
-      name: `${sorted[0]}-${sorted[1]}`,
-      created_by: window.session.user.id,
-      owner_id: null,
-      dm_user_a: sorted[0],
-      dm_user_b: sorted[1]
-    })
-    .select('id')
-    .single();
-
-  if (cErr) {
-    if (cErr.code === '23505') {
-      const { data: retry } = await window.supabaseClient
-        .from('conversations').select('id').eq('slug', activeChat.slug).maybeSingle();
-      if (retry) {
-        activeChat.conversationId = retry.id;
-        await ensureMembership(retry.id);
-        return true;
-      }
-    }
-    console.error('createDMConversation error:', cErr);
-    window.showToast('Create conversation failed: ' + cErr.message, 'error');
-    return false;
-  }
-
-  activeChat.conversationId = newConvo.id;
-  activeChat.ephemeral = false;
-
-  const { error: selfErr } = await window.supabaseClient
-    .from('conversation_members')
-    .insert({
-      conversation_id: newConvo.id,
-      user_id: window.session.user.id,
-      role: 'member'
-    })
-    .select('user_id')
-    .single();
-
-  if (selfErr) {
-    console.error('add self as member failed:', selfErr);
-    window.showToast('Could not join conversation: ' + selfErr.message, 'error');
-    return false;
-  }
-
-  if (activeChat.otherProfile?.id) {
-    const { error: otherErr } = await window.supabaseClient
-      .from('conversation_members')
-      .insert({
-        conversation_id: newConvo.id,
-        user_id: activeChat.otherProfile.id,
-        role: 'member'
-      })
-      .select('user_id')
-      .single();
-
-    if (otherErr) {
-      console.error('add other as member failed:', otherErr);
-      window.showToast('Note: recipient not added yet: ' + otherErr.message, 'error');
-    }
-  }
-
-  return true;
-}
-
-async function ensureMembership(conversationId) {
-  const { data: existing } = await window.supabaseClient
-    .from('conversation_members')
-    .select('user_id')
-    .eq('conversation_id', conversationId);
-
-  const existingIds = new Set((existing || []).map(r => r.user_id));
-  const toAdd = [];
-
-  if (!existingIds.has(window.session.user.id)) {
-    toAdd.push({ conversation_id: conversationId, user_id: window.session.user.id, role: 'member' });
-  }
-  if (activeChat.otherProfile?.id && !existingIds.has(activeChat.otherProfile.id)) {
-    toAdd.push({ conversation_id: conversationId, user_id: activeChat.otherProfile.id, role: 'member' });
-  }
-
-  if (toAdd.length === 0) return;
-
-  for (const row of toAdd) {
-    const { error } = await window.supabaseClient
-      .from('conversation_members')
-      .insert(row)
-      .select('user_id')
-      .single();
-    if (error) {
-      console.error('ensureMembership insert row failed:', error);
-      await window.supabaseClient.from('conversation_members').insert(row);
-    }
-  }
-}
+// Direct conversations are created only by respond_message_request after recipient acceptance.
 
 // ═══════════════════════════════════════════════════════════
 // ── CHAT-HEAD ACTIONS: refresh + read all ──
