@@ -2624,3 +2624,18 @@
 .message-request-actions .request-accept{background:var(--accent,#b33);color:#fff;border-color:transparent;}
 .message-request-actions .request-decline{background:transparent;color:var(--text,inherit);}
 .request-empty{padding:8px 10px;color:var(--text-muted,#999);font-size:.75rem;}
+
+/* Group creation */
+.new-group-btn{display:block;margin:8px 12px;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:.8rem;cursor:pointer}
+.new-group-btn:hover{border-color:var(--neon)}
+.group-create-overlay{display:none;position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.68);align-items:center;justify-content:center;padding:18px}
+.group-create-overlay.show{display:flex}
+.group-create-card{position:relative;width:min(100%,420px);padding:22px;border:1px solid var(--border);border-radius:16px;background:var(--panel,var(--surface));box-shadow:0 18px 60px rgba(0,0,0,.35);display:grid;gap:10px}
+.group-create-card h2{margin:0;color:var(--text-bright);font-size:1.15rem}
+.group-create-card p,.group-create-card small{margin:0;color:var(--muted);font-size:.78rem;line-height:1.5}
+.group-create-card label{font-size:.78rem;color:var(--text);font-weight:700;margin-top:5px}
+.group-create-card input,.group-create-card textarea{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-bright);font:inherit;outline:none}
+.group-create-card textarea{resize:vertical}
+.group-create-card>button:last-child{padding:11px;border:0;border-radius:9px;background:var(--neon);color:#111;font-weight:800;cursor:pointer}
+.group-create-card>button:disabled{opacity:.55;cursor:wait}
+.group-create-close{position:absolute;right:12px;top:10px;border:0;background:transparent;color:var(--muted);font-size:1.5rem;cursor:pointer}
