@@ -161,6 +161,7 @@ if ('serviceWorker' in navigator) {
             <div class="chat-head-sub" id="chat-head-sub">—</div>
           </div>
 <div class="chat-head-actions">
+  <button class="chat-head-btn" id="chat-group-details" title="Group details" onclick="window.openGroupDetails()" style="display:none;"><i class="fas fa-users-cog"></i> <span>Group</span></button>
   <button class="chat-head-btn read-all-btn" id="chat-head-read-all" title="Mark all read" onclick="window.markAllChatRead()">
     <i class="fas fa-check-double"></i> <span>Read all</span>
   </button>
@@ -320,6 +321,23 @@ if ('serviceWorker' in navigator) {
     <textarea id="group-members-input" rows="3" placeholder="username1, username2"></textarea>
     <small>Separate usernames with commas or spaces. You’ll be the group owner.</small>
     <button id="group-create-submit" type="button" onclick="window.createGroupConversation()">Create group</button>
+  </section>
+</div>
+
+<div class="group-create-overlay" id="group-details-modal" onclick="if(event.target===this)window.closeGroupDetails()">
+  <section class="group-create-card group-details-card" role="dialog" aria-modal="true" aria-labelledby="group-details-title">
+    <button class="group-create-close" type="button" onclick="window.closeGroupDetails()" aria-label="Close">×</button>
+    <h2 id="group-details-title">Group details</h2>
+    <label for="group-details-name">Group name</label>
+    <input id="group-details-name" maxlength="60" aria-label="Group name">
+    <button id="group-details-save" type="button" onclick="window.saveGroupDetails()">Save name</button>
+    <div class="group-details-members" id="group-details-members"><small>Loading members…</small></div>
+    <div id="group-details-add-wrap">
+      <label for="group-details-add">Add members by username</label>
+      <input id="group-details-add" maxlength="500" placeholder="username1, username2">
+      <button id="group-details-add-btn" type="button" onclick="window.addGroupMembers()">Add members</button>
+    </div>
+    <button class="group-details-leave" type="button" onclick="window.leaveGroupConversation()">Leave group</button>
   </section>
 </div>
 
