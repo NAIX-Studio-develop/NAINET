@@ -3060,8 +3060,8 @@ async function saveEdit() {
   }
 
   const currentAttachments = Array.isArray((window.__nainetEditingMessage||{}).attachments) ? window.__nainetEditingMessage.attachments : [];
-  let nextAttachments = currentAttachments.filter(a => a && a.url !== editingImageUrl);
-  if (image_url && (image_url !== editingImageUrl || pendingImageFile)) nextAttachments = [...nextAttachments,{type:'image',url:image_url}];
+  let nextAttachments = currentAttachments.filter(a => a && a.type !== 'image');
+  if (document.getElementById('image-preview-wrap').classList.contains('show') && image_url) nextAttachments = [...nextAttachments,{type:'image',url:image_url}];
   const updateData = { content: newText || '📷', attachments: nextAttachments };
 
   const { error } = await window.supabaseClient.from('messages')
