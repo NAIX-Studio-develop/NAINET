@@ -2474,7 +2474,7 @@ function teardownRealtime() {
   }
 }
 
-function handleIncoming(msg) {
+async function handleIncoming(msg) {
   if (!activeChat) return;
   if (msg.conversation_id && activeChat.conversationId && msg.conversation_id !== activeChat.conversationId) return;
 
@@ -2488,6 +2488,18 @@ function handleIncoming(msg) {
   if (window.pfpCache && !window.pfpCache[msg.username]) {
     window.supabaseClient.from('profiles').select('pfp_url').eq('username', msg.username).maybeSingle()
       .then(({ data }) => { if (data?.pfp_url) window.pfpCache[msg.username] = data.pfp_url; });
+  }
+  if (msg.reply_to_id) {
+    const { data: reply } = await window.supabaseClient
+      .from('messages')
+      .select('id,content,sender_id')
+      .eq('id', msg.reply_to_id)
+      .maybeSingle();
+    if (reply) {
+      const profile = profilesIndexById[reply.sender_id] || {};
+      msg.reply_username = profile.display_name || profile.username || 'Member';
+      msg.reply_preview = (reply.content || '').slice(0, 120);
+    }
   }
   appendMessage(msg);
 
@@ -2813,7 +2825,7 @@ window.sendMsg = function() {
 async function sendMessageToActive(text,btn) {
   if(!activeChat||!window.session)return;const clean=(text||'').trim();if(!clean&&!pendingImageFile)return;btn.disabled=true;isUploading=true;let attachment=null;
   if(pendingImageFile&&!activeChat.conversationId){window.showToast('Image attachments are available after the message request is accepted. Send a text request first.','info');btn.disabled=false;isUploading=false;return;}
-  if(pendingImageFile){const file=pendingImageFile,ext=(file.name.split('.').pop()||'jpg').toLowerCase(),path=myUserId+'/'+Date.now()+'_chat.'+ext;
+  if(pendingImageFile){const file=pendingImageFile,extByType={'image/jpeg':'jpg','image/png':'png','image/gif':'gif','image/webp':'webp'},ext=extByType[file.type];if(!ext){window.showToast('Unsupported image type','error');btn.disabled=false;isUploading=false;return;}const path=myUserId+'/'+Date.now()+'_chat.'+ext;
     const {error:upErr}=await window.supabaseClient.storage.from('post-images').upload(path,file,{contentType:file.type});
     if(upErr){window.showToast('Image upload failed: '+upErr.message,'error');btn.disabled=false;isUploading=false;return;}
     attachment={type:'image',url:window.supabaseClient.storage.from('post-images').getPublicUrl(path).data.publicUrl};pendingImageFile=null;document.getElementById('image-preview-wrap')?.classList.remove('show');
@@ -3065,7 +3077,9 @@ async function saveEdit() {
 
   let image_url = editingImageUrl;
   if (pendingImageFile) {
-    const ext = pendingImageFile.name.split('.').pop();
+    const extByType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' };
+    const ext = extByType[pendingImageFile.type];
+    if (!ext) { window.showToast('Unsupported image type', 'error'); return; }
     const path = `${window.session.user.id}/${Date.now()}_chat.${ext}`;
     const { error: upErr } = await window.supabaseClient.storage
       .from('post-images').upload(path, pendingImageFile, { contentType: pendingImageFile.type });
@@ -3318,6 +3332,12 @@ function updateMentionPanelForInput() {
 window.handleImageUpload = function(e) {
   const file = e.target.files[0];
   if (!file) return;
+  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
+  if (!allowedTypes.has(file.type)) {
+    window.showToast('Use a JPEG, PNG, GIF or WebP image', 'error');
+    e.target.value = '';
+    return;
+  }
   if (file.size > MAX_IMAGE_SIZE) {
     window.showToast(`Image too large (${(file.size/1024).toFixed(0)}KB). Max 500KB 💀`, 'error');
     e.target.value = '';
