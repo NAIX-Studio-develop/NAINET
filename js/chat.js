@@ -290,13 +290,12 @@ window.addEventListener('popstate', () => {
 // ═══════════════════════════════════════════════════════════
 // ── DATA LOADING ──
 // ═══════════════════════════════════════════════════════════
+let profilesIndexById = {};
 async function loadProfilesIndex() {
-  const { data, error } = await window.supabaseClient
-    .from('profiles')
-    .select('id, username, display_name, pfp_url, last_seen');
-  if (error) return;
-  profilesIndex = {};
-  data.forEach(p => { profilesIndex[p.username] = p; });
+  const { data, error } = await window.supabaseClient.from('profiles').select('id, username, display_name, pfp_url, last_seen');
+  if(error)return;
+  profilesIndex={};profilesIndexById={};
+  (data||[]).forEach(p=>{profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
 }
 
 async function fillGlobalChatPreview(globalEntry) {}
@@ -2431,21 +2430,11 @@ function handleMessageUpdate(msg) {
 // ── INBOX REALTIME (all DMs & GCs) ──
 // ═══════════════════════════════════════════════════════════
 function setupInboxRealtime() {
-  if (inboxChannel) window.supabaseClient.removeChannel(inboxChannel);
-
-  inboxChannel = window.supabaseClient.channel('inbox-watch')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'dm_messages' },
-      payload => handleInboxMessage(payload.new, 'dm'))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gc_messages' },
-      payload => handleInboxMessage(payload.new, 'gc'))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' },
-      () => scheduleInboxRefresh())
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'dm_messages' },
-      () => scheduleInboxRefresh())
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'gc_messages' },
-      () => scheduleInboxRefresh())
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' },
-      () => scheduleInboxRefresh())
+  if(inboxChannel)window.supabaseClient.removeChannel(inboxChannel);
+  inboxChannel=window.supabaseClient.channel('nainet-inbox')
+    .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>scheduleInboxRefresh())
+    .on('postgres_changes',{event:'*',schema:'public',table:'conversation_participants',filter:'user_id=eq.'+myUserId},()=>scheduleInboxRefresh())
+    .on('postgres_changes',{event:'*',schema:'public',table:'message_requests'},()=>scheduleInboxRefresh())
     .subscribe();
 }
 
@@ -3599,16 +3588,7 @@ async function pageInit() {
 
   await loadProfilesIndex();
 
-  // Ensure global-chat conversation exists and we're a member of it
-  // so it appears in the inbox as a real conversation
-  try {
-    const globalConvId = await ensureGlobalChatConversation();
-    if (globalConvId) {
-      await ensureGlobalMembership(globalConvId);
-    }
-  } catch (e) {
-    console.error('global chat membership init:', e);
-  }
+  // NAINET uses private conversations; the legacy public global chat is disabled.
 
   nextLoadingStep();
   await loadConversations();
