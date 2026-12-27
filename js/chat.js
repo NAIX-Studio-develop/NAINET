@@ -1896,7 +1896,20 @@ async function loadMessagesWindow({ initial = false } = {}) {
   const senderIds=[...new Set(rawRows.map(m=>m.sender_id).filter(Boolean))];
   const missingIds=senderIds.filter(id=>!profilesIndexById[id]);
   if(missingIds.length){const {data:senderProfiles}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('id',missingIds);(senderProfiles||[]).forEach(p=>{profilesIndexById[p.id]=p;profilesIndex[p.username]=p;});}
-  const rows=rawRows.map(normalizeNainetMessage);
+  const replyIds=[...new Set(rawRows.map(m=>m.reply_to_id).filter(Boolean))];
+  let replyRows=[];
+  if(replyIds.length){
+    const {data:replies}=await window.supabaseClient.from('messages').select('id,content,sender_id').in('id',replyIds);
+    replyRows=replies||[];
+    const replySenderIds=[...new Set(replyRows.map(m=>m.sender_id).filter(Boolean))].filter(id=>!profilesIndexById[id]);
+    if(replySenderIds.length){const {data:replyProfiles}=await window.supabaseClient.from('profiles').select('id,username,display_name').in('id',replySenderIds);(replyProfiles||[]).forEach(p=>{profilesIndexById[p.id]=p;profilesIndex[p.username]=p;});}
+  }
+  const replyMap=new Map(replyRows.map(m=>[m.id,m]));
+  const rows=rawRows.map(row=>{
+    const msg=normalizeNainetMessage(row),reply=replyMap.get(row.reply_to_id);
+    if(reply){const profile=profilesIndexById[reply.sender_id]||{};msg.reply_username=profile.display_name||profile.username||'Member';msg.reply_preview=(reply.content||'').slice(0,120);}
+    return msg;
+  });
 
   if (rows.length === 0) {
     if (initial) {
