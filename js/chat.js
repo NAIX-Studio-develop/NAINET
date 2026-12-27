@@ -1743,6 +1743,8 @@ async async function openChatBySlug(slug, hintUsername) {
   pushUrl(slug);
 
   if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NAINET release.','error'); closeChat(); return; }
+  const group=conversationsCache.find(c=>c.id===slug&&c.type==='group');
+  if(group){await openGroupConversation(group.id);return;}
   await openConversationBySlug(slug, hintUsername);
 }
 
