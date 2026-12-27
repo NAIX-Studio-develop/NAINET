@@ -2610,3 +2610,17 @@
     font-size: 0.8rem;
   }
 }
+
+/* NAINET message request inbox */
+.message-request-panel{padding:0 10px 8px;border-bottom:1px solid var(--border,rgba(255,255,255,.08));}
+.message-request-panel:empty{display:none;}
+.message-request-card{padding:10px 9px;margin:7px 0;background:var(--surface,rgba(255,255,255,.035));border:1px solid var(--border,rgba(255,255,255,.08));border-radius:10px;}
+.message-request-info{display:grid;grid-template-columns:1fr;gap:2px;min-width:0;}
+.message-request-info strong{font-size:.84rem;color:var(--text,inherit);}
+.message-request-info span{font-size:.72rem;color:var(--text-muted,#999);}
+.message-request-info p{font-size:.78rem;color:var(--text,inherit);margin:5px 0 8px;overflow-wrap:anywhere;}
+.message-request-actions{display:flex;gap:7px;}
+.message-request-actions button{border:1px solid var(--border,rgba(255,255,255,.12));border-radius:7px;padding:6px 12px;font:inherit;font-size:.75rem;cursor:pointer;}
+.message-request-actions .request-accept{background:var(--accent,#b33);color:#fff;border-color:transparent;}
+.message-request-actions .request-decline{background:transparent;color:var(--text,inherit);}
+.request-empty{padding:8px 10px;color:var(--text-muted,#999);font-size:.75rem;}
