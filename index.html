@@ -246,6 +246,13 @@ window.addEventListener('appinstalled', () => {
         <i class="fas fa-lightbulb"></i>
         select text + tap a style button — or type it manually
       </div>
+      <label class="post-visibility-control" style="display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--muted);font-size:.85rem;">
+        <i class="fas fa-users"></i><span>Audience</span>
+        <select id="post-visibility" aria-label="Post audience" style="margin-left:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+          <option value="public">Public</option>
+          <option value="followers">Followers</option>
+        </select>
+      </label>
 
       <div class="post-preview-wrap" id="post-preview-wrap">
         <div class="post-preview-label"><i class="fas fa-eye"></i> preview</div>
@@ -412,6 +419,8 @@ function openPostModal() {
   }
 
   document.getElementById('post-ta').value = '';
+  const visibilitySelect = document.getElementById('post-visibility');
+  if (visibilitySelect) visibilitySelect.value = 'public';
   document.getElementById('post-preview').innerHTML = '';
   document.getElementById('post-preview-wrap').classList.remove('show');
   document.getElementById('post-img-preview').classList.remove('show');
@@ -692,7 +701,7 @@ async function submitPost() {
     author_id: window.session.user.id,
     content: text,
     media: image_url ? [{ type: 'image', url: image_url }] : [],
-    visibility: 'public',
+    visibility: document.getElementById('post-visibility')?.value === 'followers' ? 'followers' : 'public',
     status: 'published'
   }).select('id').single();
 
@@ -1364,8 +1373,14 @@ function buildPostCard(post) {
   commentBtn.innerHTML = `<span class="icon"><i class="fas fa-comment"></i></span> <span class="comment-count">0</span>`;
   commentBtn.onclick = () => toggleComments(post.id, card);
   
+  const shareBtn = document.createElement('button');
+  shareBtn.className = 'action-pill';
+  shareBtn.innerHTML = '<span class="icon"><i class="fas fa-share"></i></span> <span class="share-count">0</span>';
+  shareBtn.onclick = () => sharePost(post.id, post.content || '', shareBtn);
+
   actions.appendChild(likeBtn);
   actions.appendChild(commentBtn);
+  actions.appendChild(shareBtn);
   card.appendChild(actions);
   
   const commentsSection = document.createElement('div');
@@ -1423,6 +1438,44 @@ async function deletePost(postId) {
     setTimeout(() => card.remove(), 300);
   }
   window.showToast('post deleted', 'success');
+}
+
+async function sharePost(postId, postContent, btn) {
+  if (!window.session?.user) {
+    window.showToast('You must be logged in', 'error');
+    return;
+  }
+  if (btn.dataset.busy === '1') return;
+  btn.dataset.busy = '1';
+  const countEl = btn.querySelector('.share-count');
+  const currentCount = Number(countEl?.textContent || 0);
+  const { error } = await window.supabaseClient.from('post_shares').insert({
+    post_id: postId,
+    user_id: window.session.user.id,
+    commentary: ''
+  });
+  if (error && error.code !== '23505') {
+    window.showToast('Share failed: ' + error.message, 'error');
+    btn.dataset.busy = '0';
+    return;
+  }
+  if (!error && countEl) countEl.textContent = String(currentCount + 1);
+  const shareUrl = new URL(window.location.href);
+  shareUrl.search = '';
+  shareUrl.searchParams.set('post', postId);
+  try {
+    if (navigator.share) {
+      await navigator.share({title:'NAINET post', text:postContent.slice(0,180), url:shareUrl.href});
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl.href);
+      window.showToast('Post link copied', 'success');
+    } else {
+      window.prompt('Copy this post link', shareUrl.href);
+    }
+  } catch (e) {
+    if (e?.name !== 'AbortError') window.showToast('Share link: ' + shareUrl.href, 'info');
+  }
+  btn.dataset.busy = '0';
 }
 
 async function toggleLike(postId, btn) {
@@ -1551,10 +1604,19 @@ async function loadComments(postId) {
     textEl.textContent = c.content || '';
     body.appendChild(textEl);
 
-    const timeEl = document.createElement('div');
-    timeEl.className = 'comment-time';
-    timeEl.textContent = window.timeAgo(c.created_at);
-    body.appendChild(timeEl);
+    const commentActions = document.createElement('div');
+    commentActions.className = 'comment-time';
+    commentActions.style.display = 'flex';
+    commentActions.style.alignItems = 'center';
+    commentActions.style.gap = '10px';
+    commentActions.textContent = window.timeAgo(c.created_at);
+    const replyBtn = document.createElement('button');
+    replyBtn.type = 'button';
+    replyBtn.textContent = 'Reply';
+    replyBtn.style.cssText = 'background:none;border:0;color:var(--neon);cursor:pointer;font:inherit;padding:0;';
+    replyBtn.onclick = () => setCommentReply(postId, c.id, c.display_name || c.username);
+    commentActions.appendChild(replyBtn);
+    body.appendChild(commentActions);
 
     item.appendChild(body);
     frag.appendChild(item);
@@ -1593,6 +1655,34 @@ async function deleteComment(commentId, postId) {
   window.showToast('Comment deleted', 'success');
 }
 
+const commentReplyTargets = new Map();
+
+function setCommentReply(postId, commentId, displayName) {
+  commentReplyTargets.set(postId, commentId);
+  const input = document.getElementById('ci-' + postId);
+  if (!input) return;
+  input.placeholder = 'Replying to ' + displayName + '…';
+  input.focus();
+  let cancel = document.getElementById('cancel-reply-' + postId);
+  if (!cancel) {
+    cancel = document.createElement('button');
+    cancel.id = 'cancel-reply-' + postId;
+    cancel.type = 'button';
+    cancel.textContent = 'Cancel reply';
+    cancel.className = 'comment-time';
+    cancel.style.cssText = 'background:none;border:0;color:var(--muted);cursor:pointer;margin:4px 0;';
+    cancel.onclick = () => clearCommentReply(postId);
+    input.parentElement.insertAdjacentElement('beforebegin', cancel);
+  }
+}
+
+function clearCommentReply(postId) {
+  commentReplyTargets.delete(postId);
+  const input = document.getElementById('ci-' + postId);
+  if (input) input.placeholder = 'Add a comment…';
+  document.getElementById('cancel-reply-' + postId)?.remove();
+}
+
 async function submitComment(postId) {
   const input = document.getElementById('ci-' + postId);
   const text = input.value.trim();
@@ -1611,6 +1701,7 @@ async function submitComment(postId) {
   const { data: insertedComment, error } = await window.supabaseClient.from('comments').insert({
     post_id: postId,
     author_id: window.session.user.id,
+    parent_comment_id: commentReplyTargets.get(postId) || null,
     content: text
   }).select('id').single();
   
@@ -1621,6 +1712,7 @@ async function submitComment(postId) {
 
   
   input.value = '';
+  clearCommentReply(postId);
   
   // Comment notifications are generated by the database trigger; no client-side insert.
   
@@ -1660,7 +1752,9 @@ window.submitPost = submitPost;
 window.refreshFeed = refreshFeed;
 window.deletePost = deletePost;
 window.toggleLike = toggleLike;
+window.sharePost = sharePost;
 window.toggleComments = toggleComments;
+window.setCommentReply = setCommentReply;
 window.submitComment = submitComment;
 window.deleteComment = deleteComment;
 window.openImageModal = openImageModal;
