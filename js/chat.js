@@ -3043,7 +3043,7 @@ window.markAllChatRead = async function() {
 // ═══════════════════════════════════════════════════════════
 // ── EDIT ──
 // ═══════════════════════════════════════════════════════════
-window.startEditMode = function(id) {
+window.startEditMode = async function(id) {
   const group = document.querySelector(`.msg-group[data-id="${id}"]`);
   if (!group) return;
   const createdAt = group.dataset.created_at;
