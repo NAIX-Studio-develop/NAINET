@@ -307,7 +307,7 @@ async function loadConversations() {
   const {data:participants}=await window.supabaseClient.from('conversation_participants').select('conversation_id,user_id,participant_role,last_read_at').in('conversation_id',ids);
   const allMembers=participants||[],otherIds=[...new Set(allMembers.filter(x=>x.user_id!==myUserId).map(x=>x.user_id))];let profiles=[];
   if(otherIds.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',otherIds);profiles=data||[];}
-  const pmap=new Map(profiles.map(p=>[p.id,p]));
+  const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
   const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
   const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
   conversationsCache=rows.map(row=>{const convo=row.conversations;if(!convo)return null;const members=allMembers.filter(p=>p.conversation_id===convo.id),other=members.find(p=>p.user_id!==myUserId),profile=other?pmap.get(other.user_id):null,last=lastMap.get(convo.id);
@@ -1785,7 +1785,11 @@ async function loadMessagesWindow({ initial = false } = {}) {
     return;
   }
 
-  const rows = (data || []).reverse();
+  const rawRows = (data || []).reverse();
+  const senderIds=[...new Set(rawRows.map(m=>m.sender_id).filter(Boolean))];
+  const missingIds=senderIds.filter(id=>!profilesIndexById[id]);
+  if(missingIds.length){const {data:senderProfiles}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('id',missingIds);(senderProfiles||[]).forEach(p=>{profilesIndexById[p.id]=p;profilesIndex[p.username]=p;});}
+  const rows=rawRows.map(normalizeNainetMessage);
 
   if (rows.length === 0) {
     if (initial) {
@@ -2920,14 +2924,7 @@ window.markAllChatRead = async function() {
     window.showToast('No chat open', 'info');
     return;
   }
-  if (activeChat.type === 'dm') {
-    await window.supabaseClient
-      .from('dm_messages')
-      .update({ seen_at: new Date().toISOString() })
-      .eq('conversation_id', activeChat.conversationId)
-      .eq('receiver_username', username)
-      .is('seen_at', null);
-  }
+  // Read position is stored on conversation_participants for NAINET.
   await markConversationRead(activeChat.conversationId);
   await loadConversations();
   renderInbox();
