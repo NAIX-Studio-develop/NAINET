@@ -1103,6 +1103,7 @@ async function createGroupConversation(){
     await loadConversations();
     const memberProfiles=(found||[]);
     activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,createdBy:myUserId,pfpUrl:null,memberCount:members.length,memberProfiles};
+    const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='';
     renderInbox();
     const title=document.getElementById('chat-head-name');if(title)title.textContent=name;
     const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=members.length+' members';
@@ -1981,7 +1982,7 @@ async function maybeLoadOlder() {
   container.scrollTop = container.scrollHeight - anchorFix;
 }
 
-async async function markConversationRead(conversationId) {
+async function markConversationRead(conversationId) {
   if(!conversationId)return;await window.supabaseClient.from('conversation_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',conversationId).eq('user_id',myUserId);
   const item=conversationsCache.find(x=>x.id===conversationId);if(item)item.unread=0;renderInbox();
 }
@@ -2859,7 +2860,7 @@ window.sendMsg = function() {
   sendMessageToActive(text, btn);
 };
 
-async async function sendMessageToActive(text,btn) {
+async function sendMessageToActive(text,btn) {
   if(!activeChat||!window.session)return;const clean=(text||'').trim();if(!clean&&!pendingImageFile)return;btn.disabled=true;isUploading=true;let attachment=null;
   if(pendingImageFile&&!activeChat.conversationId){window.showToast('Image attachments are available after the message request is accepted. Send a text request first.','info');btn.disabled=false;isUploading=false;return;}
   if(pendingImageFile){const file=pendingImageFile,ext=(file.name.split('.').pop()||'jpg').toLowerCase(),path=myUserId+'/'+Date.now()+'_chat.'+ext;
