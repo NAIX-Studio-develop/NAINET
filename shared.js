@@ -906,7 +906,7 @@ async function loadUserProfile() {
   try {
     const { data: profile } = await supabaseClient
       .from('profiles')
-      .select('id, username, display_name, pfp_url, bio, streak, last_active_date, is_timed_out, timeout_until, roles, is_private, follower_count, following_count, verified, banner_url, links, pinned_post_id, location, created_at')
+      .select('id, username, display_name, pfp_url, bio, streak, last_active_date, is_timed_out, timeout_until, roles, is_private, follower_count, following_count, verified, banner_url, links, pinned_post_id, location, created_at, onboarding_completed_at')
       .eq('id', session.user.id)
       .single();
     if (profile) currentUser = profile;
@@ -1114,6 +1114,12 @@ async function initPage(pageInitFn) {
     nextLoadingStep();
     const profile = await loadUserProfile();
     if (profile) {
+      const isOnboardingPage = /(^|\\/)onboarding(?:\\.html)?$/.test(window.location.pathname);
+      if (!profile.onboarding_completed_at && !isOnboardingPage) {
+        _loadingInProgress = false;
+        window.location.replace(appPath('/onboarding'));
+        return;
+      }
       updateUserUI(profile);
       // Streak — runs on every page, once per day, silently
       try { await updateStreak(); } catch (e) { console.error('updateStreak failed:', e); }
