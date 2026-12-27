@@ -850,6 +850,28 @@ async function attachCommentCounts(posts) {
   });
 }
 
+async function attachShareCounts(posts) {
+  if (!posts || posts.length === 0) return;
+  const ids = posts.map(post => post.id);
+  const { data: shares, error } = await window.supabaseClient
+    .from('post_shares')
+    .select('post_id')
+    .in('post_id', ids);
+  if (error) {
+    console.error('attachShareCounts:', error);
+    return;
+  }
+  const counts = {};
+  (shares || []).forEach(share => {
+    counts[share.post_id] = (counts[share.post_id] || 0) + 1;
+  });
+  posts.forEach(post => {
+    const card = document.querySelector(`.post-card[data-id="${post.id}"]`);
+    const count = card?.querySelector('.share-count');
+    if (count) count.textContent = String(counts[post.id] || 0);
+  });
+}
+
 async function attachLikeData(posts) {
   if (!posts || posts.length === 0) return;
   const ids = posts.map(p => p.id);
@@ -910,7 +932,7 @@ async function loadMorePosts() {
   batchPosts.forEach(post => frag.appendChild(buildPostCard(post)));
   feedEl.appendChild(frag);
   
-  await Promise.all([attachCommentCounts(batchPosts), attachLikeData(batchPosts)]);
+  await Promise.all([attachCommentCounts(batchPosts), attachLikeData(batchPosts), attachShareCounts(batchPosts)]);
   trackViewsForVisiblePosts();
   
   try {
@@ -1197,7 +1219,7 @@ async function loadFeed() {
   firstBatch.forEach(post => frag.appendChild(buildPostCard(post)));
   feedEl.appendChild(frag);
 
-  await Promise.all([attachCommentCounts(firstBatch), attachLikeData(firstBatch)]);
+  await Promise.all([attachCommentCounts(firstBatch), attachLikeData(firstBatch), attachShareCounts(firstBatch)]);
   trackViewsForVisiblePosts();
 
   if (allPosts.length <= POSTS_PER_BATCH) {
