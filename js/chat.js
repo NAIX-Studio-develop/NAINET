@@ -1064,6 +1064,66 @@ async function refreshMessageRequestPanel() {
   });
 }
 
+
+/* NAINET group conversations */
+function openCreateGroupModal(){
+  const modal=document.getElementById('group-create-modal');
+  if(!modal)return;
+  modal.classList.add('show');
+  document.getElementById('group-name-input')?.focus();
+}
+function closeCreateGroupModal(){
+  document.getElementById('group-create-modal')?.classList.remove('show');
+}
+async function createGroupConversation(){
+  const name=(document.getElementById('group-name-input')?.value||'').trim();
+  const raw=(document.getElementById('group-members-input')?.value||'').trim();
+  const usernames=[...new Set(raw.split(/[,
+\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
+  if(!name){window.showToast('Enter a group name.','error');return;}
+  if(!usernames.length){window.showToast('Add at least one member username.','error');return;}
+  if(usernames.includes(username.toLowerCase())){window.showToast('You are already added as the group owner.','error');return;}
+  const btn=document.getElementById('group-create-submit');if(btn)btn.disabled=true;
+  try{
+    const {data:found,error:lookupError}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('username',usernames);
+    if(lookupError)throw lookupError;
+    const byName=new Map((found||[]).map(p=>[p.username.toLowerCase(),p]));
+    const missing=usernames.filter(u=>!byName.has(u));
+    if(missing.length)throw new Error('Usernames not found: '+missing.map(x=>'@'+x).join(', '));
+    const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:myUserId,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
+    if(createError)throw createError;
+    const members=[myUserId,...usernames.map(u=>byName.get(u).id)];
+    const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.slice(1).map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
+    if(memberError)throw memberError;
+    closeCreateGroupModal();
+    document.getElementById('group-name-input').value='';
+    document.getElementById('group-members-input').value='';
+    await loadConversations();
+    const memberProfiles=(found||[]);
+    activeChat={type:'group',slug:created.id,conversationId:created.id,displayName:name,pfpUrl:null,memberCount:members.length,memberProfiles};
+    renderInbox();
+    const title=document.getElementById('chat-head-name');if(title)title.textContent=name;
+    const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=members.length+' members';
+    const av=document.getElementById('chat-head-avatar');if(av)av.innerHTML='<span><i class="fas fa-users"></i></span>';
+    showChatView();setMobileView('chat');
+    await loadMessagesForChat();setupRealtimeForChat();await markConversationRead(created.id);
+    window.showToast('Group created.','success');
+  }catch(e){console.error('createGroupConversation:',e);window.showToast(e.message||'Could not create group.','error');}
+  finally{if(btn)btn.disabled=false;}
+}
+async function openGroupConversation(conversationId){
+  const convo=conversationsCache.find(c=>c.id===conversationId);
+  if(!convo)return;
+  activeChat={type:'group',slug:convo.id,conversationId:convo.id,displayName:convo.displayName,pfpUrl:convo.pfpUrl,memberCount:convo.memberCount};
+  renderInbox();
+  const title=document.getElementById('chat-head-name');if(title)title.textContent=convo.displayName;
+  const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=(convo.memberCount||0)+' members';
+  const av=document.getElementById('chat-head-avatar');if(av)av.innerHTML='<span><i class="fas fa-users"></i></span>';
+  showChatView();setMobileView('chat');
+  await loadMessagesForChat();setupRealtimeForChat();await markConversationRead(convo.id);
+  pushUrl(convo.id);
+}
+
 function renderInbox() {
   const list = document.getElementById('inbox-list');
   if (!list) return;
@@ -1112,6 +1172,7 @@ function renderInbox() {
       isGroup,
       conversation: c
     });
+    if(isGroup) row.addEventListener('click',()=>openGroupConversation(c.id));
     list.appendChild(row);
   });
 
