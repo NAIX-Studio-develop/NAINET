@@ -305,8 +305,8 @@ async function loadConversations() {
   if(error){console.error('loadConversations:',error);conversationsCache=[];return;}
   const rows=memberships||[],ids=rows.map(x=>x.conversation_id).filter(Boolean);if(!ids.length){conversationsCache=[];return;}
   const {data:participants}=await window.supabaseClient.from('conversation_participants').select('conversation_id,user_id,participant_role,last_read_at').in('conversation_id',ids);
-  const allMembers=participants||[],otherIds=[...new Set(allMembers.filter(x=>x.user_id!==myUserId).map(x=>x.user_id))];let profiles=[];
-  if(otherIds.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',otherIds);profiles=data||[];}
+  const allMembers=participants||[],profileIds=[...new Set(allMembers.map(x=>x.user_id))];let profiles=[];
+  if(profileIds.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',profileIds);profiles=data||[];}
   const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
   const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
   const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
