@@ -689,11 +689,11 @@ async function submitPost() {
   const displayName = window.currentUser.display_name || window.currentUser.username;
 
   const { data: insertedPost, error } = await window.supabaseClient.from('posts').insert({
-    user_id: window.session.user.id,
-    username: window.currentUser.username,
-    display_name: displayName,
-    content: text || '📷',
-    image_url: image_url
+    author_id: window.session.user.id,
+    content: text,
+    media: image_url ? [{ type: 'image', url: image_url }] : [],
+    visibility: 'public',
+    status: 'published'
   }).select('id').single();
 
   if (error) {
@@ -1102,6 +1102,7 @@ async function loadFeed() {
     window.supabaseClient
       .from('posts')
       .select('*')
+      .eq('status', 'published')
       .order('created_at', { ascending: false }),
     window.supabaseClient
       .from('profiles')
@@ -1113,13 +1114,27 @@ async function loadFeed() {
     return;
   }
 
-  if (profilesRes.data) {
-    profilesRes.data.forEach(p => {
-      if (p.pfp_url) window.pfpCache[p.username] = p.pfp_url;
-    });
-  }
-
   const allFetchedPosts = postsRes.data || [];
+  const authorIds = [...new Set(allFetchedPosts.map(p => p.author_id).filter(Boolean))];
+  let authorProfiles = [];
+  if (authorIds.length) {
+    const { data } = await window.supabaseClient.from('profiles')
+      .select('id, username, display_name, pfp_url, verified')
+      .in('id', authorIds);
+    authorProfiles = data || [];
+  }
+  const profileById = new Map(authorProfiles.map(p => [p.id, p]));
+  allFetchedPosts.forEach(post => {
+    const author = profileById.get(post.author_id) || {};
+    post.user_id = post.author_id;
+    post.username = author.username || 'member';
+    post.display_name = author.display_name || author.username || 'Member';
+    post.pfp_url = author.pfp_url || null;
+    const media = Array.isArray(post.media) ? post.media : [];
+    post.image_url = media.find(item => item && item.type === 'image' && item.url)?.url
+      || media.find(item => item && item.url)?.url || null;
+    if (post.pfp_url) window.pfpCache[post.username] = post.pfp_url;
+  });
 
   // Pre-fetch like/comment counts for ALL posts (needed for Explore scoring)
   if (allFetchedPosts.length > 0) {
@@ -1412,7 +1427,7 @@ function toggleOpts(wrap) {
 
 async function deletePost(postId) {
   if (!confirm('delete this post?')) return;
-  const { error } = await window.supabaseClient.from('posts').delete().eq('id', postId).eq('user_id', window.session.user.id);
+  const { error } = await window.supabaseClient.from('posts').delete().eq('id', postId).eq('author_id', window.session.user.id);
   if (error) {
     window.showToast('delete failed: ' + error.message, 'error');
     return;
@@ -1485,6 +1500,20 @@ async function loadComments(postId) {
     .select('*')
     .eq('post_id', postId)
     .order('created_at', { ascending: true });
+  const commentAuthorIds = [...new Set((comments || []).map(c => c.author_id).filter(Boolean))];
+  let commentProfiles = [];
+  if (commentAuthorIds.length) {
+    const { data } = await window.supabaseClient.from('profiles')
+      .select('id, username, display_name, pfp_url')
+      .in('id', commentAuthorIds);
+    commentProfiles = data || [];
+  }
+  const commentProfileMap = new Map(commentProfiles.map(p => [p.id, p]));
+  (comments || []).forEach(comment => {
+    const author = commentProfileMap.get(comment.author_id) || {};
+    comment.username = author.username || 'member';
+    comment.display_name = author.display_name || author.username || 'Member';
+  });
   
   list.innerHTML = '';
   if (!comments || comments.length === 0) {
@@ -1557,7 +1586,7 @@ async function deleteComment(commentId, postId) {
     .from('comments')
     .delete()
     .eq('id', commentId)
-    .eq('user_id', window.session.user.id);
+    .eq('author_id', window.session.user.id);
 
   if (error) {
     window.showToast('Delete failed: ' + error.message, 'error');
@@ -1598,9 +1627,7 @@ async function submitComment(postId) {
   
   const { data: insertedComment, error } = await window.supabaseClient.from('comments').insert({
     post_id: postId,
-    user_id: window.session.user.id,
-    username: window.currentUser.username,
-    display_name: displayName,
+    author_id: window.session.user.id,
     content: text
   }).select('id').single();
   
@@ -1626,18 +1653,7 @@ async function submitComment(postId) {
   
   input.value = '';
   
-  const { data: postRow } = await window.supabaseClient.from('posts').select('user_id').eq('id', postId).single();
-  if (postRow && postRow.user_id !== window.session.user.id) {
-    await window.supabaseClient.from('notifications').insert({
-      recipient_id: postRow.user_id,
-      actor_username: window.currentUser.username,
-      actor_display_name: displayName,
-      actor_pfp_url: window.currentUser.pfp_url || null,
-      type: 'post_comment',
-      ref_id: postId,
-      preview: text.slice(0, 80)
-    });
-  }
+  // Comment notifications are generated by the database trigger; no client-side insert.
   
   await loadComments(postId);
   const section = document.getElementById('comments-' + postId);
