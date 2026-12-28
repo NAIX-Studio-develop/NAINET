@@ -167,6 +167,21 @@ async function loadSupportInbox(){
   title.append(strong,meta);head.append(title);
   const pill=document.createElement('span');pill.className='mod-pill';pill.textContent=item.status;head.append(pill);card.append(head);
   const body=document.createElement('p');body.style.cssText='margin:0;white-space:pre-wrap;line-height:1.6';body.textContent=item.body;card.append(body);
+  const supportStatus=document.createElement('select');
+  supportStatus.setAttribute('aria-label','Support thread status');
+  ['open','in_review','answered','closed'].forEach(value=>addOption(supportStatus,value.replace('_',' '),value));
+  supportStatus.value=item.status;
+  const saveSupportStatus=document.createElement('button');saveSupportStatus.className='mod-btn';saveSupportStatus.textContent='Update status';
+  saveSupportStatus.addEventListener('click',async()=>{
+   saveSupportStatus.disabled=true;
+   try{
+    const {error:statusError}=await window.supabaseClient.rpc('moderation_set_feedback_status',{p_feedback_id:item.id,p_status:supportStatus.value});
+    if(statusError)throw statusError;
+    window.showToast('Support status updated.','success');await loadSupportInbox();
+   }catch(e){console.error('Update support status:',e);window.showToast(e.message||'Could not update support status.','error');}
+   finally{saveSupportStatus.disabled=false;}
+  });
+  card.append(createModField('Thread status',supportStatus),saveSupportStatus);
   const thread=document.createElement('div');thread.className='mod-admin';
   (repliesById.get(item.id)||[]).forEach(reply=>{
    const bubble=document.createElement('div');bubble.className='mod-target';
