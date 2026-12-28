@@ -102,9 +102,16 @@ async function loadMyReports(){
     console.error('load submissions',reportsRes.error||feedbackRes.error);
     host.innerHTML='<div class="report-empty">Could not load your submissions. Please refresh.</div>';return;
   }
+  const feedbackIds=(feedbackRes.data||[]).map(item=>item.id);
+  let repliesByFeedback=new Map();
+  if(feedbackIds.length){
+    const {data:replies,error:repliesError}=await window.supabaseClient.from('feedback_replies').select('id,feedback_id,body,is_staff_reply,created_at').in('feedback_id',feedbackIds).eq('is_staff_reply',true).order('created_at',{ascending:true});
+    if(repliesError){console.error('load support replies',repliesError);}
+    else (replies||[]).forEach(reply=>{if(!repliesByFeedback.has(reply.feedback_id))repliesByFeedback.set(reply.feedback_id,[]);repliesByFeedback.get(reply.feedback_id).push(reply);});
+  }
   const items=[
     ...(reportsRes.data||[]).map(r=>({...r,kind:'Report',label:(r.target_type||'content')+' · '+(reasonLabels[r.reason]||'Other')})),
-    ...(feedbackRes.data||[]).map(f=>({...f,kind:'Feedback',label:(f.category||'feedback')+' · '+(f.title||'Untitled')}))
+    ...(feedbackRes.data||[]).map(f=>({...f,kind:'Feedback',label:(f.category||'feedback')+' · '+(f.title||'Untitled'),staffReplies:repliesByFeedback.get(f.id)||[]}))
   ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   if(!items.length){host.innerHTML='<div class="report-empty">You have not submitted anything yet.</div>';return;}
   host.innerHTML='';
@@ -118,13 +125,17 @@ async function loadMyReports(){
     try{dateOptions.timeZone=window.accountTimezone||Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
     meta.textContent=new Date(item.created_at).toLocaleString(undefined,dateOptions);
     top.append(title,status);el.append(top,meta);
-    if(item.kind==='Feedback'&&item.admin_reply){
-      const reply=document.createElement('div');reply.style.cssText='margin-top:8px;padding:12px;border-left:3px solid var(--neon);background:var(--bg2);border-radius:8px;';
-      const heading=document.createElement('strong');heading.textContent='NETBASHI Support replied';
-      const body=document.createElement('p');body.style.cssText='margin:6px 0 0;white-space:pre-wrap;line-height:1.55;';body.textContent=item.admin_reply;
-      reply.append(heading,body);
-      if(item.replied_at){const when=document.createElement('span');when.className='report-meta';when.textContent=' · '+new Date(item.replied_at).toLocaleString(undefined,dateOptions);reply.append(when);}
-      el.append(reply);
+    if(item.kind==='Feedback'){
+      const staffReplies=item.staffReplies||[];
+      if(!staffReplies.length&&item.admin_reply){staffReplies.push({body:item.admin_reply,created_at:item.replied_at||item.updated_at});}
+      staffReplies.forEach((staffReply,index)=>{
+        const reply=document.createElement('div');reply.style.cssText='margin-top:8px;padding:12px;border-left:3px solid var(--neon);background:var(--bg2);border-radius:8px;';
+        const heading=document.createElement('strong');heading.textContent='NETBASHI Support replied'+(staffReplies.length>1?' · '+(index+1):'');
+        const body=document.createElement('p');body.style.cssText='margin:6px 0 0;white-space:pre-wrap;line-height:1.55;';body.textContent=staffReply.body||'';
+        reply.append(heading,body);
+        if(staffReply.created_at){const when=document.createElement('span');when.className='report-meta';when.textContent=' · '+new Date(staffReply.created_at).toLocaleString(undefined,dateOptions);reply.append(when);}
+        el.append(reply);
+      });
     }
     host.appendChild(el);
   });
