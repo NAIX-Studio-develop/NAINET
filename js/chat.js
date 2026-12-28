@@ -1476,53 +1476,36 @@ function showEmptyView() {
   setMobileView('inbox');
 }
 
+function openChatSettings() {
+  const panel = document.getElementById('chat-settings-panel');
+  const deleteButton = document.getElementById('chat-settings-delete');
+  if (!panel || !activeChat) return;
+  if (deleteButton) deleteButton.hidden = !activeChat.conversationId || activeChat.type === 'global';
+  panel.classList.add('show');
+  panel.setAttribute('aria-hidden', 'false');
+}
+function closeChatSettings() {
+  const panel = document.getElementById('chat-settings-panel');
+  if (!panel) return;
+  panel.classList.remove('show');
+  panel.setAttribute('aria-hidden', 'true');
+}
+async function deleteActiveChat() {
+  const target = activeChat;
+  closeChatSettings();
+  if (!target || !target.conversationId || target.type === 'global') return;
+  await confirmDeleteConversation(target);
+}
+window.openChatSettings = openChatSettings;
+window.closeChatSettings = closeChatSettings;
+window.deleteActiveChat = deleteActiveChat;
+
 function attachInboxDeleteTrigger(row, convo) {
-  let timer = null;
-  let startPos = null;
-
-  const start = (e) => {
-    if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest('button, a')) return;
-    startPos = { x: e.clientX || 0, y: e.clientY || 0 };
-    timer = setTimeout(() => {
-      timer = null;
-      row.classList.remove('long-pressing');
-      if (navigator.vibrate) navigator.vibrate(30);
-      confirmDeleteConversation(convo);
-    }, LONG_PRESS_MS);
-    setTimeout(() => {
-      if (timer) row.classList.add('long-pressing');
-    }, 200);
-  };
-
-  const cancel = () => {
-    if (timer) { clearTimeout(timer); timer = null; }
-    row.classList.remove('long-pressing');
-    startPos = null;
-  };
-
-  row.addEventListener('mousedown', start);
-  row.addEventListener('mouseup', cancel);
-  row.addEventListener('mouseleave', cancel);
-  row.addEventListener('touchstart', start, { passive: true });
-  row.addEventListener('touchend', cancel);
-  row.addEventListener('touchcancel', cancel);
-  row.addEventListener('touchmove', cancel, { passive: true });
-  row.addEventListener('mousemove', (e) => {
-    if (!startPos) return;
-    const dx = Math.abs((e.clientX || 0) - startPos.x);
-    const dy = Math.abs((e.clientY || 0) - startPos.y);
-    if (dx > 15 || dy > 15) cancel();
-  });
-
-  row.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-    confirmDeleteConversation(convo);
-  });
+  // Intentionally no deletion gesture; deletion lives in chat header settings.
 }
 
 async function confirmDeleteConversation(convo) {
-  if (!convo || convo.type !== 'dm') return;
+  if (!convo || !convo.id || convo.type === 'global') return;
   const otherName = convo.displayName || convo.otherUsername || 'this user';
   const ok = confirm(`Delete your conversation with ${otherName}?\n\nThis removes the conversation from your inbox. The other participant keeps their copy.`);
   if (!ok) return;
