@@ -125,7 +125,7 @@ function persistThemePreference(variant) {
   const client = window.supabaseClient;
   if (!userId || !client) return;
   client.from('user_preferences')
-    .upsert({ user_id: userId, theme: variant, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    .upsert({ user_id: userId, theme: variant, theme_family: getCurrentTheme().id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
     .then(({ error }) => { if (error) console.warn('Could not sync theme preference:', error); });
 }
 
