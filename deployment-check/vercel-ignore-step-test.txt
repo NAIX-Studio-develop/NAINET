@@ -1,0 +1,3 @@
+Temporary harmless test file.
+Purpose: verify that Vercel's Ignored Build Step skips Git-triggered deployments.
+No application code changed.
