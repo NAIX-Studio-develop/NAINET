@@ -1763,7 +1763,7 @@ async function openConversationBySlug(slug,hintUsername) {
   }
   const profile=profilesIndex[target]||profilesIndex[route]||profilesIndex[slug];
   if(!profile){window.showToast('User not found','error');window.closeChat();return;}
-  const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
+  const existing=conversationsCache.find(x=>x.type==='dm'&&x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:dmSlug(username,profile.username),conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
   if(!existing){const {data:pending,error:pendingError}=await window.supabaseClient.from('message_requests').select('id').eq('sender_id',myUserId).eq('recipient_id',profile.id).eq('status','pending').maybeSingle();if(pendingError)console.warn('Could not check pending message request:',pendingError);else activeChat.pendingRequestId=pending?.id||null;}
   teardownMessageReads();
@@ -1913,7 +1913,12 @@ async function maybeLoadOlder() {
 }
 
 async function markConversationRead(conversationId) {
-  if(!conversationId)return;await window.supabaseClient.from('conversation_participants').update({last_read_at:new Date().toISOString()}).eq('conversation_id',conversationId).eq('user_id',myUserId);
+  if(!conversationId||!myUserId)return;
+  const {data,error}=await window.supabaseClient.from('conversation_participants')
+    .update({last_read_at:new Date().toISOString()})
+    .eq('conversation_id',conversationId).eq('user_id',myUserId)
+    .select('last_read_at').maybeSingle();
+  if(error||!data){console.error('markConversationRead:',error||'participant row unavailable');return;}
   const item=conversationsCache.find(x=>x.id===conversationId);if(item)item.unread=0;renderInbox();
 }
 
@@ -2032,7 +2037,7 @@ function subscribeMessageReads(conversationId) {
       filter: 'conversation_id=eq.' + conversationId }, async () => {
       await loadMessageReads(conversationId); renderSeenBy(); attachAllReceipts();
     }).subscribe();
-  loadMessageReads(conversationId).then(renderSeenBy);
+  loadMessageReads(conversationId).then(()=>{renderSeenBy();attachAllReceipts();});
 }
 
 function teardownMessageReads() {
