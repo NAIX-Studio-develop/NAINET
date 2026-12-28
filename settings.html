@@ -582,9 +582,9 @@ async function loadBlockedUsers() {
   const host = document.getElementById('blocked-users-list');
   if (!host || !window.session?.user?.id) return;
   host.innerHTML = '<div class="privacy-requests-empty">Loading blocked accounts…</div>';
-  const { data, error } = await window.supabaseClient
+  const { data: blocks, error } = await window.supabaseClient
     .from('blocks')
-    .select('id, blocked_id, created_at, profiles:blocked_id(id, username, display_name, pfp_url)')
+    .select('id, blocked_id, created_at')
     .eq('blocker_id', window.session.user.id)
     .order('created_at', { ascending: false });
   if (error) {
@@ -592,22 +592,28 @@ async function loadBlockedUsers() {
     host.innerHTML = '<div class="privacy-requests-empty">Could not load blocked accounts.</div>';
     return;
   }
-  if (!data?.length) {
+  if (!blocks?.length) {
     host.innerHTML = '<div class="privacy-requests-empty">You have not blocked anyone.</div>';
     return;
   }
+  const ids = blocks.map(item => item.blocked_id);
+  const { data: profiles, error: profileError } = await window.supabaseClient
+    .from('profiles').select('id, username, display_name').in('id', ids);
+  if (profileError) console.error('load blocked profiles:', profileError);
+  const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
   host.innerHTML = '';
-  data.forEach(item => {
+  blocks.forEach(item => {
+    const profile = profileMap.get(item.blocked_id);
     const row = document.createElement('div');
     row.className = 'privacy-request-row';
     const info = document.createElement('div');
     info.className = 'privacy-request-info';
     const name = document.createElement('div');
     name.className = 'privacy-request-name';
-    name.textContent = item.profiles?.display_name || item.profiles?.username || 'NAINET member';
+    name.textContent = profile?.display_name || profile?.username || 'NAINET member';
     const username = document.createElement('div');
     username.className = 'privacy-request-username';
-    username.textContent = item.profiles?.username ? '@' + item.profiles.username : 'Blocked account';
+    username.textContent = profile?.username ? '@' + profile.username : 'Blocked account';
     info.append(name, username);
     const btn = document.createElement('button');
     btn.className = 'privacy-req-btn approve';
