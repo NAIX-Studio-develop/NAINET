@@ -1483,8 +1483,10 @@ function showEmptyView() {
 function openChatSettings() {
   const panel = document.getElementById('chat-settings-panel');
   const deleteButton = document.getElementById('chat-settings-delete');
+  const groupButton = document.getElementById('chat-settings-group');
   if (!panel || !activeChat) return;
   if (deleteButton) deleteButton.hidden = !activeChat.conversationId || activeChat.type === 'global';
+  if (groupButton) groupButton.hidden = activeChat.type !== 'group';
   panel.classList.add('show');
   panel.setAttribute('aria-hidden', 'false');
 }
