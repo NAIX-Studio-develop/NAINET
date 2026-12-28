@@ -3502,7 +3502,7 @@ async function saveGroupDetails(){
 async function addGroupMembers(){
   if(!activeChat||activeChat.type!=='group')return;
   const raw=(document.getElementById('group-details-add')?.value||'').trim();
-  const names=[...new Set(raw.split(/[,\\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
+  const names=[...new Set(raw.split(/[,\s]+/).map(x=>x.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   if(!names.length){window.showToast('Enter at least one username.','error');return;}
   if(names.includes(username.toLowerCase())){window.showToast('You are already in this group.','error');return;}
   const {data:found,error}=await window.supabaseClient.from('profiles').select('id,username').in('username',names);
