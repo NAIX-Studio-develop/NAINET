@@ -1,6 +1,6 @@
 {
-  "name": "NAINET",
-  "short_name": "NAINET",
+  "name": "NETBASHI",
+  "short_name": "NETBASHI",
   "start_url": "./login.html",
   "display": "standalone",
   "background_color": "#111111",
