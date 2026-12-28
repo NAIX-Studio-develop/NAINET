@@ -579,7 +579,7 @@ function updateChangeBadge() {
 async function loadCEINWallet() {
   try {
     const { data, error } = await window.supabaseClient.rpc('get_my_credits');
-    if (error || !data || !data.ok) {
+    if (error || data !== true) {
       console.error('get_my_credits:', error || data);
       return;
     }
@@ -725,7 +725,18 @@ async function loadFollowRequests() {
       return;
     }
 
-    const requests = data || [];
+    const ids = (data || []).map(item => item.follower_id);
+    let profilesById = new Map();
+    if (ids.length) {
+      const { data: people, error: peopleError } = await window.supabaseClient
+        .from('profiles').select('id, username, display_name, pfp_url').in('id', ids);
+      if (peopleError) throw peopleError;
+      profilesById = new Map((people || []).map(person => [person.id, person]));
+    }
+    const requests = (data || []).map(item => {
+      const person = profilesById.get(item.follower_id) || {};
+      return { ...item, requested_at: item.created_at, follower_username: person.username || 'member', follower_display_name: person.display_name || person.username || 'Member', follower_pfp_url: person.pfp_url || null };
+    });
     if (countEl) countEl.textContent = requests.length;
 
     if (requests.length === 0) {
