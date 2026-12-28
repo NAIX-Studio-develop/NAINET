@@ -2888,14 +2888,17 @@ async function saveEdit() {
   }
   const updateData = { content: newText || '📷', attachments: nextAttachments };
 
-  const { error } = await window.supabaseClient.from('messages')
+  const { data: updatedMessage, error } = await window.supabaseClient.from('messages')
     .update(updateData)
     .eq('id', editingId)
-    .eq('sender_id', window.session.user.id);
+    .eq('sender_id', window.session.user.id)
+    .is('deleted_at', null)
+    .select('id,edited_at')
+    .maybeSingle();
 
-  if (error) {
+  if (error || !updatedMessage) {
     if (newlyUploadedEditPath) await window.supabaseClient.storage.from('chat-attachments').remove([newlyUploadedEditPath]);
-    window.showToast('Edit failed: ' + error.message, 'error');
+    window.showToast('Edit failed: ' + (error?.message || 'Message is no longer available to edit.'), 'error');
     return;
   }
 
