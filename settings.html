@@ -115,12 +115,7 @@ if ('serviceWorker' in navigator) {
   <div class="settings-section" id="account-preferences-section">
     <div class="section-title"><i class="fas fa-sliders" style="color:var(--neon)"></i> Account Preferences</div>
     <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">These preferences are saved to your account and follow you across devices.</p>
-    <div class="field">
-      <label for="pref-language">Language</label>
-      <select id="pref-language"><option value="en">English</option><option value="bn">বাংলা</option></select>
-      <div class="locked-note">Language preference is saved; full app translation is not available yet.</div>
-    </div>
-    <div class="field" style="margin-top:14px;">
+        <div class="field" style="margin-top:14px;">
       <label for="pref-timezone">Timezone</label>
       <input id="pref-timezone" type="text" list="timezone-options" maxlength="64" placeholder="Asia/Dhaka"/>
       <datalist id="timezone-options">
@@ -432,18 +427,16 @@ let accountPreferences = null;
 async function loadAccountPreferences() {
   const userId=window.session?.user?.id;
   if(!userId)return;
-  const {data,error}=await window.supabaseClient.from('user_preferences').select('language,theme,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
+  const {data,error}=await window.supabaseClient.from('user_preferences').select('theme,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
   if(error){console.error('loadAccountPreferences:',error);window.showToast('Could not load account preferences','error');return;}
   const currentTheme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme():null;
   accountPreferences={
-    language:data?.language||'en',
     theme:data?.theme|| (currentTheme?JSON.stringify(currentTheme):'system'),
     timezone:data?.timezone||'Asia/Dhaka',
     show_online_status:data?.show_online_status!==false,
     allow_message_requests:data?.allow_message_requests!==false
   };
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value;};
-  set('pref-language',accountPreferences.language);
   set('pref-timezone',accountPreferences.timezone);
   document.getElementById('pref-show-online').checked=accountPreferences.show_online_status;
   document.getElementById('pref-message-requests').checked=accountPreferences.allow_message_requests;
@@ -458,7 +451,6 @@ window.saveAccountPreferences=async function(){
   catch(e) { status.textContent='Enter a valid IANA timezone, such as Asia/Dhaka.'; window.showToast('Invalid timezone','error'); return; }
   const payload={
     user_id:userId,
-    language:document.getElementById('pref-language').value,
     theme,
     timezone,
     show_online_status:document.getElementById('pref-show-online').checked,
