@@ -922,6 +922,24 @@ async function loadMessageRequests() {
   const pmap=new Map(profiles.map(p=>[p.id,p]));
   return (rows||[]).map(r=>({...r,sender:pmap.get(r.sender_id)||{username:'member',display_name:'Member'}}));
 }
+async function loadOutgoingMessageRequests() {
+  const {data:rows,error}=await window.supabaseClient.from('message_requests')
+    .select('id,sender_id,recipient_id,initial_message,status,created_at')
+    .eq('sender_id',myUserId).eq('status','pending').order('created_at',{ascending:false});
+  if(error){console.error('loadOutgoingMessageRequests:',error);return [];}
+  const ids=[...new Set((rows||[]).map(r=>r.recipient_id))];
+  let profiles=[];
+  if(ids.length){const {data,error:profileError}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('id',ids);if(profileError){console.error('load outgoing request profiles:',profileError);return [];}profiles=data||[];}
+  const pmap=new Map(profiles.map(p=>[p.id,p]));
+  return (rows||[]).map(r=>({...r,recipient:pmap.get(r.recipient_id)||{username:'member',display_name:'Member'}}));
+}
+async function cancelOutgoingMessageRequest(requestId) {
+  const {error}=await window.supabaseClient.rpc('cancel_message_request',{p_request_id:requestId});
+  if(error){window.showToast('Could not cancel request: '+error.message,'error');return;}
+  if(activeChat?.pendingRequestId===requestId){activeChat.pendingRequestId=null;await loadMessagesForChat();}
+  await refreshMessageRequestPanel();
+  window.showToast('Message request cancelled.','success');
+}
 async function respondToMessageRequest(requestId,accept) {
   const {data:conversationId,error}=await window.supabaseClient.rpc('respond_message_request',{p_request_id:requestId,p_accept:accept});
   if(error){window.showToast('Could not update request: '+error.message,'error');return;}
@@ -934,21 +952,25 @@ async function respondToMessageRequest(requestId,accept) {
 }
 async function refreshMessageRequestPanel() {
   const panel=document.getElementById('message-request-panel');if(!panel)return;
-  const requests=await loadMessageRequests();panel.innerHTML='';
-  const heading=document.createElement('div');heading.className='inbox-section-label';heading.textContent='Message requests'+(requests.length?' ('+requests.length+')':'');panel.appendChild(heading);
-  if(!requests.length){const empty=document.createElement('div');empty.className='request-empty';empty.textContent='No pending requests';panel.appendChild(empty);return;}
-  requests.forEach(request=>{
-    const card=document.createElement('div');card.className='message-request-card';
-    const info=document.createElement('div');info.className='message-request-info';
-    const name=document.createElement('strong');name.textContent=request.sender.display_name||request.sender.username;
-    const handle=document.createElement('span');handle.textContent='@'+request.sender.username;
-    const message=document.createElement('p');message.textContent=request.initial_message||'';
-    info.append(name,handle,message);
-    const actions=document.createElement('div');actions.className='message-request-actions';
+  const [incoming,outgoing]=await Promise.all([loadMessageRequests(),loadOutgoingMessageRequests()]);
+  panel.innerHTML='';
+  const addHeading=(label,count)=>{const heading=document.createElement('div');heading.className='inbox-section-label';heading.textContent=label+(count?' ('+count+')':'');panel.appendChild(heading);};
+  const addCard=(person,message,actions)=>{const card=document.createElement('div');card.className='message-request-card';const info=document.createElement('div');info.className='message-request-info';const name=document.createElement('strong');name.textContent=person.display_name||person.username;const handle=document.createElement('span');handle.textContent='@'+person.username;const preview=document.createElement('p');preview.textContent=message||'';info.append(name,handle,preview);const actionBox=document.createElement('div');actionBox.className='message-request-actions';actions(actionBox);card.append(info,actionBox);panel.appendChild(card);};
+  addHeading('Message requests',incoming.length);
+  if(!incoming.length){const empty=document.createElement('div');empty.className='request-empty';empty.textContent='No pending requests';panel.appendChild(empty);}
+  incoming.forEach(request=>addCard(request.sender,request.initial_message,actions=>{
     const accept=document.createElement('button');accept.type='button';accept.className='request-accept';accept.textContent='Accept';accept.addEventListener('click',()=>respondToMessageRequest(request.id,true));
     const decline=document.createElement('button');decline.type='button';decline.className='request-decline';decline.textContent='Decline';decline.addEventListener('click',()=>respondToMessageRequest(request.id,false));
-    actions.append(accept,decline);card.append(info,actions);panel.appendChild(card);
-  });
+    actions.append(accept,decline);
+  }));
+  if(outgoing.length){
+    addHeading('Sent requests',outgoing.length);
+    outgoing.forEach(request=>addCard(request.recipient,request.initial_message,actions=>{
+      const pending=document.createElement('span');pending.className='request-pending-label';pending.textContent='Waiting';
+      const cancel=document.createElement('button');cancel.type='button';cancel.className='request-decline';cancel.textContent='Cancel';cancel.addEventListener('click',()=>cancelOutgoingMessageRequest(request.id));
+      actions.append(pending,cancel);
+    }));
+  }
 }
 
 
@@ -1743,10 +1765,11 @@ async function openConversationBySlug(slug,hintUsername) {
   if(!profile){window.showToast('User not found','error');window.closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:dmSlug(username,profile.username),conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
+  if(!existing){const {data:pending,error:pendingError}=await window.supabaseClient.from('message_requests').select('id').eq('sender_id',myUserId).eq('recipient_id',profile.id).eq('status','pending').maybeSingle();if(pendingError)console.warn('Could not check pending message request:',pendingError);else activeChat.pendingRequestId=pending?.id||null;}
   teardownMessageReads();
   const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='none';
   renderInbox();updateChatHeader({name:activeChat.displayName,sub:'@'+profile.username,avatarType:'user',avatarUser:profile});showChatView();setMobileView('chat');await loadMessagesForChat();
-  if(activeChat.conversationId){setupRealtimeForChat();await markConversationRead(activeChat.conversationId);}
+  if(activeChat.conversationId){setupRealtimeForChat();subscribeMessageReads(activeChat.conversationId);await markConversationRead(activeChat.conversationId);}
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1755,7 +1778,7 @@ async function openConversationBySlug(slug,hintUsername) {
 async function loadMessagesForChat() {
   const container=document.getElementById('messages');if(!container)return;resetMessageRenderState();
   msgWindow={table:'messages',conversationId:activeChat?.conversationId||null,oldestAt:null,newestAt:null,hasOlder:true,loading:false};
-  if(!activeChat?.conversationId){container.innerHTML='<div class="system-msg">Send a message request to start this conversation.</div>';return;}
+  if(!activeChat?.conversationId){container.innerHTML='<div class="system-msg">'+(activeChat?.pendingRequestId?'Your message request is waiting for a response. You can cancel it from Sent requests.':'Send a message request to start this conversation.')+'</div>';return;}
   await loadMessagesWindow({initial:true});installScrollLoader();
 }
 
@@ -2007,7 +2030,7 @@ function subscribeMessageReads(conversationId) {
   readsChannel = window.supabaseClient.channel('participant-reads-' + conversationId)
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversation_participants',
       filter: 'conversation_id=eq.' + conversationId }, async () => {
-      await loadMessageReads(conversationId); renderSeenBy();
+      await loadMessageReads(conversationId); renderSeenBy(); attachAllReceipts();
     }).subscribe();
   loadMessageReads(conversationId).then(renderSeenBy);
 }
@@ -2033,9 +2056,10 @@ function attachAllReceipts() {
   const groups = Array.from(document.querySelectorAll('.msg-group.own'));
   if (groups.length === 0) return;
   const lastOwn = groups[groups.length - 1];
-
-  const seenAt = lastOwn.dataset.seen_at || '';
-  const isSeen = !!seenAt;
+  if (lastOwn.classList.contains('msg-deleted')) return;
+  const sentAt = new Date(lastOwn.dataset.created_at || 0).getTime();
+  const otherRead = (messageReadsCache || []).some(row => row.user_id !== myUserId && row.last_read_at && new Date(row.last_read_at).getTime() >= sentAt);
+  const isSeen = otherRead;
 
   const receipt = document.createElement('div');
   receipt.className = 'msg-receipt ' + (isSeen ? 'seen' : 'delivered');
@@ -2671,6 +2695,7 @@ window.sendMsg = function() {
   askNotificationPermissionOnce();
   if (editingId) { saveEdit(); return; }
   if (!activeChat) return;
+  if (activeChat.pendingRequestId) { window.showToast('Your message request is still pending. Cancel it before sending another.','info'); return; }
   if (!text && !pendingImageFile) {
     window.showToast('write something or add an image 💀', 'error');
     return;
