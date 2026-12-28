@@ -1,14 +1,28 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NETBASHI — Search</title>
-<link rel="icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NETBASHI">
+<meta name="theme-color" content="#4a9eff">
+<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
+<link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"><link rel="stylesheet" href="shared.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="shared.js"></script>
 <script src="js/theme-presets.js"></script>
 <script src="js/theme-engine.js"></script>
-<link rel="stylesheet" href="css/search.css?v=20261228-ui-integration"></head>
+<link rel="stylesheet" href="css/search.css?v=20261228-ui-integration">
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(err => console.log('Service Worker failed:', err));
+  });
+}
+</script></head>
 <body data-page-title="Search">
 <div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
 <div class="toast" id="toast"></div>
@@ -17,7 +31,6 @@
 <div id="app-header"></div>
 <div id="app-sidebar"></div>
 <main class="main search-main">
-<div id="app-downbar"></div><div id="app-downbar-more"></div>
 <div class="search-shell"><header class="search-head"><div class="eyebrow">Discover NETBASHI</div><h1>Find your people.</h1><p>Explore members, posts and ideas across the network.</p></header>
 <section class="search-panel"><label class="search-input-wrap"><i class="fas fa-search"></i><input id="q" type="search" placeholder="Search posts, people, or usernames…" autocomplete="off"></label>
 <div class="search-controls"><div class="tabs"><button class="tab active" data-tab="posts">Posts</button><button class="tab" data-tab="profiles">People</button><button class="tab" data-tab="saved">Saved</button><button class="tab" data-tab="topics">Topics</button></div><div class="views"><button class="view active" data-view="cards" title="Cards"><i class="fas fa-grip"></i></button><button class="view" data-view="rows" title="Rows"><i class="fas fa-list"></i></button></div></div></section>
@@ -34,6 +47,8 @@
 </section>
 <section id="profile-view" class="profile-view" hidden></section><p id="status" class="status">Loading discovery…</p><section id="results" class="results"></section><button id="more" class="load-more" hidden>Load more</button></div>
 </main>
+<div id="app-downbar"></div>
+<div id="app-downbar-more"></div>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),db=()=>window.supabaseClient,limit=20;
