@@ -284,7 +284,7 @@ async function navigateTo(slug, hintUsername) {
 window.addEventListener('popstate', () => {
   const slug = parseChatRoute();
   if (slug) openChatBySlug(slug);
-  else closeChat();
+  else window.closeChat();
 });
 
 // ═══════════════════════════════════════════════════════════
@@ -1532,7 +1532,7 @@ async function confirmDeleteConversation(convo) {
   window.showToast('Conversation deleted', 'success');
 
   if (activeChat && activeChat.conversationId === convo.id) {
-    closeChat();
+    window.closeChat();
   }
 
   await loadConversations();
@@ -1643,10 +1643,10 @@ function clearSearchInput() {
 // ── OPEN A CHAT ──
 // ═══════════════════════════════════════════════════════════
 async function openChatBySlug(slug, hintUsername) {
-  if (!slug) { closeChat(); return; }
+  if (!slug) { window.closeChat(); return; }
   pushUrl(slug);
 
-  if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NAINET release.','error'); closeChat(); return; }
+  if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NAINET release.','error'); window.closeChat(); return; }
   const group=conversationsCache.find(c=>c.id===slug&&c.type==='group');
   if(group){await openGroupConversation(group.id);return;}
   await openConversationBySlug(slug, hintUsername);
@@ -1656,13 +1656,13 @@ async function ensureGlobalChatConversation() { return null; }
 async function ensureGlobalMembership() { return false; }
 async function openGlobalChat() {
   window.showToast('Global Chat is not available in this NAINET release.', 'info');
-  closeChat();
+  window.closeChat();
 }
 
 
 
 async function openConversationBySlug(slug,hintUsername) {
-  const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');closeChat();return;}
+  const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');window.closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
   teardownMessageReads();
@@ -3187,7 +3187,7 @@ window.addEventListener('resize', () => {
 // ═══════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
   const backBtn = document.getElementById('chat-back-btn');
-  if (backBtn) backBtn.onclick = () => { closeChat(); };
+  if (backBtn) backBtn.onclick = () => { window.closeChat(); };
 
   const noteInput = document.getElementById('note-input');
   if (noteInput) noteInput.addEventListener('input', updateNoteCharCount);
@@ -3330,7 +3330,7 @@ async function pageInit() {
   if (slug) {
     await openChatBySlug(slug);
   } else {
-    closeChat();
+    window.closeChat();
   }
 }
 
@@ -3419,5 +3419,5 @@ async function leaveGroupConversation(){
   const id=activeChat.conversationId;
   const {error}=await window.supabaseClient.from('conversation_participants').delete().eq('conversation_id',id).eq('user_id',myUserId);
   if(error){window.showToast(error.message||'Could not leave group.','error');return;}
-  closeGroupDetails();activeChat=null;closeChat();await loadConversations();renderInbox();window.showToast('You left the group.','success');
+  closeGroupDetails();activeChat=null;window.closeChat();await loadConversations();renderInbox();window.showToast('You left the group.','success');
 }
