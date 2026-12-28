@@ -120,10 +120,21 @@ function initTheme() {
 }
 
 // ── CYCLE (moon/sun button) ──
+function persistThemePreference(variant) {
+  const userId = window.session?.user?.id;
+  const client = window.supabaseClient;
+  if (!userId || !client) return;
+  client.from('user_preferences')
+    .upsert({ user_id: userId, theme: variant, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
+    .then(({ error }) => { if (error) console.warn('Could not sync theme preference:', error); });
+}
+
+// ── CYCLE (moon/sun button) ──
 function cycleTheme() {
   const current = getCurrentTheme();
   const next = current.variant === 'dark' ? 'light' : 'dark';
   applyTheme(current.id, next);
+  persistThemePreference(next);
   return next;
 }
 
@@ -133,6 +144,7 @@ function switchTheme(familyId) {
   if (!family) return false;
   const current = getCurrentTheme();
   applyTheme(familyId, current.variant);
+  persistThemePreference(current.variant);
   return true;
 }
 
