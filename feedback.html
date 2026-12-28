@@ -70,7 +70,7 @@
       <div class="report-actions"><button type="button" class="report-btn secondary" onclick="location.href=appPath('/')">Cancel</button><button type="submit" class="report-btn" id="report-submit">Submit report</button></div>
     </form>
   </section>
-  <section class="report-card"><div class="report-row-top"><h2 style="margin:0;font-size:1rem">Your submissions</h2><button class="report-btn secondary" type="button" id="report-refresh" style="padding:7px 11px">Refresh</button></div><p class="report-note">Your report history and review status. Moderator notes and other people's reports are never shown here.</p><div class="report-list" id="my-reports"><div class="report-empty">Loading your reports…</div></div></section>
+  <section class="report-card"><div class="report-row-top"><h2 style="margin:0;font-size:1rem">Your submissions</h2><button class="report-btn secondary" type="button" id="report-refresh" style="padding:7px 11px">Refresh</button></div><p class="report-note">Your reports, feedback, and any support replies. Moderator notes and other people's reports are never shown here.</p><div class="report-list" id="my-reports"><div class="report-empty">Loading your reports…</div></div></section>
 </div></main>
 <div id="app-downbar"></div><div id="app-downbar-more"></div>
 <script>
@@ -168,7 +168,6 @@ async function submitReport(event){
   const details=document.getElementById('report-details').value.trim();
   const title=document.getElementById('general-title').value.trim();
   if(isFeedback&&(!title||!details)){window.showToast('Add a title and message before sending.','error');return;}
-  if(!details){window.showToast('Add a little detail before submitting.','error');return;}
   const btn=document.getElementById('report-submit');
   btn.disabled=true;btn.textContent='Submitting…';
   try{
