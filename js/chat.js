@@ -965,11 +965,11 @@ async function createGroupConversation(){
     const byName=new Map((found||[]).map(p=>[p.username.toLowerCase(),p]));
     const missing=usernames.filter(u=>!byName.has(u));
     if(missing.length)throw new Error('Usernames not found: '+missing.map(x=>'@'+x).join(', '));
-    const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:authenticatedUser.id,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
-    if(createError)throw createError;
     const members=usernames.map(u=>byName.get(u).id);
-    const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
-    if(memberError)throw memberError;
+    const {data:createdId,error:createError}=await window.supabaseClient.rpc('create_group_conversation',{p_title:name,p_member_ids:members});
+    if(createError)throw createError;
+    const {data:created,error:createdLookupError}=await window.supabaseClient.from('conversations').select('id,created_by,title,is_group,created_at,updated_at').eq('id',createdId).single();
+    if(createdLookupError)throw createdLookupError;
     closeCreateGroupModal();
     document.getElementById('group-name-input').value='';
     document.getElementById('group-members-input').value='';
