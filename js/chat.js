@@ -2481,12 +2481,21 @@ function setupInboxRealtime() {
     .subscribe();
 }
 
+async function syncActiveDMFromInbox() {
+  if(!activeChat||activeChat.type!=='dm'||activeChat.conversationId||!activeChat.otherProfile?.id)return;
+  const existing=conversationsCache.find(item=>item.type==='dm'&&item.otherProfile?.id===activeChat.otherProfile.id);
+  if(!existing)return;
+  activeChat.conversationId=existing.id;activeChat.ephemeral=false;activeChat.pendingRequestId=null;
+  await loadMessagesForChat();setupRealtimeForChat();subscribeMessageReads(existing.id);await markConversationRead(existing.id);
+}
+
 let _inboxRefreshTimeout = null;
 function scheduleInboxRefresh() {
   if (_inboxRefreshTimeout) clearTimeout(_inboxRefreshTimeout);
   _inboxRefreshTimeout = setTimeout(async () => {
     _inboxRefreshTimeout = null;
     await Promise.all([loadConversations(), refreshMessageRequestPanel()]);
+    await syncActiveDMFromInbox();
     renderInbox();
   }, 250);
 }
