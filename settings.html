@@ -468,17 +468,25 @@ window.saveAccountPreferences=async function(){
     updated_at:new Date().toISOString()
   };
   button.disabled=true;status.textContent='Saving…';
-  const {error}=await window.supabaseClient.from('user_preferences').upsert(payload,{onConflict:'user_id'});
-  button.disabled=false;
-  if(error){console.error('saveAccountPreferences:',error);status.textContent='Could not save. Please try again.';window.showToast('Could not save preferences','error');return;}
-  accountPreferences=payload;
-  document.documentElement.lang=language;
-  window.accountLanguage=language;
-  window.accountTimezone=timezone;
-  window.accountShowOnlineStatus=payload.show_online_status;
-  if(typeof window.loadOnlineCount==='function') await window.loadOnlineCount();
-  status.textContent='Preferences saved to your account.';
-  window.showToast('Preferences saved','success');
+  try {
+    const {error}=await window.supabaseClient.from('user_preferences').upsert(payload,{onConflict:'user_id'});
+    if(error)throw error;
+    accountPreferences=payload;
+    document.documentElement.lang=language;
+    window.accountLanguage=language;
+    window.accountTimezone=timezone;
+    window.accountShowOnlineStatus=payload.show_online_status;
+    window.accountAllowMessageRequests=payload.allow_message_requests;
+    if(typeof window.loadOnlineCount==='function') await window.loadOnlineCount();
+    status.textContent='Preferences saved to your account.';
+    window.showToast('Preferences saved','success');
+  } catch(error) {
+    console.error('saveAccountPreferences:',error);
+    status.textContent='Could not save. Please try again.';
+    window.showToast('Could not save preferences','error');
+  } finally {
+    button.disabled=false;
+  }
 };
 
 // ── LOADING STEPS ──
