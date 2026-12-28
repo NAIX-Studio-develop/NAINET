@@ -1424,6 +1424,39 @@ function closeChatAdView() {
   }
 }
 
+function closeChat() {
+  // Stop chat-specific realtime and typing activity before returning to the inbox.
+  teardownRealtime();
+  teardownMessageReads();
+  stopActiveStatusTicker();
+  stopTyping();
+
+  activeChat = null;
+  activeChannel = null;
+  replyTo = null;
+  editingId = null;
+  editingMsgCreatedAt = null;
+  editingImageUrl = null;
+  pendingImageFile = null;
+  isUploading = false;
+
+  resetMessageRenderState();
+
+  const messages = document.getElementById('messages');
+  if (messages) messages.replaceChildren();
+
+  const input = document.getElementById('msg-input');
+  if (input) {
+    input.value = '';
+    input.style.height = '';
+  }
+
+  showEmptyView();
+}
+
+// Keep the function available to inline handlers and other page scripts.
+window.closeChat = closeChat;
+
 function showEmptyView() {
   const empty = document.getElementById('chat-empty');
   const chatView = document.getElementById('chat-view');
