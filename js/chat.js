@@ -1735,7 +1735,7 @@ async function openConversationBySlug(slug,hintUsername) {
   const profile=profilesIndex[target]||profilesIndex[route]||profilesIndex[slug];
   if(!profile){window.showToast('User not found','error');window.closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
-  activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
+  activeChat={type:'dm',slug:dmSlug(username,profile.username),conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
   teardownMessageReads();
   const groupBtn=document.getElementById('chat-group-details');if(groupBtn)groupBtn.style.display='none';
   renderInbox();updateChatHeader({name:activeChat.displayName,sub:'@'+profile.username,avatarType:'user',avatarUser:profile});showChatView();setMobileView('chat');await loadMessagesForChat();
