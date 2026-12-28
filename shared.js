@@ -899,7 +899,6 @@ async function loadAccountPreferencesForSession() {
       window.applyTheme(data?.theme_family || current?.id || 'nebula', data.theme);
     }
     window.accountLanguage = data?.language === 'bn' ? 'bn' : 'en';
-    document.documentElement.lang = window.accountLanguage;
     window.accountTimezone = data?.timezone || 'Asia/Dhaka';
     window.accountShowOnlineStatus = data?.show_online_status !== false;
     window.accountAllowMessageRequests = data?.allow_message_requests !== false;
