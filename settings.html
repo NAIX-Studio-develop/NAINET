@@ -431,7 +431,7 @@ async function loadAccountPreferences() {
   if(error){console.error('loadAccountPreferences:',error);window.showToast('Could not load account preferences','error');return;}
   const currentTheme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme():null;
   accountPreferences={
-    theme:data?.theme|| (currentTheme?JSON.stringify(currentTheme):'system'),
+    theme:data?.theme|| (currentTheme?.variant||'system'),
     timezone:data?.timezone||'Asia/Dhaka',
     show_online_status:data?.show_online_status!==false,
     allow_message_requests:data?.allow_message_requests!==false
@@ -445,7 +445,7 @@ window.saveAccountPreferences=async function(){
   const userId=window.session?.user?.id;if(!userId)return;
   const button=document.getElementById('save-account-preferences');
   const status=document.getElementById('preferences-save-status');
-  const theme=typeof window.getCurrentTheme==='function'?JSON.stringify(window.getCurrentTheme()):'system';
+  const theme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme().variant:'system';
   const timezone=document.getElementById('pref-timezone').value.trim();
   try { new Intl.DateTimeFormat('en', {timeZone:timezone}).format(new Date()); }
   catch(e) { status.textContent='Enter a valid IANA timezone, such as Asia/Dhaka.'; window.showToast('Invalid timezone','error'); return; }
