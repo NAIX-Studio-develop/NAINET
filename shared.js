@@ -866,13 +866,13 @@ async function loadAccountPreferencesForSession() {
   try {
     const { data, error } = await supabaseClient
       .from('user_preferences')
-      .select('theme, timezone, show_online_status')
+      .select('theme, theme_family, timezone, show_online_status')
       .eq('user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
     if ((data?.theme === 'dark' || data?.theme === 'light') && typeof window.applyTheme === 'function') {
       const current = typeof window.getCurrentTheme === 'function' ? window.getCurrentTheme() : null;
-      window.applyTheme(current?.id || 'nebula', data.theme);
+      window.applyTheme(data?.theme_family || current?.id || 'nebula', data.theme);
     }
     window.accountTimezone = data?.timezone || 'Asia/Dhaka';
     window.accountShowOnlineStatus = data?.show_online_status !== false;
