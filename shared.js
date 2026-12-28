@@ -98,12 +98,12 @@ function downbarMoreItem(href, icon, label, opts) {
 
 // ── HEADER ──
 function renderHeaderNav() {
-  const title = document.body.dataset.pageTitle || 'NAINET';
+  const title = document.body.dataset.pageTitle || 'NETBASHI';
   return ''
     + '<header class="top-header">'
     +   '<div class="header-left">'
     +     '<a href="' + appPath('/') + '" class="header-logo">'
-    +       '<img src="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png" alt="NAINET"/>'
+    +       '<img src="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png" alt="NETBASHI"/>'
     +     '</a>'
     +     '<span class="header-page-title">' + title + '</span>'
     +   '</div>'
@@ -125,7 +125,7 @@ function renderHeaderNav() {
     +       '<div class="profile-dropdown" id="profile-dropdown">'
     +         '<div class="dd-header">'
     +           '<div class="dd-name" id="dd-name">—</div>'
-    +           '<div class="dd-sub">NAINET member</div>'
+    +           '<div class="dd-sub">NETBASHI member</div>'
     +         '</div>'
     +         '<a href="' + appPath('/search') + '?u=' + encodeURIComponent(window.currentUser?.username || '') + '" class="dd-item"><span class="di-icon"><i class="fas fa-search"></i></span> My Profile</a>'
     +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
