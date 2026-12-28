@@ -293,7 +293,11 @@ window.addEventListener('popstate', () => {
 let profilesIndexById = {};
 async function loadProfilesIndex() {
   const { data, error } = await window.supabaseClient.from('profiles').select('id, username, display_name, pfp_url, last_seen');
-  if(error)return;
+  if(error){
+    console.error('loadProfilesIndex: profile lookup failed:',error);
+    profilesIndex={};profilesIndexById={};
+    return;
+  }
   const ids=(data||[]).map(p=>p.id);
   const {data:visibleRows,error:visibilityError}=ids.length?await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:ids}):{data:[],error:null};
   if(visibilityError)console.warn('Could not load online visibility:',visibilityError);
