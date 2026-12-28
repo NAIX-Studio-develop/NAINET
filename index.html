@@ -754,7 +754,7 @@ async function submitPost() {
           .from('hashtags').select('id,slug').eq('slug', slug).maybeSingle();
         if (lookupError) throw lookupError;
         if (!tag) {
-          const original = text.match(new RegExp('(?:^|[\\\s(])#(' + slug + ')\\\b', 'i'))?.[1] || slug;
+          const original = slug;
           const { data: created, error: createError } = await window.supabaseClient
             .from('hashtags').insert({ slug, display_name: original }).select('id,slug').single();
           if (createError) {
