@@ -799,16 +799,22 @@ function setupProfilesRealtime() {
       const p = payload.new;
       if (!p || !p.username) return;
 
+      const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:[p.id]});
+      if(visibilityError)console.warn('Could not refresh online visibility:',visibilityError);
+      const isVisibleOnline=(visibleRows||[]).some(row=>row.user_id===p.id);
       if (profilesIndex[p.username]) {
         profilesIndex[p.username].last_seen = p.last_seen;
+        profilesIndex[p.username].is_online = isVisibleOnline;
         if (p.pfp_url) profilesIndex[p.username].pfp_url = p.pfp_url;
         if (p.display_name) profilesIndex[p.username].display_name = p.display_name;
       } else {
         profilesIndex[p.username] = {
+          id: p.id,
           username: p.username,
           display_name: p.display_name,
           pfp_url: p.pfp_url,
           last_seen: p.last_seen,
+          is_online: isVisibleOnline
         };
       }
 
