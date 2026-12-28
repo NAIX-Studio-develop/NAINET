@@ -90,20 +90,32 @@ function setReason(reason){
 }
 async function loadMyReports(){
   const host=document.getElementById('my-reports');
-  host.innerHTML='<div class="report-empty">Loading your reports…</div>';
-  const {data,error}=await window.supabaseClient.from('reports').select('id,target_type,reason,status,created_at,reviewed_at').eq('reporter_id',window.session.user.id).order('created_at',{ascending:false}).limit(50);
-  if(error){console.error('load reports',error);host.innerHTML='<div class="report-empty">Could not load reports. Please refresh.</div>';return;}
-  if(!data?.length){host.innerHTML='<div class="report-empty">You have not submitted any reports yet.</div>';return;}
+  host.innerHTML='<div class="report-empty">Loading your submissions…</div>';
+  const userId=window.session.user.id;
+  const [reportsRes,feedbackRes]=await Promise.all([
+    window.supabaseClient.from('reports').select('id,target_type,reason,status,created_at').eq('reporter_id',userId).order('created_at',{ascending:false}).limit(50),
+    window.supabaseClient.from('feedback').select('id,category,title,status,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(reportsRes.error||feedbackRes.error){
+    console.error('load submissions',reportsRes.error||feedbackRes.error);
+    host.innerHTML='<div class="report-empty">Could not load your submissions. Please refresh.</div>';return;
+  }
+  const items=[
+    ...(reportsRes.data||[]).map(r=>({...r,kind:'Report',label:(r.target_type||'content')+' · '+(reasonLabels[r.reason]||'Other')})),
+    ...(feedbackRes.data||[]).map(f=>({...f,kind:'Feedback',label:(f.category||'feedback')+' · '+(f.title||'Untitled')}))
+  ].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(!items.length){host.innerHTML='<div class="report-empty">You have not submitted anything yet.</div>';return;}
   host.innerHTML='';
-  data.forEach(r=>{
+  items.forEach(item=>{
     const el=document.createElement('article');el.className='report-row';
     const top=document.createElement('div');top.className='report-row-top';
-    const title=document.createElement('strong');title.textContent=(r.target_type||'content')+' · '+(reasonLabels[r.reason]||'Other');
-    const status=document.createElement('span');status.className='report-status';status.textContent=r.status;
-    const meta=document.createElement('span');meta.className='report-meta';meta.textContent=new Date(r.created_at).toLocaleString();
+    const title=document.createElement('strong');title.textContent=item.kind+' · '+item.label;
+    const status=document.createElement('span');status.className='report-status';status.textContent=item.status;
+    const meta=document.createElement('span');meta.className='report-meta';meta.textContent=new Date(item.created_at).toLocaleString();
     top.append(title,status);el.append(top,meta);host.appendChild(el);
   });
 }
+
 async function pageInit(){
   defineLoadingSteps([
     {id:'theme',label:'Loading theme...',technical:'Applying saved theme'},
