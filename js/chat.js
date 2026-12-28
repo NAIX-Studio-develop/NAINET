@@ -1457,6 +1457,15 @@ function closeChat() {
 // Keep the function available to inline handlers and other page scripts.
 window.closeChat = closeChat;
 
+function showChatView() {
+  const empty = document.getElementById('chat-empty');
+  const chatView = document.getElementById('chat-view');
+  const adView = document.getElementById('ad-chat-view');
+  if (empty) empty.style.display = 'none';
+  if (adView) adView.style.display = 'none';
+  if (chatView) chatView.style.display = 'flex';
+}
+
 function showEmptyView() {
   const empty = document.getElementById('chat-empty');
   const chatView = document.getElementById('chat-view');
