@@ -200,10 +200,12 @@ async function pageInit(){
  const flags=roleFlags();
  moderatorIsAdmin=flags.admin;
  if(!flags.allowed){document.getElementById('moderation-list').classList.add('mod-hidden');document.getElementById('moderation-access').classList.remove('mod-hidden');return;}
+ if(flags.admin){document.getElementById('support-section').classList.remove('mod-hidden');document.getElementById('refresh-support').addEventListener('click',loadSupportInbox);}
  document.getElementById('status-filter').addEventListener('change',loadModerationReports);
  document.getElementById('type-filter').addEventListener('change',loadModerationReports);
  document.getElementById('refresh-reports').addEventListener('click',loadModerationReports);
  await loadModerationReports();
+ if(flags.admin)await loadSupportInbox();
 }
 document.addEventListener('DOMContentLoaded',()=>window.initPage(pageInit));
 </script>
