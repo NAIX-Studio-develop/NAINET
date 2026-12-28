@@ -168,6 +168,12 @@ if ('serviceWorker' in navigator) {
   <button class="chat-head-btn" id="chat-head-refresh" title="Refresh" onclick="window.refreshChat()">
     <i class="fas fa-sync-alt"></i>
   </button>
+  <button class="chat-head-btn" id="chat-head-settings" title="Chat settings" aria-label="Chat settings" onclick="window.openChatSettings()"><i class="fas fa-cog"></i></button>
+  <div class="chat-settings-panel" id="chat-settings-panel" aria-hidden="true">
+    <div class="chat-settings-title">Chat settings</div>
+    <button type="button" class="chat-settings-delete" id="chat-settings-delete" onclick="window.deleteActiveChat()"><i class="fas fa-trash-alt"></i><span>Delete chat</span></button>
+    <button type="button" class="chat-settings-close" onclick="window.closeChatSettings()">Close</button>
+  </div>
 </div>
         </div>
         
@@ -358,7 +364,7 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
-<script src="js/chat.js?v=20261228-dmcanonical1"></script>
+<script src="js/chat.js?v=20261228-chatsettings1"></script>
 
 </body>
 </html>
