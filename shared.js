@@ -592,15 +592,16 @@ function closeDownbarMore() {
 async function loadOnlineCount() {
   try {
     const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { count } = await supabaseClient
+    const { count, error } = await supabaseClient
       .from('profiles')
       .select('*', { count: 'exact', head: true })
       .gte('last_seen', cutoff);
+    if (error) throw error;
     
     const el = document.getElementById('online-count');
     if (el) {
       const prev = el.textContent;
-      el.textContent = count ?? '?';
+      el.textContent = count ?? 0;
       if (prev !== el.textContent) {
         el.style.transition = 'transform 0.3s';
         el.style.transform = 'scale(1.3)';
@@ -610,7 +611,7 @@ async function loadOnlineCount() {
     
     // Update header online count
     const headerCount = document.querySelector('.online-count-number');
-    if (headerCount) headerCount.textContent = count ?? '?';
+    if (headerCount) headerCount.textContent = count ?? 0;
   } catch (e) {
     console.error('Error loading online count:', e);
   }
@@ -863,15 +864,17 @@ async function initAuth() {
 }
 
 async function loadUserProfile() {
-  if (!session) return null;
+  if (!session?.user?.id) return null;
   try {
-    const { data: profile } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from('profiles')
-      .select('id, username, display_name, pfp_url, bio, streak, last_active_date, is_timed_out, timeout_until, roles, is_private, follower_count, following_count, verified, banner_url, links, pinned_post_id, location, created_at, onboarding_completed_at')
+      .select('*')
       .eq('id', session.user.id)
-      .single();
-    if (profile) currentUser = profile;
-    return profile;
+      .maybeSingle();
+    if (error) throw error;
+    if (data) currentUser = data;
+    else console.error('Profile row is missing for authenticated user:', session.user.id);
+    return data || null;
   } catch (e) {
     console.error('Error loading user profile:', e);
     return null;
