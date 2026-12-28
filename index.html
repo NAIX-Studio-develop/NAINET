@@ -942,7 +942,7 @@ async function loadMorePosts() {
   batchPosts.forEach(post => frag.appendChild(buildPostCard(post)));
   feedEl.appendChild(frag);
   
-  await Promise.all([attachCommentCounts(batchPosts), attachLikeData(batchPosts), attachShareCounts(batchPosts)]);
+  await Promise.all([attachCommentCounts(batchPosts), attachLikeData(batchPosts)]);
   trackViewsForVisiblePosts();
   
   try {
@@ -1229,7 +1229,7 @@ async function loadFeed() {
   firstBatch.forEach(post => frag.appendChild(buildPostCard(post)));
   feedEl.appendChild(frag);
 
-  await Promise.all([attachCommentCounts(firstBatch), attachLikeData(firstBatch), attachShareCounts(firstBatch)]);
+  await Promise.all([attachCommentCounts(firstBatch), attachLikeData(firstBatch)]);
   trackViewsForVisiblePosts();
 
   if (allPosts.length <= POSTS_PER_BATCH) {
