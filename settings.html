@@ -427,11 +427,12 @@ let accountPreferences = null;
 async function loadAccountPreferences() {
   const userId=window.session?.user?.id;
   if(!userId)return;
-  const {data,error}=await window.supabaseClient.from('user_preferences').select('theme,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
+  const {data,error}=await window.supabaseClient.from('user_preferences').select('theme,theme_family,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
   if(error){console.error('loadAccountPreferences:',error);window.showToast('Could not load account preferences','error');return;}
   const currentTheme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme():null;
   accountPreferences={
-    theme:data?.theme|| (currentTheme?.variant||'system'),
+    theme:data?.theme|| (currentTheme?.variant||'dark'),
+    theme_family:data?.theme_family||currentTheme?.id||'nebula',
     timezone:data?.timezone||'Asia/Dhaka',
     show_online_status:data?.show_online_status!==false,
     allow_message_requests:data?.allow_message_requests!==false
@@ -452,6 +453,7 @@ window.saveAccountPreferences=async function(){
   const payload={
     user_id:userId,
     theme,
+    theme_family:typeof window.getCurrentTheme==='function'?window.getCurrentTheme().id:'nebula',
     timezone,
     show_online_status:document.getElementById('pref-show-online').checked,
     allow_message_requests:document.getElementById('pref-message-requests').checked,
