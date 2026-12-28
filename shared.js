@@ -427,7 +427,10 @@ function timeAgo(ts) {
 }
 
 function getAccountTimeZone() {
-  return window.accountTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const fallback = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const zone = window.accountTimezone || fallback;
+  try { new Intl.DateTimeFormat('en', { timeZone: zone }); return zone; }
+  catch (e) { return fallback; }
 }
 
 function formatTime(ts) {
@@ -436,13 +439,21 @@ function formatTime(ts) {
 
 function formatDate(ts) {
   const d = new Date(ts);
-  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
-  const dateKey = d.toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
-  const yesterday = new Date(Date.now() - 86400000);
-  const yesterdayKey = yesterday.toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
-  if (dateKey === todayKey) return 'Today';
-  if (dateKey === yesterdayKey) return 'Yesterday';
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: getAccountTimeZone() });
+  if (Number.isNaN(d.getTime())) return '';
+  const zone = getAccountTimeZone();
+  const key = value => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
+    const part = type => parts.find(item => item.type === type)?.value || '00';
+    return part('year') + '-' + part('month') + '-' + part('day');
+  };
+  const today = key(new Date());
+  const date = key(d);
+  const [year, month, day] = today.split('-').map(Number);
+  const yesterdayDate = new Date(Date.UTC(year, month - 1, day - 1));
+  const yesterday = yesterdayDate.toISOString().slice(0, 10);
+  if (date === today) return 'Today';
+  if (date === yesterday) return 'Yesterday';
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: zone });
 }
 
 // ── ESCAPE HTML ──
