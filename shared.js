@@ -66,6 +66,7 @@ function getActivePageKey() {
   if (page === 'notifications') return 'notifications';
   if (page === 'about') return 'about';
   if (page === 'feedback') return 'feedback';
+  if (page === 'moderation') return 'moderation';
   return '';
 }
 
