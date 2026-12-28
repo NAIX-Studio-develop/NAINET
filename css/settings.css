@@ -44,7 +44,7 @@
   font-size:0.8rem;
   margin-left:4px;
 }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   width:100%;
   background:rgba(255,255,255,0.04);
   border:1px solid var(--border);
@@ -57,10 +57,10 @@
   transition:border-color 0.2s;
   resize:none;
 }
-[data-theme="light"] .field input, [data-theme="light"] .field textarea {
+[data-theme="light"] .field input, [data-theme="light"] .field textarea, [data-theme="light"] .field select {
   background:rgba(0,0,0,0.03);
 }
-.field input:focus, .field textarea:focus {
+.field input:focus, .field textarea:focus, .field select:focus {
   border-color:rgba(74,158,255,0.4);
   background:rgba(255,255,255,0.06);
 }
