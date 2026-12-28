@@ -1270,6 +1270,29 @@ function trackViewsForVisiblePosts() {
   });
 }
 
+// ── MEMBER SAFETY: block another account ──
+window.blockMember = async function(targetUserId, displayName) {
+  const myId = window.session?.user?.id;
+  if (!myId) { window.showToast('Please sign in first.', 'error'); return; }
+  if (!targetUserId || targetUserId === myId) return;
+  const label = displayName || 'this member';
+  if (!window.confirm('Block ' + label + '? They will no longer be able to contact you through supported NAINET interactions. You can unblock them in Settings.')) return;
+  const { error } = await window.supabaseClient.from('blocks').insert({
+    blocker_id: myId,
+    blocked_id: targetUserId
+  });
+  if (error) {
+    if (error.code === '23505') window.showToast('This member is already blocked.', 'info');
+    else {
+      console.error('blockMember:', error);
+      window.showToast('Could not block this member. Please try again.', 'error');
+    }
+    return;
+  }
+  window.showToast('Member blocked.', 'success');
+  if (typeof loadFeed === 'function') loadFeed();
+};
+
 // ── Build post card (uses parseContent) ──
 function buildPostCard(post) {
   const card = document.createElement('div');
@@ -1357,6 +1380,13 @@ function buildPostCard(post) {
       window.reportPost(post.id, preview);
     };
     menu.appendChild(reportBtn);
+    const blockBtn = document.createElement('button');
+    blockBtn.innerHTML = '<i class="fas fa-user-slash"></i> Block member';
+    blockBtn.onclick = (e) => {
+      e.stopPropagation();
+      window.blockMember(post.author_id || post.user_id, displayName);
+    };
+    menu.appendChild(blockBtn);
   }
   wrap.appendChild(ob);
   wrap.appendChild(menu);
@@ -1687,6 +1717,17 @@ async function loadComments(postId) {
         window.reportComment(c.id, preview);
       };
       head.appendChild(reportBtn);
+      if (c.author_id) {
+        const blockBtn = document.createElement('button');
+        blockBtn.className = 'comment-report-btn';
+        blockBtn.title = 'Block member';
+        blockBtn.innerHTML = '<i class="fas fa-user-slash"></i>';
+        blockBtn.onclick = (e) => {
+          e.stopPropagation();
+          window.blockMember(c.author_id, displayName);
+        };
+        head.appendChild(blockBtn);
+      }
     } else {
       const delBtn = document.createElement('button');
       delBtn.className = 'comment-delete-btn';
