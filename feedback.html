@@ -54,7 +54,9 @@
     <h2 id="report-form-title" style="margin:0 0 14px;font-size:1rem">New report</h2>
     <form class="report-form" id="report-form">
       <div class="report-field"><span class="report-label">What are you reporting?</span><div class="report-target" id="report-target">Choose a profile, post, comment, or message using the report option on that item.</div></div>
-      <div class="report-field" id="general-title-field" hidden><label for="general-title">Title</label><input class="report-input" id="general-title" maxlength="120" placeholder="Short summary of your feedback"/></div>\n      <div class="report-field"><label id="reason-heading">Reason</label><div class="report-reasons" id="report-reasons">
+      <div class="report-field" id="general-category-field" hidden><label for="general-category">Feedback type</label><select class="report-input" id="general-category"><option value="bug">Bug report</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="other">Other</option></select></div>
+      <div class="report-field" id="general-title-field" hidden><label for="general-title">Title</label><input class="report-input" id="general-title" maxlength="120" placeholder="Short summary of your feedback"/></div>
+      <div class="report-field" id="reason-field"><label id="reason-heading">Reason</label><div class="report-reasons" id="report-reasons">
         <button type="button" class="report-reason" data-reason="spam">Spam</button>
         <button type="button" class="report-reason" data-reason="harassment">Harassment</button>
         <button type="button" class="report-reason" data-reason="hate">Hateful conduct</button>
@@ -64,7 +66,7 @@
         <button type="button" class="report-reason" data-reason="other">Other</button>
       </div></div>
       <div class="report-field"><label for="report-details">Additional details (optional)</label><textarea class="report-input" id="report-details" rows="4" maxlength="3000" placeholder="Add context that could help the moderators review this report."></textarea></div>
-      <div class="report-note">Please report only genuine concerns. Do not use reports to settle personal disagreements. Submitting a report does not automatically remove content or notify the reported person.</div>
+      <div class="report-note" id="form-note">Please report only genuine concerns. Do not use reports to settle personal disagreements. Submitting a report does not automatically remove content or notify the reported person.</div>
       <div class="report-actions"><button type="button" class="report-btn secondary" onclick="location.href=appPath('/')">Cancel</button><button type="submit" class="report-btn" id="report-submit">Submit report</button></div>
     </form>
   </section>
@@ -144,8 +146,15 @@ async function pageInit(){
   if(reportTarget){
     target.textContent='Reporting '+reportTarget.type+(reportTarget.preview?' — '+reportTarget.preview:'');
   }else{
-    target.textContent='No item selected. Open the item you want to report and use its Report option first.';
-    document.getElementById('report-submit').disabled=true;
+    document.getElementById('report-form-title').textContent='Send feedback';
+    document.getElementById('report-target').parentElement.hidden=true;
+    document.getElementById('general-category-field').hidden=false;
+    document.getElementById('general-title-field').hidden=false;
+    document.getElementById('reason-field').hidden=true;
+    document.getElementById('report-details').previousElementSibling.textContent='Message';
+    document.getElementById('report-details').placeholder='Tell us what happened or what you would like to suggest.';
+    document.getElementById('form-note').textContent='Please do not include passwords or sensitive personal information.';
+    document.getElementById('report-submit').textContent='Send feedback';
   }
   document.querySelectorAll('.report-reason').forEach(b=>b.addEventListener('click',()=>setReason(b.dataset.reason)));
   document.getElementById('report-form').addEventListener('submit',submitReport);
@@ -154,28 +163,44 @@ async function pageInit(){
 }
 async function submitReport(event){
   event.preventDefault();
-  if(!reportTarget){window.showToast('Choose an item to report first.','error');return;}
-  if(!selectedReason){window.showToast('Select a reason for this report.','error');return;}
+  const isFeedback=!reportTarget;
+  if(!isFeedback&&!selectedReason){window.showToast('Select a reason for this report.','error');return;}
+  const details=document.getElementById('report-details').value.trim();
+  const title=document.getElementById('general-title').value.trim();
+  if(isFeedback&&(!title||!details)){window.showToast('Add a title and message before sending.','error');return;}
+  if(!details){window.showToast('Add a little detail before submitting.','error');return;}
   const btn=document.getElementById('report-submit');
   btn.disabled=true;btn.textContent='Submitting…';
   try{
-    const {error}=await window.supabaseClient.from('reports').insert({
-      reporter_id:window.session.user.id,
-      target_type:reportTarget.type,
-      target_id:reportTarget.id,
-      reason:selectedReason,
-      details:document.getElementById('report-details').value.trim(),
-      status:'pending'
-    });
+    let error;
+    if(isFeedback){
+      ({error}=await window.supabaseClient.from('feedback').insert({
+        user_id:window.session.user.id,
+        category:document.getElementById('general-category').value,
+        title,
+        body:details,
+        status:'open'
+      }));
+    }else{
+      ({error}=await window.supabaseClient.from('reports').insert({
+        reporter_id:window.session.user.id,
+        target_type:reportTarget.type,
+        target_id:reportTarget.id,
+        reason:selectedReason,
+        details,
+        status:'pending'
+      }));
+    }
     if(error)throw error;
-    window.showToast('Report submitted. Thank you for helping keep NAINET safe.','success');
+    window.showToast(isFeedback?'Feedback sent. Thank you!':'Report submitted. Thank you for helping keep NAINET safe.','success');
     document.getElementById('report-details').value='';
+    if(isFeedback)document.getElementById('general-title').value='';
     setReason('');
     await loadMyReports();
   }catch(error){
     console.error('submit report',error);
-    window.showToast('Could not submit report. Please try again.','error');
-  }finally{btn.disabled=false;btn.textContent='Submit report';}
+    window.showToast(isFeedback?'Could not send feedback. Please try again.':'Could not submit report. Please try again.','error');
+  }finally{btn.disabled=false;btn.textContent=isFeedback?'Send feedback':'Submit report';}
 }
 document.addEventListener('DOMContentLoaded',()=>window.initPage(pageInit));
 </script>
