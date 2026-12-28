@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>NAINET — Report</title>
+<title>NETBASHI — Report</title>
 <link rel="manifest" href="./manifest.json"/>
 <meta name="theme-color" content="#17191f"/>
 <link rel="icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png"/>
@@ -43,13 +43,13 @@
 </style>
 </head>
 <body data-page-title="Report">
-<div id="loading-screen"><div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div><div class="loading-progress-wrap"><div class="loading-progress-bar"><div class="loading-progress-fill" id="loading-progress-fill"></div></div><div class="loading-progress-text" id="loading-progress-text">0%</div></div><div class="loading-status"><div class="loading-status-friendly" id="loading-status-friendly">Loading NAINET...</div><div class="loading-status-technical" id="loading-status-technical">Preparing reports</div></div><div class="loading-error" id="loading-error"><div class="loading-error-friendly" id="loading-error-friendly"></div><div class="loading-error-technical" id="loading-error-technical"></div><button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">Retry</button></div></div>
+<div id="loading-screen"><div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div><div class="loading-progress-wrap"><div class="loading-progress-bar"><div class="loading-progress-fill" id="loading-progress-fill"></div></div><div class="loading-progress-text" id="loading-progress-text">0%</div></div><div class="loading-status"><div class="loading-status-friendly" id="loading-status-friendly">Loading NETBASHI...</div><div class="loading-status-technical" id="loading-status-technical">Preparing reports</div></div><div class="loading-error" id="loading-error"><div class="loading-error-friendly" id="loading-error-friendly"></div><div class="loading-error-technical" id="loading-error-technical"></div><button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">Retry</button></div></div>
 <div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
 <div class="toast" id="toast"></div>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div><div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
 <div id="app-header"></div><div id="app-sidebar"></div>
 <main class="main"><div class="report-wrap">
-  <div class="page-header"><div><h1>Report something</h1><p class="report-intro">Tell the NAINET team about content or behaviour that may break our community rules. Reports are private and are only visible to you and authorized moderators.</p></div></div>
+  <div class="page-header"><div><h1>Report something</h1><p class="report-intro">Tell the NETBASHI team about content or behaviour that may break our community rules. Reports are private and are only visible to you and authorized moderators.</p></div></div>
   <section class="report-card" aria-labelledby="report-form-title">
     <h2 id="report-form-title" style="margin:0 0 14px;font-size:1rem">New report</h2>
     <form class="report-form" id="report-form">
@@ -120,7 +120,7 @@ async function loadMyReports(){
     top.append(title,status);el.append(top,meta);
     if(item.kind==='Feedback'&&item.admin_reply){
       const reply=document.createElement('div');reply.style.cssText='margin-top:8px;padding:12px;border-left:3px solid var(--neon);background:var(--bg2);border-radius:8px;';
-      const heading=document.createElement('strong');heading.textContent='NAINET Support replied';
+      const heading=document.createElement('strong');heading.textContent='NETBASHI Support replied';
       const body=document.createElement('p');body.style.cssText='margin:6px 0 0;white-space:pre-wrap;line-height:1.55;';body.textContent=item.admin_reply;
       reply.append(heading,body);
       if(item.replied_at){const when=document.createElement('span');when.className='report-meta';when.textContent=' · '+new Date(item.replied_at).toLocaleString(undefined,dateOptions);reply.append(when);}
@@ -191,7 +191,7 @@ async function submitReport(event){
       }));
     }
     if(error)throw error;
-    window.showToast(isFeedback?'Feedback sent. Thank you!':'Report submitted. Thank you for helping keep NAINET safe.','success');
+    window.showToast(isFeedback?'Feedback sent. Thank you!':'Report submitted. Thank you for helping keep NETBASHI safe.','success');
     document.getElementById('report-details').value='';
     if(isFeedback)document.getElementById('general-title').value='';
     setReason('');
