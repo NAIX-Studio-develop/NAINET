@@ -157,6 +157,8 @@ if ('serviceWorker' in navigator) {
       press enter to continue
     </div>
 
+    <div class="hint"><a href="#" onclick="window.forgotPassword(event)">Forgot password?</a> · Enter your account email above</div>
+
     <button class="btn" id="login-btn" onclick="window.login()">
       <span id="btn-text">Sign In</span>
       <div class="spinner" id="spinner"></div>
@@ -304,6 +306,32 @@ window.login = async function () {
     showErr('Could not sign in. Check your email and password, then try again.');
   } finally {
     setLoading(false);
+  }
+};
+
+window.forgotPassword = async function (event) {
+  if (event) event.preventDefault();
+  const identifier = document.getElementById('login-input').value.trim();
+  const errEl = document.getElementById('err');
+  errEl.className = 'msg';
+  if (!identifier || !identifier.includes('@')) {
+    showErr('Enter the email address linked to your account in the field above.');
+    return;
+  }
+
+  const button = document.querySelector('[onclick="window.forgotPassword(event)"]');
+  if (button) button.style.pointerEvents = 'none';
+  try {
+    const redirectTo = new URL('recover.html', window.location.href).href;
+    const { error } = await window.supabaseClient.auth.resetPasswordForEmail(identifier.toLowerCase(), { redirectTo });
+    if (error) throw error;
+    errEl.textContent = 'If an account exists for that email, a password reset link has been sent.';
+    errEl.className = 'msg show';
+  } catch (error) {
+    console.error('Password reset request failed:', error);
+    showErr('Could not send a reset link. Check your connection and try again.');
+  } finally {
+    if (button) button.style.pointerEvents = '';
   }
 };
 
