@@ -1,1 +1,158 @@
-<!-- NAINET placeholder: future page. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NAINET — Report</title>
+<link rel="manifest" href="./manifest.json"/>
+<meta name="theme-color" content="#17191f"/>
+<link rel="icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared.js"></script>
+<script src="js/theme-presets.js"></script>
+<script src="js/theme-engine.js"></script>
+<style>
+.report-wrap{max-width:900px;margin:0 auto;padding-bottom:40px}
+.report-intro{color:var(--muted);line-height:1.6;margin-top:6px;max-width:650px}
+.report-card{background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:18px;margin:16px 0}
+.report-form{display:grid;gap:14px}
+.report-field{display:grid;gap:7px}
+.report-field label,.report-label{font:700 .7rem 'Space Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.report-input{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text-bright);font:500 .9rem Inter,sans-serif;outline:none}
+.report-input:focus{border-color:var(--neon)}
+.report-input textarea{resize:vertical}
+.report-reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.report-reason{padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);color:var(--text);font-weight:700;cursor:pointer;text-align:left}
+.report-reason.active{border-color:var(--neon);background:color-mix(in srgb,var(--neon) 12%,var(--bg2));color:var(--text-bright)}
+.report-target{padding:11px 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.report-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+.report-btn{border:0;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer;background:var(--neon);color:#07111d}
+.report-btn.secondary{background:var(--bg2);border:1px solid var(--border);color:var(--text)}
+.report-btn:disabled{opacity:.55;cursor:wait}
+.report-list{display:grid;gap:10px}
+.report-row{padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);display:grid;gap:7px}
+.report-row-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.report-status{font:700 .65rem 'Space Mono',monospace;text-transform:uppercase;color:var(--neon)}
+.report-meta{font-size:.75rem;color:var(--muted)}
+.report-empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
+.report-note{font-size:.78rem;color:var(--muted);line-height:1.55}
+@media(max-width:600px){.report-card{padding:14px}.report-actions>*{flex:1}}
+</style>
+</head>
+<body data-page-title="Report">
+<div id="loading-screen"><div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div><div class="loading-progress-wrap"><div class="loading-progress-bar"><div class="loading-progress-fill" id="loading-progress-fill"></div></div><div class="loading-progress-text" id="loading-progress-text">0%</div></div><div class="loading-status"><div class="loading-status-friendly" id="loading-status-friendly">Loading NAINET...</div><div class="loading-status-technical" id="loading-status-technical">Preparing reports</div></div><div class="loading-error" id="loading-error"><div class="loading-error-friendly" id="loading-error-friendly"></div><div class="loading-error-technical" id="loading-error-technical"></div><button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">Retry</button></div></div>
+<div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="toast" id="toast"></div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div><div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+<div id="app-header"></div><div id="app-sidebar"></div>
+<main class="main"><div class="report-wrap">
+  <div class="page-header"><div><h1>Report something</h1><p class="report-intro">Tell the NAINET team about content or behaviour that may break our community rules. Reports are private and are only visible to you and authorized moderators.</p></div></div>
+  <section class="report-card" aria-labelledby="report-form-title">
+    <h2 id="report-form-title" style="margin:0 0 14px;font-size:1rem">New report</h2>
+    <form class="report-form" id="report-form">
+      <div class="report-field"><span class="report-label">What are you reporting?</span><div class="report-target" id="report-target">Choose a profile, post, comment, or message using the report option on that item.</div></div>
+      <div class="report-field"><label>Reason</label><div class="report-reasons" id="report-reasons">
+        <button type="button" class="report-reason" data-reason="spam">Spam</button>
+        <button type="button" class="report-reason" data-reason="harassment">Harassment</button>
+        <button type="button" class="report-reason" data-reason="hate">Hateful conduct</button>
+        <button type="button" class="report-reason" data-reason="impersonation">Impersonation</button>
+        <button type="button" class="report-reason" data-reason="inappropriate_content">Inappropriate content</button>
+        <button type="button" class="report-reason" data-reason="scam">Scam or deception</button>
+        <button type="button" class="report-reason" data-reason="other">Other</button>
+      </div></div>
+      <div class="report-field"><label for="report-details">Additional details (optional)</label><textarea class="report-input" id="report-details" rows="4" maxlength="3000" placeholder="Add context that could help the moderators review this report."></textarea></div>
+      <div class="report-note">Please report only genuine concerns. Do not use reports to settle personal disagreements. Submitting a report does not automatically remove content or notify the reported person.</div>
+      <div class="report-actions"><button type="button" class="report-btn secondary" onclick="location.href=appPath('/')">Cancel</button><button type="submit" class="report-btn" id="report-submit">Submit report</button></div>
+    </form>
+  </section>
+  <section class="report-card"><div class="report-row-top"><h2 style="margin:0;font-size:1rem">Your reports</h2><button class="report-btn secondary" type="button" id="report-refresh" style="padding:7px 11px">Refresh</button></div><p class="report-note">Your report history and review status. Moderator notes and other people's reports are never shown here.</p><div class="report-list" id="my-reports"><div class="report-empty">Loading your reports…</div></div></section>
+</div></main>
+<div id="app-downbar"></div><div id="app-downbar-more"></div>
+<script>
+let selectedReason = '';
+let reportTarget = null;
+const reasonLabels = {spam:'Spam',harassment:'Harassment',hate:'Hateful conduct',impersonation:'Impersonation',inappropriate_content:'Inappropriate content',scam:'Scam or deception',other:'Other'};
+function readReportTarget(){
+  const q=new URLSearchParams(location.search);
+  const raw=q.get('report_type'), id=q.get('report_id');
+  if(!raw||!id)return null;
+  const map={user:'profile',profile:'profile',post:'post',comment:'comment',dm_message:'message',gc_message:'message',message:'message'};
+  const type=map[raw];
+  if(!type||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return null;
+  return {type,id,preview:q.get('preview')||''};
+}
+function setReason(reason){
+  selectedReason=reason;
+  document.querySelectorAll('.report-reason').forEach(b=>b.classList.toggle('active',b.dataset.reason===reason));
+}
+async function loadMyReports(){
+  const host=document.getElementById('my-reports');
+  host.innerHTML='<div class="report-empty">Loading your reports…</div>';
+  const {data,error}=await window.supabaseClient.from('reports').select('id,target_type,reason,status,created_at,reviewed_at').eq('reporter_id',window.session.user.id).order('created_at',{ascending:false}).limit(50);
+  if(error){console.error('load reports',error);host.innerHTML='<div class="report-empty">Could not load reports. Please refresh.</div>';return;}
+  if(!data?.length){host.innerHTML='<div class="report-empty">You have not submitted any reports yet.</div>';return;}
+  host.innerHTML='';
+  data.forEach(r=>{
+    const el=document.createElement('article');el.className='report-row';
+    const top=document.createElement('div');top.className='report-row-top';
+    const title=document.createElement('strong');title.textContent=(r.target_type||'content')+' · '+(reasonLabels[r.reason]||'Other');
+    const status=document.createElement('span');status.className='report-status';status.textContent=r.status;
+    const meta=document.createElement('span');meta.className='report-meta';meta.textContent=new Date(r.created_at).toLocaleString();
+    top.append(title,status);el.append(top,meta);host.appendChild(el);
+  });
+}
+async function pageInit(){
+  defineLoadingSteps([
+    {id:'theme',label:'Loading theme...',technical:'Applying saved theme'},
+    {id:'auth',label:'Connecting...',technical:'Checking your session'},
+    {id:'profile',label:'Loading profile...',technical:'Preparing your account'},
+    {id:'pfp',label:'Loading avatars...',technical:'Preparing navigation'},
+    {id:'page',label:'Loading reports...',technical:'Reading your report history'},
+    {id:'ready',label:'Ready',technical:'Reports available'}
+  ]);
+  const sess=window.session;
+  if(!sess){location.replace(appPath('/login'));return;}
+  reportTarget=readReportTarget();
+  const target=document.getElementById('report-target');
+  if(reportTarget){
+    target.textContent='Reporting '+reportTarget.type+(reportTarget.preview?' — '+reportTarget.preview:'');
+  }else{
+    target.textContent='No item selected. Open the item you want to report and use its Report option first.';
+    document.getElementById('report-submit').disabled=true;
+  }
+  document.querySelectorAll('.report-reason').forEach(b=>b.addEventListener('click',()=>setReason(b.dataset.reason)));
+  document.getElementById('report-form').addEventListener('submit',submitReport);
+  document.getElementById('report-refresh').addEventListener('click',loadMyReports);
+  await loadMyReports();
+}
+async function submitReport(event){
+  event.preventDefault();
+  if(!reportTarget){window.showToast('Choose an item to report first.','error');return;}
+  if(!selectedReason){window.showToast('Select a reason for this report.','error');return;}
+  const btn=document.getElementById('report-submit');
+  btn.disabled=true;btn.textContent='Submitting…';
+  try{
+    const {error}=await window.supabaseClient.from('reports').insert({
+      reporter_id:window.session.user.id,
+      target_type:reportTarget.type,
+      target_id:reportTarget.id,
+      reason:selectedReason,
+      details:document.getElementById('report-details').value.trim(),
+      status:'pending'
+    });
+    if(error)throw error;
+    window.showToast('Report submitted. Thank you for helping keep NAINET safe.','success');
+    document.getElementById('report-details').value='';
+    setReason('');
+    await loadMyReports();
+  }catch(error){
+    console.error('submit report',error);
+    window.showToast('Could not submit report. Please try again.','error');
+  }finally{btn.disabled=false;btn.textContent='Submit report';}
+}
+document.addEventListener('DOMContentLoaded',()=>window.initPage(pageInit));
+</script>
+</body></html>
