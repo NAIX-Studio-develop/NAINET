@@ -239,6 +239,13 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
+  <!-- ── BLOCKED ACCOUNTS ── -->
+  <div class="settings-section" id="blocked-accounts-section">
+    <div class="section-title"><i class="fas fa-user-slash" style="color:var(--neon)"></i> Blocked accounts</div>
+    <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">People you block cannot contact you through NAINET. You can unblock them here.</p>
+    <div id="blocked-users-list"><div class="privacy-requests-empty">Loading blocked accounts…</div></div>
+  </div>
+
   <!-- NOTIFICATION PREFERENCES -->
   <div class="settings-section">
     <div class="section-title"><i class="fas fa-bell" style="color:var(--neon)"></i> Notification Preferences</div>
@@ -570,6 +577,58 @@ window.togglePrivateAccount = async function() {
     if (wrap) wrap.style.display = 'none';
   }
 };
+
+async function loadBlockedUsers() {
+  const host = document.getElementById('blocked-users-list');
+  if (!host || !window.session?.user?.id) return;
+  host.innerHTML = '<div class="privacy-requests-empty">Loading blocked accounts…</div>';
+  const { data, error } = await window.supabaseClient
+    .from('blocks')
+    .select('id, blocked_id, created_at, profiles:blocked_id(id, username, display_name, pfp_url)')
+    .eq('blocker_id', window.session.user.id)
+    .order('created_at', { ascending: false });
+  if (error) {
+    console.error('loadBlockedUsers:', error);
+    host.innerHTML = '<div class="privacy-requests-empty">Could not load blocked accounts.</div>';
+    return;
+  }
+  if (!data?.length) {
+    host.innerHTML = '<div class="privacy-requests-empty">You have not blocked anyone.</div>';
+    return;
+  }
+  host.innerHTML = '';
+  data.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'privacy-request-row';
+    const info = document.createElement('div');
+    info.className = 'privacy-request-info';
+    const name = document.createElement('div');
+    name.className = 'privacy-request-name';
+    name.textContent = item.profiles?.display_name || item.profiles?.username || 'NAINET member';
+    const username = document.createElement('div');
+    username.className = 'privacy-request-username';
+    username.textContent = item.profiles?.username ? '@' + item.profiles.username : 'Blocked account';
+    info.append(name, username);
+    const btn = document.createElement('button');
+    btn.className = 'privacy-req-btn approve';
+    btn.textContent = 'Unblock';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const { error: deleteError } = await window.supabaseClient.from('blocks')
+        .delete().eq('id', item.id).eq('blocker_id', window.session.user.id);
+      if (deleteError) {
+        console.error('unblock account:', deleteError);
+        btn.disabled = false;
+        window.showToast('Could not unblock this account.', 'error');
+        return;
+      }
+      window.showToast('Account unblocked.', 'success');
+      loadBlockedUsers();
+    });
+    row.append(info, btn);
+    host.appendChild(row);
+  });
+}
 
 async function loadFollowRequests() {
   const list = document.getElementById('privacy-requests-list');
@@ -1184,6 +1243,7 @@ async function pageInit() {
   await Promise.all([
     loadCEINWallet(),
     loadPrivacyState(),
+    loadBlockedUsers(),
     loadNotificationPreferences()
   ]);
 
