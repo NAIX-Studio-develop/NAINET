@@ -85,11 +85,14 @@ async function loadModerationReports(){
  const status=document.getElementById('status-filter').value,type=document.getElementById('type-filter').value;
  let visible=moderationReports.filter(r=>(status==='all'||(status==='open'?['pending','reviewing'].includes(r.status):r.status===status))&&(type==='all'||r.target_type===type));
  if(!visible.length){host.innerHTML='<div class="mod-empty">No reports match this filter.</div>';return;}
- const ids=[...new Set(visible.flatMap(r=>[r.reporter_id,r.target_type==='profile'?r.target_id:null]).filter(Boolean))];
+ const {data:previews,error:previewError}=await window.supabaseClient.rpc('moderation_get_report_target_previews',{p_report_ids:visible.map(r=>r.id)});
+ if(previewError)console.warn('Target previews unavailable:',previewError);
+ const previewByReport=new Map((previews||[]).map(item=>[item.report_id,item]));
+ const ids=[...new Set(visible.flatMap(r=>[r.reporter_id,previewByReport.get(r.id)?.target_owner_id].filter(Boolean)))];
  const profilesById=new Map();
  if(ids.length){const {data:profiles}=await window.supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);(profiles||[]).forEach(p=>profilesById.set(p.id,p));}
  host.innerHTML='';
- visible.forEach(report=>host.appendChild(buildReportCard(report,profilesById)));
+ visible.forEach(report=>host.appendChild(buildReportCard(report,profilesById,previewByReport.get(report.id))));
 }
 function updateModStats(){
  const pending=moderationReports.filter(r=>r.status==='pending').length;
@@ -99,7 +102,7 @@ function updateModStats(){
  document.getElementById('stat-reviewing').textContent=reviewing;
  document.getElementById('stat-closed').textContent=closed;
 }
-function buildReportCard(report,profiles){
+function buildReportCard(report,profiles,preview){
  const card=document.createElement('article');card.className='mod-card';
  const head=document.createElement('div');head.className='mod-card-head';
  const title=document.createElement('div');const reason=document.createElement('div');reason.className='mod-reason';reason.textContent=reasonLabels[report.reason]||'Other';
@@ -109,8 +112,8 @@ function buildReportCard(report,profiles){
  const pill=document.createElement('span');pill.className='mod-pill';pill.textContent=report.status;
  head.append(title,pill);card.append(head);
  const target=document.createElement('div');target.className='mod-target';
- const targetProfile=report.target_type==='profile'?profiles.get(report.target_id):null;
- target.textContent='Target: '+report.target_type+' · '+(targetProfile?.username?'@'+targetProfile.username:report.target_id)+(report.target_type==='message'?' · Message content hidden from this queue':'');
+ const targetProfile=preview?.target_owner_id?profiles.get(preview.target_owner_id):null;
+ target.textContent=safeText(preview?.target_preview,'Target: '+report.target_type+' · Preview unavailable')+(targetProfile?.username?' · By @'+targetProfile.username:'');
  card.append(target);
  if(report.details){const details=document.createElement('p');details.style.cssText='margin:0;white-space:pre-wrap;line-height:1.55';details.textContent=report.details;card.append(details);}
  const statusSelect=document.createElement('select');statusSelect.setAttribute('aria-label','Report status');['pending','reviewing','resolved','dismissed'].forEach(v=>addOption(statusSelect,v,v));statusSelect.value=report.status;
@@ -119,7 +122,7 @@ function buildReportCard(report,profiles){
  save.addEventListener('click',async()=>{save.disabled=true;try{const {error}=await window.supabaseClient.rpc('moderation_set_report_status',{p_report_id:report.id,p_status:statusSelect.value,p_note:note.value});if(error)throw error;window.showToast('Report review saved.','success');await loadModerationReports();}catch(e){console.error(e);window.showToast(e.message||'Could not save review.','error');}finally{save.disabled=false;}});
  card.append(createModField('Review status',statusSelect),createModField('Internal note',note));
  const actions=document.createElement('div');actions.className='mod-actions';actions.appendChild(save);card.append(actions);
- if(moderatorIsAdmin&&report.target_type==='profile'){
+ if(moderatorIsAdmin&&preview?.target_owner_id){
   const admin=document.createElement('div');admin.className='mod-admin';
   const actionType=document.createElement('select');addOption(actionType,'warning','Issue warning');addOption(actionType,'timeout','Apply timeout');addOption(actionType,'timeout_lifted','Lift timeout');addOption(actionType,'account_note','Add account note');
   const reasonInput=document.createElement('textarea');reasonInput.maxLength=3000;reasonInput.placeholder='Required reason for this administrative action';
@@ -129,7 +132,7 @@ function buildReportCard(report,profiles){
   expiryField.classList.toggle('mod-hidden',actionType.value!=='timeout');
   const apply=document.createElement('button');apply.className='mod-btn danger';apply.textContent='Record admin action';
   apply.addEventListener('click',async()=>{const reasonText=reasonInput.value.trim();if(!reasonText){window.showToast('A reason is required.','error');return;}let expiresAt=null;if(actionType.value==='timeout'){if(!expiry.value){window.showToast('Choose a timeout expiry.','error');return;}const d=new Date(expiry.value);if(!Number.isFinite(d.getTime())||d<=new Date()){window.showToast('Timeout expiry must be in the future.','error');return;}expiresAt=d.toISOString();}
-   apply.disabled=true;try{const {error}=await window.supabaseClient.rpc('moderation_record_action',{p_target_user_id:report.target_id,p_action_type:actionType.value,p_reason:reasonText,p_expires_at:expiresAt,p_related_report_id:report.id});if(error)throw error;window.showToast('Administrative action recorded.','success');await loadModerationReports();}catch(e){console.error(e);window.showToast(e.message||'Could not record action.','error');}finally{apply.disabled=false;}});
+   apply.disabled=true;try{const {error}=await window.supabaseClient.rpc('moderation_record_action',{p_target_user_id:preview.target_owner_id,p_action_type:actionType.value,p_reason:reasonText,p_expires_at:expiresAt,p_related_report_id:report.id});if(error)throw error;window.showToast('Administrative action recorded.','success');await loadModerationReports();}catch(e){console.error(e);window.showToast(e.message||'Could not record action.','error');}finally{apply.disabled=false;}});
   admin.append(createModField('Administrative action',actionType),expiryField,createModField('Reason',reasonInput),apply);card.append(admin);
  }
  return card;
