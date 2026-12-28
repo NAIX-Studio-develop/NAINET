@@ -2659,3 +2659,10 @@
 
 .chat-settings-group{display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:.8rem;text-align:left;cursor:pointer}
 .chat-settings-group[hidden]{display:none}
+
+
+/* Messaging completion: outgoing request state and group member actions */
+.request-pending-label{align-self:center;font-size:.72rem;color:var(--text-muted,#999);padding:5px 8px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:7px}
+.group-details-member-info{display:grid;gap:2px;min-width:0}
+.group-details-member .group-member-remove{border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--text-muted,#999);border-radius:7px;padding:5px 9px;font:inherit;font-size:.7rem;cursor:pointer}
+.group-details-member .group-member-remove:hover{border-color:var(--danger,#d44);color:var(--danger,#d44)}
