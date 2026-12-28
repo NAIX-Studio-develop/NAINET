@@ -592,10 +592,17 @@ function closeDownbarMore() {
 async function loadOnlineCount() {
   try {
     const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: visibleUsers, error: preferenceError } = await supabaseClient
+      .from('user_preferences')
+      .select('user_id')
+      .eq('show_online_status', true);
+    if (preferenceError) throw preferenceError;
+    const visibleIds = (visibleUsers || []).map(row => row.user_id);
     const { count, error } = await supabaseClient
       .from('profiles')
       .select('*', { count: 'exact', head: true })
-      .gte('last_seen', cutoff);
+      .gte('last_seen', cutoff)
+      .in('id', visibleIds);
     if (error) throw error;
     
     const el = document.getElementById('online-count');
@@ -850,6 +857,31 @@ async function loadPfpCache() {
   }
 }
 
+async function loadAccountPreferencesForSession() {
+  if (!session?.user?.id) return null;
+  try {
+    const { data, error } = await supabaseClient
+      .from('user_preferences')
+      .select('theme, timezone, show_online_status')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (data?.theme && data.theme !== 'system' && typeof window.applyTheme === 'function') {
+      try {
+        const saved = JSON.parse(data.theme);
+        const valid = Array.isArray(window.THEME_PRESETS) && window.THEME_PRESETS.some(theme => theme.id === saved.id);
+        if (valid) window.applyTheme(saved.id, saved.variant);
+      } catch (e) { console.warn('Saved account theme could not be applied:', e); }
+    }
+    window.accountTimezone = data?.timezone || 'Asia/Dhaka';
+    window.accountShowOnlineStatus = data?.show_online_status !== false;
+    return data || null;
+  } catch (e) {
+    console.error('Could not load account preferences:', e);
+    return null;
+  }
+}
+
 // ── AUTH INIT ──
 async function initAuth() {
   try {
@@ -1077,7 +1109,8 @@ async function initPage(pageInitFn) {
       _loadingInProgress = false;
       return;
     }
-    
+    await loadAccountPreferencesForSession();
+
     // Step 3: User Profile
     nextLoadingStep();
     const profile = await loadUserProfile();
