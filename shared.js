@@ -987,6 +987,30 @@ function updateUserUI(profile) {
   if (ddStreak && profile.streak !== undefined) {
     ddStreak.textContent = profile.streak || 0;
   }
+
+  // Staff-only moderation entry point. The database still enforces every permission.
+  const staffRoles = Array.isArray(profile.roles) ? profile.roles : [];
+  const canModerate = staffRoles.some(role => ['owner','admin','moderator'].includes(role));
+  if (canModerate) {
+    const sidebarNav = document.querySelector('#sidebar .sidebar-nav-scroll');
+    if (sidebarNav && !document.getElementById('moderation-nav-link')) {
+      const link = document.createElement('a');
+      link.id = 'moderation-nav-link';
+      link.href = appPath('/moderation');
+      link.className = 'nav-item' + (getActivePageKey() === 'moderation' ? ' active' : '');
+      link.innerHTML = '<span class="nav-icon"><i class="fas fa-shield-halved"></i></span><span class="nav-label-text">Moderation</span>';
+      sidebarNav.appendChild(link);
+    }
+    const moreGrid = document.querySelector('#downbar-more .downbar-more-grid');
+    if (moreGrid && !document.getElementById('moderation-downbar-link')) {
+      const link = document.createElement('a');
+      link.id = 'moderation-downbar-link';
+      link.href = appPath('/moderation');
+      link.className = 'downbar-more-item' + (getActivePageKey() === 'moderation' ? ' active' : '');
+      link.innerHTML = '<span class="downbar-more-icon"><i class="fas fa-shield-halved"></i></span><span class="downbar-more-label">Moderation</span>';
+      moreGrid.appendChild(link);
+    }
+  }
 }
 
 // ── UPDATE LAST SEEN ──
