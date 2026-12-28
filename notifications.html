@@ -46,6 +46,8 @@
 <script>
 const NOTIF_PAGE_SIZE = 50;
 let notificationRows = [];
+let notificationTotalCount = 0;
+let notificationUnreadCount = 0;
 let notificationRefreshTimer = null;
 let notificationRefreshBusy = false;
 let notificationRefreshPending = false;
@@ -106,13 +108,19 @@ async function loadNotifications() {
   try {
     const { data, error } = await window.supabaseClient
       .from('notifications')
-      .select('id,recipient_id,actor_id,type,post_id,comment_id,follow_id,metadata,is_read,read_at,created_at')
+      .select('id,recipient_id,actor_id,type,post_id,comment_id,follow_id,metadata,is_read,read_at,created_at', { count: 'exact' })
       .eq('recipient_id', window.session.user.id)
       .order('created_at', { ascending: false })
       .limit(NOTIF_PAGE_SIZE);
     if (error) throw error;
 
     const rows = data || [];
+    notificationTotalCount = count || 0;
+    const { count: unreadCount, error: unreadError } = await window.supabaseClient
+      .from('notifications').select('id', { count: 'exact', head: true })
+      .eq('recipient_id', window.session.user.id).eq('is_read', false);
+    if (unreadError) throw unreadError;
+    notificationUnreadCount = unreadCount || 0;
     const actorIds = [...new Set(rows.map(row => row.actor_id).filter(Boolean))];
     let profilesById = {};
     if (actorIds.length) {
@@ -128,8 +136,7 @@ async function loadNotifications() {
       metadata: row.metadata || {}
     }));
     renderNotifications();
-    const unread = rows.filter(row => !row.is_read).length;
-    setNotificationBadges(unread);
+    setNotificationBadges(notificationUnreadCount);
   } catch (error) {
     console.error('loadNotifications:', error);
     const list = document.getElementById('notif-list');
@@ -165,10 +172,9 @@ function renderNotifications() {
   const list = document.getElementById('notif-list');
   const subtitle = document.getElementById('notif-subtitle');
   if (!list || !subtitle) return;
-  const unread = notificationRows.filter(row => !row.is_read).length;
-  subtitle.textContent = notificationRows.length + ' total · ' + unread + ' unread';
+  subtitle.textContent = 'Showing ' + notificationRows.length + ' of ' + notificationTotalCount + ' · ' + notificationUnreadCount + ' unread';
   const markAll = document.getElementById('mark-all-btn');
-  if (markAll) markAll.disabled = unread === 0;
+  if (markAll) markAll.disabled = notificationUnreadCount === 0;
 
   if (!notificationRows.length) {
     list.innerHTML = '<div class="empty-notifs"><div class="big"><i class="fas fa-bell"></i></div><div>No notifications yet.<br>They will appear here when someone interacts with you.</div></div>';
@@ -238,8 +244,9 @@ function buildNotificationRow(row, index) {
         return;
       }
       row.is_read = true;
+      notificationUnreadCount = Math.max(0, notificationUnreadCount - 1);
       renderNotifications();
-      setNotificationBadges(notificationRows.filter(item => !item.is_read).length);
+      setNotificationBadges(notificationUnreadCount);
     }
     navigateFromNotification(row);
   });
@@ -274,6 +281,7 @@ window.markAllNotificationsRead = async function() {
       .eq('is_read', false);
     if (error) throw error;
     notificationRows.forEach(row => { row.is_read = true; });
+    notificationUnreadCount = 0;
     renderNotifications();
     setNotificationBadges(0);
     window.showToast('All caught up', 'success');
