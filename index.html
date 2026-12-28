@@ -745,7 +745,7 @@ async function submitPost() {
   }
 
   // Persist hashtags as normalized topic records linked to this post.
-  const hashtagMatches = [...new Set([...text.matchAll(/(?:^|[\s(])#([a-zA-Z0-9_]{1,50})\b/g)].map(match => match[1].toLowerCase()))];
+  const hashtagMatches = [...new Set([...text.matchAll(/(?:^|[^a-zA-Z0-9_])#([a-zA-Z0-9_]{1,50})\b/g)].map(match => match[1].toLowerCase()))];
   if (hashtagMatches.length) {
     try {
       const hashtagRows = [];
