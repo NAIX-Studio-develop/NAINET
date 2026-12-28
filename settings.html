@@ -472,7 +472,6 @@ window.saveAccountPreferences=async function(){
     const {error}=await window.supabaseClient.from('user_preferences').upsert(payload,{onConflict:'user_id'});
     if(error)throw error;
     accountPreferences=payload;
-    document.documentElement.lang=language;
     window.accountLanguage=language;
     window.accountTimezone=timezone;
     window.accountShowOnlineStatus=payload.show_online_status;
