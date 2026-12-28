@@ -614,6 +614,10 @@ async function loadOnlineCount() {
     if (headerCount) headerCount.textContent = count ?? 0;
   } catch (e) {
     console.error('Error loading online count:', e);
+    const el = document.getElementById('online-count');
+    const headerCount = document.querySelector('.online-count-number');
+    if (el) el.textContent = '—';
+    if (headerCount) headerCount.textContent = '—';
   }
 }
 
