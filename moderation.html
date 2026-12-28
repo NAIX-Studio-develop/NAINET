@@ -61,6 +61,10 @@
  </div>
  <div id="moderation-access" class="mod-empty mod-hidden">You do not have permission to access moderation tools.</div>
  <div id="moderation-list" class="mod-list"><div class="mod-empty">Loading reports…</div></div>
+  <section id="support-section" class="mod-hidden" style="margin-top:34px">
+   <div class="page-header"><div><h2>Support inbox</h2><p class="mod-intro">Read member feedback and reply through the private support thread.</p></div><button class="mod-btn" id="refresh-support"><i class="fas fa-rotate"></i> Refresh</button></div>
+   <div id="support-list" class="mod-list"><div class="mod-empty">Loading support messages…</div></div>
+  </section>
 </div></main>
 <div id="app-downbar"></div><div id="app-downbar-more"></div>
 <script>
@@ -136,6 +140,60 @@ function buildReportCard(report,profiles,preview){
   admin.append(createModField('Administrative action',actionType),expiryField,createModField('Reason',reasonInput),apply);card.append(admin);
  }
  return card;
+}
+
+async function loadSupportInbox(){
+ const host=document.getElementById('support-list');
+ if(!host||!moderatorIsAdmin)return;
+ host.innerHTML='<div class="mod-empty">Loading support messages…</div>';
+ const {data:items,error}=await window.supabaseClient.from('feedback')
+  .select('id,user_id,category,title,body,status,created_at,updated_at')
+  .order('created_at',{ascending:false}).limit(100);
+ if(error){console.error('Support inbox:',error);host.innerHTML='<div class="mod-empty mod-error">Could not load support messages. Check admin permissions.</div>';return;}
+ if(!items?.length){host.innerHTML='<div class="mod-empty">No feedback submissions yet.</div>';return;}
+ const ids=items.map(item=>item.id);
+ const {data:replies,error:replyError}=await window.supabaseClient.from('feedback_replies')
+  .select('id,feedback_id,author_id,body,is_staff_reply,created_at')
+  .in('feedback_id',ids).order('created_at',{ascending:true});
+ if(replyError)console.warn('Support replies:',replyError);
+ const repliesById=new Map();
+ (replies||[]).forEach(reply=>{if(!repliesById.has(reply.feedback_id))repliesById.set(reply.feedback_id,[]);repliesById.get(reply.feedback_id).push(reply);});
+ host.innerHTML='';
+ items.forEach(item=>{
+  const card=document.createElement('article');card.className='mod-card';
+  const head=document.createElement('div');head.className='mod-card-head';
+  const title=document.createElement('div');const strong=document.createElement('div');strong.className='mod-reason';strong.textContent=(item.title||'Feedback')+' · '+(item.category||'other');
+  const meta=document.createElement('div');meta.className='mod-meta';meta.textContent='Submitted '+new Date(item.created_at).toLocaleString()+' · '+item.status;
+  title.append(strong,meta);head.append(title);
+  const pill=document.createElement('span');pill.className='mod-pill';pill.textContent=item.status;head.append(pill);card.append(head);
+  const body=document.createElement('p');body.style.cssText='margin:0;white-space:pre-wrap;line-height:1.6';body.textContent=item.body;card.append(body);
+  const thread=document.createElement('div');thread.className='mod-admin';
+  (repliesById.get(item.id)||[]).forEach(reply=>{
+   const bubble=document.createElement('div');bubble.className='mod-target';
+   const who=document.createElement('strong');who.textContent=reply.is_staff_reply?'NETBASHI Support':'Member reply';
+   const message=document.createElement('p');message.style.cssText='margin:6px 0 0;white-space:pre-wrap';message.textContent=reply.body;
+   const when=document.createElement('div');when.className='mod-meta';when.textContent=new Date(reply.created_at).toLocaleString();
+   bubble.append(who,message,when);thread.append(bubble);
+  });
+  if(item.status!=='closed'){
+   const replyInput=document.createElement('textarea');replyInput.maxLength=4000;replyInput.placeholder='Write a support reply…';
+   const send=document.createElement('button');send.className='mod-btn primary';send.textContent='Send support reply';
+   send.addEventListener('click',async()=>{
+    const message=replyInput.value.trim();if(!message){window.showToast('Write a reply first.','error');return;}
+    send.disabled=true;
+    try{
+     const {error:insertError}=await window.supabaseClient.from('feedback_replies').insert({feedback_id:item.id,author_id:window.session.user.id,body:message,is_staff_reply:true});
+     if(insertError)throw insertError;
+     window.showToast('Support reply sent.','success');await loadSupportInbox();
+    }catch(e){console.error('Send support reply:',e);window.showToast(e.message||'Could not send support reply.','error');}
+    finally{send.disabled=false;}
+   });
+   thread.append(createModField('Reply to member',replyInput),send);
+  }else{
+   const closed=document.createElement('div');closed.className='mod-meta';closed.textContent='This support thread is closed.';thread.append(closed);
+  }
+  card.append(thread);host.append(card);
+ });
 }
 async function pageInit(){
  defineLoadingSteps([{id:'theme',label:'Loading theme...',technical:'Applying saved theme'},{id:'auth',label:'Connecting...',technical:'Checking your session'},{id:'profile',label:'Loading profile...',technical:'Checking staff permissions'},{id:'page',label:'Preparing queue...',technical:'Loading moderation tools'},{id:'ready',label:'Ready',technical:'Moderation queue available'}]);
