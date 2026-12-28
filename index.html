@@ -402,7 +402,7 @@ function parseContent(text) {
   s = s.replace(/###([^#\n]+)###/g, '<span class="sz-huge">$1</span>');
   s = s.replace(/##([^#\n]+)##/g, '<span class="sz-large">$1</span>');
   s = s.replace(/#([^#\n]+)#/g, '<span class="sz-small">$1</span>');
-  s = s.replace(/(^|[\s(])#([a-zA-Z0-9_]{1,50})\b/g, (match, prefix, slug) => prefix + '<a class="post-hashtag" href="search.html?q=%23' + encodeURIComponent(slug.toLowerCase()) + '">#' + slug + '</a>');
+  s = s.replace(/(^|[\s(])#([a-zA-Z0-9_]{1,50})\b/g, (match, prefix, slug) => prefix + '<a class="post-hashtag" style="color:var(--neon);font-weight:650;text-decoration:none" href="search.html?q=%23' + encodeURIComponent(slug.toLowerCase()) + '">#' + slug + '</a>');
   s = s.replace(/\n/g, '<br>');
 
   return s;
