@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   NAINET — CHAT LOGIC (Phase 1.7)
+   NETBASHI — CHAT LOGIC (Phase 1.7)
    Inbox + Global + DMs + Groups + Notes + Receipts + Presence
    + Windowed message loading (20/page) + Typing indicator
    ═══════════════════════════════════════════════════════════ */
@@ -951,7 +951,7 @@ async function refreshMessageRequestPanel() {
 }
 
 
-/* NAINET group conversations */
+/* NETBASHI group conversations */
 window.openCreateGroupModal=openCreateGroupModal;
 window.closeCreateGroupModal=closeCreateGroupModal;
 window.createGroupConversation=createGroupConversation;
@@ -1661,7 +1661,7 @@ async function openChatBySlug(slug, hintUsername) {
   if (!slug) { window.closeChat(); return; }
   pushUrl(slug);
 
-  if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NAINET release.','error'); window.closeChat(); return; }
+  if (slug === GLOBAL_CHAT_SLUG) { window.showToast('Global Chat is not available in this NETBASHI release.','error'); window.closeChat(); return; }
   const group=conversationsCache.find(c=>c.id===slug&&c.type==='group');
   if(group){await openGroupConversation(group.id);return;}
   await openConversationBySlug(slug, hintUsername);
@@ -1670,7 +1670,7 @@ async function openChatBySlug(slug, hintUsername) {
 async function ensureGlobalChatConversation() { return null; }
 async function ensureGlobalMembership() { return false; }
 async function openGlobalChat() {
-  window.showToast('Global Chat is not available in this NAINET release.', 'info');
+  window.showToast('Global Chat is not available in this NETBASHI release.', 'info');
   window.closeChat();
 }
 
@@ -1893,7 +1893,7 @@ async function markConversationRead(conversationId) {
   const item=conversationsCache.find(x=>x.id===conversationId);if(item)item.unread=0;renderInbox();
 }
 
-// NAINET stores read receipts on conversation_participants.last_read_at.
+// NETBASHI stores read receipts on conversation_participants.last_read_at.
 
 
 
@@ -2024,7 +2024,7 @@ function teardownMessageReads() {
 // ── READ RECEIPTS ──
 // ═══════════════════════════════════════════════════════════
 function attachAllReceipts() {
-  // NAINET displays group read positions, not per-message DM delivery receipts.
+  // NETBASHI displays group read positions, not per-message DM delivery receipts.
   document.querySelectorAll('.msg-receipt').forEach(el => el.remove());
   
   if (!activeChat || activeChat.type !== 'dm') return;
@@ -2381,7 +2381,7 @@ async function handleIncoming(msg) {
     renderTypingLine();
   }
 
-  // NAINET read state is tracked per participant, not on individual message rows.
+  // NETBASHI read state is tracked per participant, not on individual message rows.
   if (activeChat.conversationId) markConversationRead(activeChat.conversationId);
 }
 
@@ -2443,7 +2443,7 @@ function handleInboxMessage(msg) {
   if (!document.hidden) playNotificationSound();
   const sender = profilesIndexById[msg.sender_id] || {};
   const imageUrl = Array.isArray(msg.attachments) ? msg.attachments.find(item => item?.url)?.url : null;
-  sendChatNotification(sender.display_name || sender.username || 'NAINET member', msg.content || '', imageUrl || null);
+  sendChatNotification(sender.display_name || sender.username || 'NETBASHI member', msg.content || '', imageUrl || null);
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2465,10 +2465,10 @@ function updateBadgeCounter() {
   if (document.hidden) {
     if (unreadCount > 0) {
       const label = unreadCount > 99 ? '99+' : unreadCount;
-      document.title = `(${label}) NAINET — Chat`;
+      document.title = `(${label}) NETBASHI — Chat`;
       if ('setAppBadge' in navigator) navigator.setAppBadge(unreadCount).catch(() => {});
     } else {
-      document.title = 'NAINET — Chat';
+      document.title = 'NETBASHI — Chat';
       if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
     }
   }
@@ -2593,7 +2593,7 @@ async function sendMentionNotifications() { /* Notification triggers handle ment
 // ── TYPING INDICATOR ──
 // ═══════════════════════════════════════════════════════════
 function onInputTyping() {
-  // Typing presence is intentionally disabled: NAINET has no typing RPC/table.
+  // Typing presence is intentionally disabled: NETBASHI has no typing RPC/table.
 }
 
 function stopTyping() {
@@ -2713,7 +2713,7 @@ window.markAllChatRead = async function() {
     window.showToast('No chat open', 'info');
     return;
   }
-  // Read position is stored on conversation_participants for NAINET.
+  // Read position is stored on conversation_participants for NETBASHI.
   await markConversationRead(activeChat.conversationId);
   await loadConversations();
   renderInbox();
@@ -3326,7 +3326,7 @@ async function pageInit() {
     isPageVisible = !document.hidden;
     if (isPageVisible) {
       unreadCount = 0;
-      document.title = 'NAINET — Chat';
+      document.title = 'NETBASHI — Chat';
       if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
       window.updateLastSeen?.();
     }
@@ -3381,7 +3381,7 @@ async function pageInit() {
 
   await loadProfilesIndex();
 
-  // NAINET uses private conversations; the legacy public global chat is disabled.
+  // NETBASHI uses private conversations; the legacy public global chat is disabled.
 
   nextLoadingStep();
   await loadConversations();
@@ -3389,7 +3389,7 @@ async function pageInit() {
   setupInboxRealtime();
   setupProfilesRealtime();
 
-  // Notes are not part of the current NAINET schema; keep legacy UI code dormant.
+  // Notes are not part of the current NETBASHI schema; keep legacy UI code dormant.
   const notesRow = document.getElementById('notes-row');
   if (notesRow) notesRow.hidden = true;
 
