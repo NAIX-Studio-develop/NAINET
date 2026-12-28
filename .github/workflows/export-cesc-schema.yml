@@ -13,7 +13,7 @@ jobs:
   export:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out NAINET
+      - name: Check out NETBASHI
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
