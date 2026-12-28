@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>NAINET — Notifications</title>
+<title>NETBASHI — Notifications</title>
 <meta name="theme-color" content="#4a9eff">
 <link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
 <link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
@@ -62,7 +62,7 @@ function notificationLabel(type) {
     chat_mention: 'mentioned you in a chat',
     message_request: 'sent you a message request',
     message_request_accepted: 'accepted your message request',
-    product_updates: 'NAINET has an update for you'
+    product_updates: 'NETBASHI has an update for you'
   };
   return labels[type] || 'sent you a notification';
 }
@@ -179,7 +179,7 @@ function buildNotificationRow(row, index) {
   const text = document.createElement('div');
   text.className = 'notif-text';
   const name = document.createElement('strong');
-  name.textContent = actor?.display_name || (username ? '@' + username : 'NAINET');
+  name.textContent = actor?.display_name || (username ? '@' + username : 'NETBASHI');
   text.append(name, document.createTextNode(' ' + notificationLabel(row.type)));
   body.appendChild(text);
 
@@ -228,7 +228,7 @@ function buildNotificationRow(row, index) {
 function navigateFromNotification(row) {
   const meta = row.metadata || {};
   if (['new_follower','follow_request','follow_accepted'].includes(row.type)) {
-    // NAINET has no standalone public profile route yet.
+    // NETBASHI has no standalone public profile route yet.
     window.location.href = './index.html';
   } else if (['post_like','post_comment','post_share','comment_reply'].includes(row.type) && row.post_id) {
     window.location.href = './index.html?post=' + encodeURIComponent(row.post_id);
