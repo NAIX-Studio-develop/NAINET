@@ -956,12 +956,16 @@ async function createGroupConversation(){
   if(usernames.includes(username.toLowerCase())){window.showToast('You are already added as the group owner.','error');return;}
   const btn=document.getElementById('group-create-submit');if(btn)btn.disabled=true;
   try{
+    const {data:authResult,error:authError}=await window.supabaseClient.auth.getUser();
+    if(authError)throw authError;
+    const authenticatedUser=authResult?.user;
+    if(!authenticatedUser?.id)throw new Error('Your sign-in session could not be verified. Please sign in again.');
     const {data:found,error:lookupError}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url').in('username',usernames);
     if(lookupError)throw lookupError;
     const byName=new Map((found||[]).map(p=>[p.username.toLowerCase(),p]));
     const missing=usernames.filter(u=>!byName.has(u));
     if(missing.length)throw new Error('Usernames not found: '+missing.map(x=>'@'+x).join(', '));
-    const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:myUserId,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
+    const {data:created,error:createError}=await window.supabaseClient.from('conversations').insert({created_by:authenticatedUser.id,title:name,is_group:true}).select('id,created_by,title,is_group,created_at,updated_at').single();
     if(createError)throw createError;
     const members=usernames.map(u=>byName.get(u).id);
     const {error:memberError}=await window.supabaseClient.from('conversation_participants').insert(members.map(user_id=>({conversation_id:created.id,user_id,participant_role:'member'})));
