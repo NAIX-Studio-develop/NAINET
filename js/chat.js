@@ -417,7 +417,7 @@ function renderNotesRow() {
   row.innerHTML = '';
 
   const noteByUser = {};
-  notesCache.forEach(n => { noteByUser[n.username] = n; });
+  notesCache.forEach(n => { if (!noteByUser[n.username]) noteByUser[n.username] = n; });
 
   const myNote = noteByUser[username];
 
