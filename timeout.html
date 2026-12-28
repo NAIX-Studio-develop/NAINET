@@ -1,1 +1,69 @@
-<!-- NAINET placeholder: future page. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Access paused — NAINET</title><meta name="theme-color" content="#17191f"/>
+<link rel="icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared.js"></script><script src="js/theme-presets.js"></script><script src="js/theme-engine.js"></script>
+<style>
+.timeout-page{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+.timeout-card{width:min(100%,520px);padding:30px;background:var(--surface);border:1px solid var(--border);border-radius:20px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.timeout-mark{width:64px;height:64px;border-radius:18px;margin:0 auto 18px;display:grid;place-items:center;background:rgba(255,110,110,.1);color:#ff7777;font-size:1.6rem}
+.timeout-card h1{font-size:1.55rem;margin:0 0 9px;color:var(--text-bright)}
+.timeout-copy{color:var(--muted);line-height:1.65;margin:0 auto 22px;max-width:410px}
+.timeout-detail{padding:15px;border-radius:12px;background:var(--bg2);border:1px solid var(--border);margin:14px 0;text-align:left}
+.timeout-detail small{display:block;color:var(--muted);font:700 .68rem 'Space Mono',monospace;text-transform:uppercase;margin-bottom:6px}
+.timeout-detail strong{color:var(--text-bright);font-size:1rem}
+.timeout-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.timeout-btn{border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;background:var(--neon);color:#07111d;text-decoration:none}
+.timeout-btn.secondary{background:var(--bg2);border:1px solid var(--border);color:var(--text)}
+.timeout-foot{font-size:.75rem;color:var(--muted);line-height:1.5;margin-top:20px}
+#timeout-loading{color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="timeout-page">
+  <div id="timeout-loading"><i class="fas fa-circle-notch fa-spin"></i><p>Checking account status…</p></div>
+  <main class="timeout-card" id="timeout-card" hidden>
+    <div class="timeout-mark"><i class="fas fa-lock"></i></div>
+    <h1>Access temporarily paused</h1>
+    <p class="timeout-copy">Your NAINET account currently has a moderation timeout. While it is active, access to community features is paused.</p>
+    <div class="timeout-detail"><small>Status</small><strong>Account timeout</strong></div>
+    <div class="timeout-detail"><small>Until</small><strong id="timeout-until">No end time is available</strong></div>
+    <p class="timeout-copy" style="font-size:.82rem;margin-top:16px">If you think this was applied by mistake, contact the NAINET team through the support channel.</p>
+    <div class="timeout-actions"><a class="timeout-btn" href="./feedback.html">Contact support</a><button class="timeout-btn secondary" onclick="logout()">Log out</button></div>
+    <div class="timeout-foot">This page updates when your timeout expires. Refresh if your access should have been restored.</div>
+  </main>
+</div>
+<script>
+async function initTimeoutPage(){
+  try{if(window.initTheme)window.initTheme();}catch(e){}
+  const sess=await window.initAuth();
+  if(!sess)return;
+  const {data,error}=await window.supabaseClient.from('profiles').select('is_timed_out,timeout_until').eq('id',sess.user.id).maybeSingle();
+  if(error||!data){showTimeoutError();return;}
+  if(!data.is_timed_out){location.replace('./index.html');return;}
+  document.getElementById('timeout-loading').hidden=true;
+  document.getElementById('timeout-card').hidden=false;
+  const until=document.getElementById('timeout-until');
+  if(data.timeout_until){
+    const date=new Date(data.timeout_until);
+    until.textContent=isNaN(date.getTime())?'Time unavailable':date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+    const remaining=date.getTime()-Date.now();
+    if(remaining<=0)until.textContent='Expiry reached — refresh to recheck access';
+    else setTimeout(()=>location.reload(),Math.min(remaining+1500,2147480000));
+  }else{
+    until.textContent='No end time is available';
+  }
+}
+function showTimeoutError(){
+ document.getElementById('timeout-loading').innerHTML='<p>Could not verify your account status.</p><button class="timeout-btn secondary" onclick="location.reload()">Retry</button>';
+}
+document.addEventListener('DOMContentLoaded',initTimeoutPage);
+</script>
+</body></html>
