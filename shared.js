@@ -21,12 +21,19 @@ function appPath(path = '') {
 let session = null;
 let currentUser = null;
 const pfpCache = {};
+let notificationRealtimeChannel = null;
 
 // Keep the shared session state synchronized with Supabase Auth.
 // The callback stays synchronous; page-specific work happens after auth calls resolve.
 supabaseClient.auth.onAuthStateChange((event, nextSession) => {
   session = nextSession || null;
-  if (event === 'SIGNED_OUT') currentUser = null;
+  if (event === 'SIGNED_OUT') {
+    currentUser = null;
+    if (notificationRealtimeChannel) {
+      supabaseClient.removeChannel(notificationRealtimeChannel);
+      notificationRealtimeChannel = null;
+    }
+  }
 });
 let isDownbarMoreOpen = false;
 let _loadingSteps = [];
@@ -634,31 +641,47 @@ async function loadOnlineCount() {
 
 // ── NOTIFICATION COUNT ──
 async function loadNotifCount() {
-  if (!session) return;
+  const userId = session?.user?.id;
+  if (!userId) return;
   try {
-    const { count } = await supabaseClient
+    const { count, error } = await supabaseClient
       .from('notifications')
-      .select('*', { count: 'exact', head: true })
-      .eq('recipient_id', session.user.id)
+      .select('id', { count: 'exact', head: true })
+      .eq('recipient_id', userId)
       .eq('is_read', false);
-    
-    const badge = document.getElementById('notif-badge');
-    const navBadge = document.getElementById('notif-nav-badge');
-    const downbarMoreBadge = document.getElementById('downbar-more-notif-badge');
-    
-    if (count && count > 0) {
-      const label = count > 99 ? '99+' : count;
-      if (badge) { badge.textContent = label; badge.classList.add('show'); }
-      if (navBadge) { navBadge.textContent = label; navBadge.classList.add('show'); }
-      if (downbarMoreBadge) { downbarMoreBadge.textContent = label; downbarMoreBadge.classList.add('show'); }
-    } else {
-      if (badge) badge.classList.remove('show');
-      if (navBadge) navBadge.classList.remove('show');
-      if (downbarMoreBadge) downbarMoreBadge.classList.remove('show');
-    }
+    if (error) throw error;
+
+    const unread = count || 0;
+    const label = unread > 99 ? '99+' : String(unread);
+    ['notif-badge', 'notif-nav-badge', 'downbar-more-notif-badge'].forEach(id => {
+      const badge = document.getElementById(id);
+      if (!badge) return;
+      badge.textContent = label;
+      badge.classList.toggle('show', unread > 0);
+    });
   } catch (e) {
     console.error('Error loading notification count:', e);
   }
+}
+
+function setupNotificationRealtime() {
+  const userId = session?.user?.id;
+  if (!userId) return;
+  if (notificationRealtimeChannel) {
+    supabaseClient.removeChannel(notificationRealtimeChannel);
+    notificationRealtimeChannel = null;
+  }
+  notificationRealtimeChannel = supabaseClient
+    .channel('global-notifications-' + userId)
+    .on('postgres_changes', {
+      event: '*', schema: 'public', table: 'notifications',
+      filter: 'recipient_id=eq.' + userId
+    }, () => { loadNotifCount(); })
+    .subscribe(status => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('Notification realtime status:', status);
+      }
+    });
 }
 
 // ── CHAT UNREAD COUNT (global, across all pages) ──
@@ -1174,6 +1197,7 @@ async function initPage(pageInitFn) {
       loadNotifCount(),
       loadChatUnreadCount()
     ]);
+    setupNotificationRealtime();
 
     // ── ADS: load ads + mount slots BEFORE hiding the loading screen ──
     nextLoadingStep(); // extra step for ads
