@@ -1671,7 +1671,17 @@ async function openGlobalChat() {
 
 
 async function openConversationBySlug(slug,hintUsername) {
-  const target=hintUsername||slug,profile=profilesIndex[target]||profilesIndex[slug];if(!profile){window.showToast('User not found','error');window.closeChat();return;}
+  // DM URLs contain both usernames (sorted alphabetically), not the other user's username alone.
+  // Resolve the other side using the signed-in username so direct links and refreshes work.
+  const me=String(username||'').toLowerCase();
+  const route=String(slug||'').toLowerCase();
+  let target=String(hintUsername||'').toLowerCase();
+  if(!target&&me){
+    if(route.startsWith(me+'_')) target=route.slice(me.length+1);
+    else if(route.endsWith('_'+me)) target=route.slice(0,-me.length-1);
+  }
+  const profile=profilesIndex[target]||profilesIndex[route]||profilesIndex[slug];
+  if(!profile){window.showToast('User not found','error');window.closeChat();return;}
   const existing=conversationsCache.find(x=>x.otherProfile?.id===profile.id);
   activeChat={type:'dm',slug:profile.username,conversationId:existing?.id||null,ephemeral:!existing,otherUsername:profile.username,otherProfile:profile,displayName:profile.display_name||profile.username,pfpUrl:profile.pfp_url||null};
   teardownMessageReads();
