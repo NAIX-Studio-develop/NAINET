@@ -125,11 +125,11 @@ if ('serviceWorker' in navigator) {
 
     <!-- FORM -->
     <div class="field">
-      <label for="login-input">Email</label>
+      <label for="login-input">Email or username</label>
       <input
-        type="email"
+        type="text"
         id="login-input"
-        placeholder="Enter your account email"
+        placeholder="Enter your email or username"
         autocomplete="username"
         onkeydown="window.onEnter(event)"
       />
@@ -194,7 +194,7 @@ if ('serviceWorker' in navigator) {
         <span id="signup-btn-text">Create Account</span>
       </button>
       <div class="msg error" id="signup-err"></div>
-      <p class="request-note">Use a valid email address. If email confirmation is enabled in Supabase, you'll still need to confirm it before signing in.</p>
+      <p class="request-note">Use a valid email address. Email verification is not required for NAINET accounts.</p>
     </div>
 
   </div>
@@ -269,21 +269,35 @@ function showErr(msg) {
 }
 
 window.login = async function () {
-  const email = document.getElementById('login-input').value.trim().toLowerCase();
+  const identifier = document.getElementById('login-input').value.trim().toLowerCase();
   const password = document.getElementById('password').value;
   document.getElementById('err').className = 'msg error';
 
-  if (!email) { showErr('Email is required'); return; }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
-    showErr('Enter the email address linked to your account. Username login is not connected yet.');
-    return;
-  }
+  if (!identifier) { showErr('Email or username is required'); return; }
   if (!password) { showErr('Password is required'); return; }
 
   setLoading(true, 'signing in...');
   try {
-    const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) throw error;
+    if (identifier.includes('@')) {
+      const { error } = await window.supabaseClient.auth.signInWithPassword({ email: identifier, password });
+      if (error) throw error;
+    } else {
+      const response = await fetch('https://yrxsoligschhurxwgeop.supabase.co/functions/v1/username-login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': 'sb_publishable_WrFOB1gBqQ4Cjs3FGGYXOA_EuPON-X5'
+        },
+        body: JSON.stringify({ username: identifier, password })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Invalid username or password.');
+      const { error } = await window.supabaseClient.auth.setSession({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token
+      });
+      if (error) throw error;
+    }
     window.location.href = './index.html';
   } catch (error) {
     console.error('Sign in failed:', error);
