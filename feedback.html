@@ -94,7 +94,7 @@ async function loadMyReports(){
   const userId=window.session.user.id;
   const [reportsRes,feedbackRes]=await Promise.all([
     window.supabaseClient.from('reports').select('id,target_type,reason,status,created_at').eq('reporter_id',userId).order('created_at',{ascending:false}).limit(50),
-    window.supabaseClient.from('feedback').select('id,category,title,status,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50)
+    window.supabaseClient.from('feedback').select('id,category,title,status,admin_reply,replied_at,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50)
   ]);
   if(reportsRes.error||feedbackRes.error){
     console.error('load submissions',reportsRes.error||feedbackRes.error);
@@ -111,8 +111,20 @@ async function loadMyReports(){
     const top=document.createElement('div');top.className='report-row-top';
     const title=document.createElement('strong');title.textContent=item.kind+' · '+item.label;
     const status=document.createElement('span');status.className='report-status';status.textContent=item.status;
-    const meta=document.createElement('span');meta.className='report-meta';meta.textContent=new Date(item.created_at).toLocaleString();
-    top.append(title,status);el.append(top,meta);host.appendChild(el);
+    const meta=document.createElement('span');meta.className='report-meta';
+    const dateOptions={dateStyle:'medium',timeStyle:'short'};
+    try{dateOptions.timeZone=window.accountTimezone||Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+    meta.textContent=new Date(item.created_at).toLocaleString(undefined,dateOptions);
+    top.append(title,status);el.append(top,meta);
+    if(item.kind==='Feedback'&&item.admin_reply){
+      const reply=document.createElement('div');reply.style.cssText='margin-top:8px;padding:12px;border-left:3px solid var(--neon);background:var(--bg2);border-radius:8px;';
+      const heading=document.createElement('strong');heading.textContent='NAINET Support replied';
+      const body=document.createElement('p');body.style.cssText='margin:6px 0 0;white-space:pre-wrap;line-height:1.55;';body.textContent=item.admin_reply;
+      reply.append(heading,body);
+      if(item.replied_at){const when=document.createElement('span');when.className='report-meta';when.textContent=' · '+new Date(item.replied_at).toLocaleString(undefined,dateOptions);reply.append(when);}
+      el.append(reply);
+    }
+    host.appendChild(el);
   });
 }
 
