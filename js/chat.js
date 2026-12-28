@@ -299,7 +299,7 @@ async function loadProfilesIndex() {
   if(visibilityError)console.warn('Could not load online visibility:',visibilityError);
   const visible=new Set((visibleRows||[]).map(row=>row.user_id));
   profilesIndex={};profilesIndexById={};
-  (data||[]).forEach(p=>{p.is_online=visible.has(p.id);profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
+  (data||[]).forEach(p=>{p.is_online=visible.has(p.id);if(!p.is_online)p.last_seen=null;profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
 }
 
 async function fillGlobalChatPreview(globalEntry) {}
@@ -316,7 +316,7 @@ async function loadConversations() {
     const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:profileIds});
     if(visibilityError)console.warn('Could not load conversation online visibility:',visibilityError);
     const visible=new Set((visibleRows||[]).map(row=>row.user_id));
-    profiles.forEach(p=>{p.is_online=visible.has(p.id);});
+    profiles.forEach(p=>{p.is_online=visible.has(p.id);if(!p.is_online)p.last_seen=null;});
   }
   const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
   const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
@@ -795,15 +795,15 @@ function setupProfilesRealtime() {
   if (profilesChannel) window.supabaseClient.removeChannel(profilesChannel);
 
   profilesChannel = window.supabaseClient.channel('profiles-watch')
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, async (payload) => {
       const p = payload.new;
       if (!p || !p.username) return;
 
       const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:[p.id]});
       if(visibilityError)console.warn('Could not refresh online visibility:',visibilityError);
-      const isVisibleOnline=(visibleRows||[]).some(row=>row.user_id===p.id);
+      const isVisibleOnline=!visibilityError&&(visibleRows||[]).some(row=>row.user_id===p.id);
       if (profilesIndex[p.username]) {
-        profilesIndex[p.username].last_seen = p.last_seen;
+        profilesIndex[p.username].last_seen = isVisibleOnline ? p.last_seen : null;
         profilesIndex[p.username].is_online = isVisibleOnline;
         if (p.pfp_url) profilesIndex[p.username].pfp_url = p.pfp_url;
         if (p.display_name) profilesIndex[p.username].display_name = p.display_name;
@@ -813,7 +813,7 @@ function setupProfilesRealtime() {
           username: p.username,
           display_name: p.display_name,
           pfp_url: p.pfp_url,
-          last_seen: p.last_seen,
+          last_seen: isVisibleOnline ? p.last_seen : null,
           is_online: isVisibleOnline
         };
       }
@@ -877,7 +877,7 @@ function updateActiveStatusLine(uname) {
     subEl.classList.add('active-now');
   } else {
     const lastSeen = profilesIndex[uname]?.last_seen;
-    subEl.textContent = 'Active ' + timeAgoShort(lastSeen);
+    subEl.textContent = lastSeen ? 'Active ' + timeAgoShort(lastSeen) : 'Offline';
     subEl.classList.remove('active-now');
   }
 
