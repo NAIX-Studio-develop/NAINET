@@ -492,7 +492,7 @@ window.saveAccountPreferences=async function(){
 const NOTIFICATION_PREFERENCE_FIELDS = [
   ['new_follower','New followers'],['follow_request','Follow requests'],['follow_accepted','Follow request accepted'],
   ['post_like','Post likes'],['post_comment','Post comments'],['comment_reply','Comment replies'],
-  ['post_share','Post shares'],['direct_message','Direct messages and chat mentions']
+  ['post_share','Post shares'],['direct_message','Direct messages and chat mentions'],['product_updates','NETBASHI product updates']
 ];
 let notificationPreferenceState = {};
 async function loadNotificationPreferences() {
@@ -520,7 +520,7 @@ async function saveNotificationPreference(field,toggle) {
   notificationPreferenceState[field]=toggle.checked;
   toggle.disabled=true;
   const {error}=await window.supabaseClient.from('notification_preferences')
-    .update(notificationPreferenceState).eq('user_id',window.session.user.id);
+    .update({[field]:toggle.checked}).eq('user_id',window.session.user.id);
   toggle.disabled=false;
   if(error){notificationPreferenceState[field]=previous;toggle.checked=previous;console.error(error);window.showToast('Could not save preference','error');return;}
   window.showToast('Preference saved','success');
