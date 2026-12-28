@@ -261,11 +261,11 @@ function buildNotificationRow(row, index) {
 function navigateFromNotification(row) {
   const meta = row.metadata || {};
   if (['new_follower','follow_request','follow_accepted'].includes(row.type)) {
-    // NETBASHI has no standalone public profile route yet.
-    window.location.href = './index.html';
+    if (row.actor?.username) window.location.href = './search.html?u=' + encodeURIComponent(row.actor.username);
+    else window.location.href = './search.html';
   } else if (['post_like','post_comment','post_share','comment_reply'].includes(row.type) && row.post_id) {
     window.location.href = './index.html?post=' + encodeURIComponent(row.post_id);
-  } else if (['direct_message','message_request','message_request_accepted'].includes(row.type)) {
+  } else if (['direct_message','message_request','message_request_accepted','chat_mention'].includes(row.type)) {
     window.location.href = './chat.html';
   }
 }
