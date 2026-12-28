@@ -182,7 +182,7 @@ function resolveDMOther(convo) {
 function isUserOnline(uname) {
   if (uname === username) return true;
   const p = profilesIndex[uname];
-  if (!p || !p.last_seen) return false;
+  if (!p || p.is_online !== true || !p.last_seen) return false;
   return (Date.now() - new Date(p.last_seen).getTime()) < ONLINE_THRESHOLD_MS;
 }
 
@@ -294,8 +294,12 @@ let profilesIndexById = {};
 async function loadProfilesIndex() {
   const { data, error } = await window.supabaseClient.from('profiles').select('id, username, display_name, pfp_url, last_seen');
   if(error)return;
+  const ids=(data||[]).map(p=>p.id);
+  const {data:visibleRows,error:visibilityError}=ids.length?await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:ids}):{data:[],error:null};
+  if(visibilityError)console.warn('Could not load online visibility:',visibilityError);
+  const visible=new Set((visibleRows||[]).map(row=>row.user_id));
   profilesIndex={};profilesIndexById={};
-  (data||[]).forEach(p=>{profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
+  (data||[]).forEach(p=>{p.is_online=visible.has(p.id);profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
 }
 
 async function fillGlobalChatPreview(globalEntry) {}
@@ -306,7 +310,14 @@ async function loadConversations() {
   const rows=memberships||[],ids=rows.map(x=>x.conversation_id).filter(Boolean);if(!ids.length){conversationsCache=[];return;}
   const {data:participants}=await window.supabaseClient.from('conversation_participants').select('conversation_id,user_id,participant_role,last_read_at').in('conversation_id',ids);
   const allMembers=participants||[],profileIds=[...new Set(allMembers.map(x=>x.user_id))];let profiles=[];
-  if(profileIds.length){const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',profileIds);profiles=data||[];}
+  if(profileIds.length){
+    const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',profileIds);
+    profiles=data||[];
+    const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:profileIds});
+    if(visibilityError)console.warn('Could not load conversation online visibility:',visibilityError);
+    const visible=new Set((visibleRows||[]).map(row=>row.user_id));
+    profiles.forEach(p=>{p.is_online=visible.has(p.id);});
+  }
   const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
   const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
   const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
