@@ -50,7 +50,7 @@ function getActivePageKey() {
   const page = file.replace(/\.html$/i, '').toLowerCase();
   if (page === '' || page === 'index') return 'home';
   if (page === 'chat') return 'chat';
-  if (page === 'profiles') return 'profiles';
+  if (page === 'search') return 'search';
   if (page === 'bloxdio') return 'bloxdio';
   if (page === 'games') return 'games';
   if (page === 'leaderboard') return 'leaderboard';
@@ -127,7 +127,7 @@ function renderHeaderNav() {
     +           '<div class="dd-name" id="dd-name">—</div>'
     +           '<div class="dd-sub">NAINET member</div>'
     +         '</div>'
-    +         '<a href="' + appPath('/profiles') + '" class="dd-item"><span class="di-icon"><i class="fas fa-user"></i></span> My Profile</a>'
+    +         '<a href="' + appPath('/search') + '?u=' + encodeURIComponent(window.currentUser?.username || '') + '" class="dd-item"><span class="di-icon"><i class="fas fa-search"></i></span> My Profile</a>'
     +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
 +         '<a href="' + appPath('/leaderboard') + '" class="dd-item"><span class="di-icon"><i class="fas fa-fire" style="color:var(--yellow);"></i></span> Streak · <span class="dd-streak-count" id="dd-streak-count" style="margin-left:4px;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--yellow);font-weight:700;">0</span> days</a>'
     +         '<a href="' + appPath('/wallet') + '" class="dd-item"><span class="di-icon"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg></span> Wallet <span class="dd-cein-balance" id="dd-cein-balance" style="margin-left:auto;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--neon);font-weight:700;"></span></a>'
@@ -150,7 +150,7 @@ function renderSidebarNav() {
     +   '<div class="sidebar-nav-scroll">'
     +     navItem('/',           'fa-newspaper',   'Feed',          { active: p === 'home' })
     +     navItem('/chat',       'fa-comments',    'Chat Room',     { active: p === 'chat', id: 'chat-nav', badge: 'chat-nav-badge' })
-    +     navItem('/profiles',   'fa-users',       'Profiles',      { active: p === 'profiles' })
+    +     navItem('/search',      'fa-search',       'Search',         { active: p === 'search' })
     +     navItem('/games',      'fa-gamepad',     'Games',         { active: p === 'games' || p === 'bloxdio' })
     +     navItem('/leaderboard','fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
     +     navItem('/wallet',     'quark',           'Wallet',        { active: p === 'wallet' })
@@ -181,7 +181,7 @@ function renderDownbarNav() {
     +       '<span class="downbar-icon"><i class="fas fa-comments"></i></span>'
     +       '<span class="nav-badge-count" id="downbar-chat-badge">0</span>'
     +     '</a>'
-    +     downbarItem('/profiles','fa-users',     { active: p === 'profiles', id: 'downbar-profiles' })
+    +     downbarItem('/search',  'fa-search',     { active: p === 'search', id: 'downbar-search' })
     +     downbarItem('/games',   'fa-gamepad',   { active: p === 'games' || p === 'bloxdio', id: 'downbar-games' })
     +     '<button class="downbar-item more-btn" onclick="window.toggleDownbarMore()" id="downbar-more-btn">'
     +       '<span class="downbar-icon"><i class="fas fa-ellipsis-h"></i></span>'
@@ -204,7 +204,7 @@ function renderDownbarMoreNav() {
     +       '<span class="downbar-more-label">Chat</span>'
     +       '<span class="nav-badge-count" id="downbar-more-chat-badge" style="position:absolute;top:2px;right:2px;">0</span>'
     +     '</a>'
-    +     downbarMoreItem('/profiles',    'fa-users',       'Profiles',      { active: p === 'profiles' })
+    +     downbarMoreItem('/search',       'fa-search',       'Search',         { active: p === 'search' })
     +     downbarMoreItem('/games',       'fa-gamepad',     'Games',         { active: p === 'games' || p === 'bloxdio' })
     +     downbarMoreItem('/leaderboard', 'fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
     +     downbarMoreItem('/settings',    'fa-cog',         'Settings',      { active: p === 'settings' })
