@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>NAINET — Settings</title>
+<title>NETBASHI — Settings</title>
 
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NAINET">
+<meta name="apple-mobile-web-app-title" content="NETBASHI">
 <meta name="theme-color" content="#4a9eff">
 <link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
 
@@ -268,7 +268,7 @@ if ('serviceWorker' in navigator) {
   <!-- ── BLOCKED ACCOUNTS ── -->
   <div class="settings-section" id="blocked-accounts-section">
     <div class="section-title"><i class="fas fa-user-slash" style="color:var(--neon)"></i> Blocked accounts</div>
-    <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">People you block cannot contact you through NAINET. You can unblock them here.</p>
+    <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">People you block cannot contact you through NETBASHI. You can unblock them here.</p>
     <div id="blocked-users-list"><div class="privacy-requests-empty">Loading blocked accounts…</div></div>
   </div>
 
@@ -684,7 +684,7 @@ async function loadBlockedUsers() {
     info.className = 'privacy-request-info';
     const name = document.createElement('div');
     name.className = 'privacy-request-name';
-    name.textContent = profile?.display_name || profile?.username || 'NAINET member';
+    name.textContent = profile?.display_name || profile?.username || 'NETBASHI member';
     const username = document.createElement('div');
     username.className = 'privacy-request-username';
     username.textContent = profile?.username ? '@' + profile.username : 'Blocked account';
