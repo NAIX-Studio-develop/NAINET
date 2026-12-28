@@ -1718,7 +1718,7 @@ function updateChatHeader(opts) {
       subEl.classList.add('active-now');
     } else {
       const lastSeen = profilesIndex[user.username]?.last_seen;
-      subEl.textContent = 'Active ' + (typeof timeAgoShort === 'function' ? timeAgoShort(lastSeen) : 'recently');
+      subEl.textContent = lastSeen ? 'Active ' + (typeof timeAgoShort === 'function' ? timeAgoShort(lastSeen) : 'recently') : 'Offline';
     }
   } else {
     subEl.textContent = opts.sub || '';
