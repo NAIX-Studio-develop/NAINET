@@ -1670,6 +1670,58 @@ async function openGlobalChat() {
 
 
 
+function updateChatHeader(opts) {
+  const av = document.getElementById('chat-head-avatar');
+  const nameEl = document.getElementById('chat-head-name');
+  const subEl = document.getElementById('chat-head-sub');
+  if (!av || !nameEl || !subEl) return;
+
+  av.classList.remove('global');
+  av.innerHTML = '';
+
+  const user = opts.avatarUser || {};
+  if (opts.avatarType === 'global' || opts.avatarType === 'group') {
+    av.classList.add('global');
+    av.innerHTML = opts.avatarType === 'global'
+      ? '<i class="fas fa-globe"></i>'
+      : '<i class="fas fa-users"></i>';
+  } else {
+    const span = document.createElement('span');
+    span.textContent = (user.username?.[0] || '?').toUpperCase();
+    av.appendChild(span);
+    const pfp = user.pfp_url || (window.pfpCache && user.username ? window.pfpCache[user.username] : null);
+    if (pfp) {
+      const img = document.createElement('img');
+      img.src = pfp;
+      img.onload = () => { img.classList.add('loaded'); span.style.display = 'none'; };
+      img.onerror = () => img.remove();
+      av.appendChild(img);
+    }
+    if (user.username && typeof isUserOnline === 'function' && isUserOnline(user.username)) {
+      const dot = document.createElement('div');
+      dot.className = 'active-dot';
+      av.appendChild(dot);
+    }
+  }
+
+  nameEl.textContent = opts.name || '—';
+  subEl.classList.remove('active-now');
+  if (opts.avatarType === 'user' && user.username) {
+    if (typeof isUserOnline === 'function' && isUserOnline(user.username)) {
+      subEl.textContent = 'Active now';
+      subEl.classList.add('active-now');
+    } else {
+      const lastSeen = profilesIndex[user.username]?.last_seen;
+      subEl.textContent = 'Active ' + (typeof timeAgoShort === 'function' ? timeAgoShort(lastSeen) : 'recently');
+    }
+  } else {
+    subEl.textContent = opts.sub || '';
+  }
+
+  const input = document.getElementById('msg-input');
+  if (input) input.placeholder = `Message ${opts.name || '...'}...`;
+}
+
 async function openConversationBySlug(slug,hintUsername) {
   // DM URLs contain both usernames (sorted alphabetically), not the other user's username alone.
   // Resolve the other side using the signed-in username so direct links and refreshes work.
