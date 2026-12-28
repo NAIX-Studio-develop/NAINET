@@ -1194,24 +1194,25 @@ async function loadFeed() {
     });
   }
 
-  // Apply feed tab filter / sort
+  // Apply feed tab filter / sort. A notification deep-link may bring a
+  // published post from outside the current feed tab; include it if visible.
   let displayPosts = [];
+  const requestedPostId = new URLSearchParams(window.location.search).get('post');
+  const requestedPost = requestedPostId ? allFetchedPosts.find(post => post.id === requestedPostId) : null;
 
   if (currentFeedTab === 'following') {
-    if (followingIds.size === 0) {
-      showFollowingEmptyStates();
-      return;
-    }
     displayPosts = allFetchedPosts.filter(p => followingIds.has(p.user_id));
-    if (displayPosts.length === 0) {
+    if (displayPosts.length === 0 && !requestedPost) {
       showFollowingEmptyStates();
       return;
     }
   } else {
-    // Explore
     displayPosts = sortExploreWithDiversity(allFetchedPosts);
   }
 
+  if (requestedPost && !displayPosts.some(post => post.id === requestedPost.id)) {
+    displayPosts.unshift(requestedPost);
+  }
   allPosts = displayPosts;
   feedEl.innerHTML = '';
 
