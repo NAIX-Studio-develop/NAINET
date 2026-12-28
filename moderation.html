@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NETBASHI — Moderation</title>
+<link rel="manifest" href="./manifest.json"/>
+<meta name="theme-color" content="#17191f"/>
+<link rel="icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared.js"></script>
+<script src="js/theme-presets.js"></script>
+<script src="js/theme-engine.js"></script>
+<style>
+.mod-wrap{max-width:1100px;margin:0 auto;padding-bottom:42px}
+.mod-intro{color:var(--muted);line-height:1.6;max-width:720px}
+.mod-toolbar,.mod-card,.mod-stat{background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.mod-toolbar{padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.mod-toolbar select,.mod-toolbar input,.mod-field input,.mod-field textarea,.mod-field select{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg2);color:var(--text);font:inherit}
+.mod-toolbar select{width:auto;min-width:145px}
+.mod-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mod-stat{padding:13px 15px}.mod-stat strong{display:block;font:700 1.45rem 'Space Mono',monospace}.mod-stat span{font-size:.75rem;color:var(--muted)}
+.mod-list{display:grid;gap:12px}
+.mod-card{padding:16px;display:grid;gap:12px}
+.mod-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mod-reason{font-weight:800}.mod-meta{font-size:.75rem;color:var(--muted);line-height:1.6}
+.mod-pill{font:700 .65rem 'Space Mono',monospace;text-transform:uppercase;padding:5px 8px;border-radius:7px;background:var(--bg2);color:var(--neon);border:1px solid var(--border)}
+.mod-target{padding:11px 12px;border-radius:9px;background:var(--bg2);overflow-wrap:anywhere;line-height:1.5}
+.mod-field{display:grid;gap:6px}.mod-field label{font:700 .68rem 'Space Mono',monospace;color:var(--muted);text-transform:uppercase}
+.mod-field textarea{resize:vertical;min-height:76px}
+.mod-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mod-btn{border:1px solid var(--border);border-radius:9px;padding:9px 13px;background:var(--bg2);color:var(--text);font-weight:800;cursor:pointer}
+.mod-btn.primary{background:var(--neon);border-color:var(--neon);color:#07111d}
+.mod-btn.danger{border-color:#b85c5c;color:#e58b8b}
+.mod-btn:disabled{opacity:.55;cursor:wait}
+.mod-admin{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:10px}
+.mod-empty{padding:28px;text-align:center;border:1px dashed var(--border);border-radius:12px;color:var(--muted)}
+.mod-error{color:#e58b8b}.mod-hidden{display:none!important}
+@media(max-width:600px){.mod-stats{grid-template-columns:1fr 1fr}.mod-toolbar>*{flex:1}.mod-toolbar select{width:100%}}
+</style>
+</head>
+<body data-page-title="Moderation">
+<div id="loading-screen"><div class="loading-dots"><div class="loading-dot"></div><div class="loading-dot"></div><div class="loading-dot"></div></div><div class="loading-progress-wrap"><div class="loading-progress-bar"><div class="loading-progress-fill" id="loading-progress-fill"></div></div><div class="loading-progress-text" id="loading-progress-text">0%</div></div><div class="loading-status"><div class="loading-status-friendly" id="loading-status-friendly">Loading NETBASHI...</div><div class="loading-status-technical" id="loading-status-technical">Preparing moderation tools</div></div><div class="loading-error" id="loading-error"><div class="loading-error-friendly" id="loading-error-friendly"></div><div class="loading-error-technical" id="loading-error-technical"></div><button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">Retry</button></div></div>
+<div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="toast" id="toast"></div><div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div><div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+<div id="app-header"></div><div id="app-sidebar"></div>
+<main class="main"><div class="mod-wrap">
+ <div class="page-header"><div><h1>Moderation queue</h1><p class="mod-intro">Review community reports, record decisions, and keep an auditable history. Reported private message contents are intentionally not displayed here.</p></div></div>
+ <div class="mod-stats">
+  <div class="mod-stat"><strong id="stat-pending">—</strong><span>Pending reports</span></div>
+  <div class="mod-stat"><strong id="stat-reviewing">—</strong><span>Under review</span></div>
+  <div class="mod-stat"><strong id="stat-closed">—</strong><span>Resolved / dismissed</span></div>
+ </div>
+ <div class="mod-toolbar">
+  <select id="status-filter" aria-label="Filter reports"><option value="open">Open queue</option><option value="all">All reports</option><option value="pending">Pending</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="dismissed">Dismissed</option></select>
+  <select id="type-filter" aria-label="Filter target"><option value="all">All target types</option><option value="profile">Profiles</option><option value="post">Posts</option><option value="comment">Comments</option><option value="message">Messages</option></select>
+  <button class="mod-btn" id="refresh-reports"><i class="fas fa-rotate"></i> Refresh</button>
+ </div>
+ <div id="moderation-access" class="mod-empty mod-hidden">You do not have permission to access moderation tools.</div>
+ <div id="moderation-list" class="mod-list"><div class="mod-empty">Loading reports…</div></div>
+</div></main>
+<div id="app-downbar"></div><div id="app-downbar-more"></div>
+<script>
+const reasonLabels={spam:'Spam',harassment:'Harassment',hate:'Hateful conduct',impersonation:'Impersonation',inappropriate_content:'Inappropriate content',scam:'Scam or deception',other:'Other'};
+let moderationReports=[];
+let moderatorIsAdmin=false;
+function roleFlags(){
+ const roles=Array.isArray(window.currentUser?.roles)?window.currentUser.roles:[];
+ return {allowed:roles.some(r=>['owner','admin','moderator'].includes(r)),admin:roles.some(r=>['owner','admin'].includes(r))};
+}
+function safeText(value,fallback='—'){return value===null||value===undefined||value===''?fallback:String(value);}
+function createModField(label,control){const wrap=document.createElement('div');wrap.className='mod-field';const lab=document.createElement('label');lab.textContent=label;wrap.append(lab,control);return wrap;}
+function addOption(select,value,label){const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.appendChild(opt);}
+async function loadModerationReports(){
+ const host=document.getElementById('moderation-list');host.innerHTML='<div class="mod-empty">Loading reports…</div>';
+ const {data,error}=await window.supabaseClient.from('reports')
+  .select('id,reporter_id,target_type,target_id,reason,details,status,reviewed_by,reviewed_at,moderator_note,created_at,updated_at')
+  .order('created_at',{ascending:false}).limit(150);
+ if(error){console.error('Moderation queue:',error);host.innerHTML='<div class="mod-empty mod-error">Could not load reports. Check your moderation permissions.</div>';return;}
+ moderationReports=data||[];
+ updateModStats();
+ const status=document.getElementById('status-filter').value,type=document.getElementById('type-filter').value;
+ let visible=moderationReports.filter(r=>(status==='all'||(status==='open'?['pending','reviewing'].includes(r.status):r.status===status))&&(type==='all'||r.target_type===type));
+ if(!visible.length){host.innerHTML='<div class="mod-empty">No reports match this filter.</div>';return;}
+ const ids=[...new Set(visible.flatMap(r=>[r.reporter_id,r.target_type==='profile'?r.target_id:null]).filter(Boolean))];
+ const profilesById=new Map();
+ if(ids.length){const {data:profiles}=await window.supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);(profiles||[]).forEach(p=>profilesById.set(p.id,p));}
+ host.innerHTML='';
+ visible.forEach(report=>host.appendChild(buildReportCard(report,profilesById)));
+}
+function updateModStats(){
+ const pending=moderationReports.filter(r=>r.status==='pending').length;
+ const reviewing=moderationReports.filter(r=>r.status==='reviewing').length;
+ const closed=moderationReports.filter(r=>['resolved','dismissed'].includes(r.status)).length;
+ document.getElementById('stat-pending').textContent=pending;
+ document.getElementById('stat-reviewing').textContent=reviewing;
+ document.getElementById('stat-closed').textContent=closed;
+}
+function buildReportCard(report,profiles){
+ const card=document.createElement('article');card.className='mod-card';
+ const head=document.createElement('div');head.className='mod-card-head';
+ const title=document.createElement('div');const reason=document.createElement('div');reason.className='mod-reason';reason.textContent=reasonLabels[report.reason]||'Other';
+ const meta=document.createElement('div');meta.className='mod-meta';
+ const reporter=profiles.get(report.reporter_id);meta.textContent='Reported by '+safeText(reporter?.username?'@'+reporter.username:'member')+' · '+new Date(report.created_at).toLocaleString();
+ title.append(reason,meta);
+ const pill=document.createElement('span');pill.className='mod-pill';pill.textContent=report.status;
+ head.append(title,pill);card.append(head);
+ const target=document.createElement('div');target.className='mod-target';
+ const targetProfile=report.target_type==='profile'?profiles.get(report.target_id):null;
+ target.textContent='Target: '+report.target_type+' · '+(targetProfile?.username?'@'+targetProfile.username:report.target_id)+(report.target_type==='message'?' · Message content hidden from this queue':'');
+ card.append(target);
+ if(report.details){const details=document.createElement('p');details.style.cssText='margin:0;white-space:pre-wrap;line-height:1.55';details.textContent=report.details;card.append(details);}
+ const statusSelect=document.createElement('select');statusSelect.setAttribute('aria-label','Report status');['pending','reviewing','resolved','dismissed'].forEach(v=>addOption(statusSelect,v,v));statusSelect.value=report.status;
+ const note=document.createElement('textarea');note.maxLength=3000;note.placeholder='Internal moderator note (visible only to authorized staff)';note.value=report.moderator_note||'';
+ const save=document.createElement('button');save.className='mod-btn primary';save.textContent='Save review';
+ save.addEventListener('click',async()=>{save.disabled=true;try{const {error}=await window.supabaseClient.rpc('moderation_set_report_status',{p_report_id:report.id,p_status:statusSelect.value,p_note:note.value});if(error)throw error;window.showToast('Report review saved.','success');await loadModerationReports();}catch(e){console.error(e);window.showToast(e.message||'Could not save review.','error');}finally{save.disabled=false;}});
+ card.append(createModField('Review status',statusSelect),createModField('Internal note',note));
+ const actions=document.createElement('div');actions.className='mod-actions';actions.appendChild(save);card.append(actions);
+ if(moderatorIsAdmin&&report.target_type==='profile'){
+  const admin=document.createElement('div');admin.className='mod-admin';
+  const actionType=document.createElement('select');addOption(actionType,'warning','Issue warning');addOption(actionType,'timeout','Apply timeout');addOption(actionType,'timeout_lifted','Lift timeout');addOption(actionType,'account_note','Add account note');
+  const reasonInput=document.createElement('textarea');reasonInput.maxLength=3000;reasonInput.placeholder='Required reason for this administrative action';
+  const expiry=document.createElement('input');expiry.type='datetime-local';
+  const expiryField=createModField('Timeout expiry (only for timeout)',expiry);
+  actionType.addEventListener('change',()=>expiryField.classList.toggle('mod-hidden',actionType.value!=='timeout'));
+  expiryField.classList.toggle('mod-hidden',actionType.value!=='timeout');
+  const apply=document.createElement('button');apply.className='mod-btn danger';apply.textContent='Record admin action';
+  apply.addEventListener('click',async()=>{const reasonText=reasonInput.value.trim();if(!reasonText){window.showToast('A reason is required.','error');return;}let expiresAt=null;if(actionType.value==='timeout'){if(!expiry.value){window.showToast('Choose a timeout expiry.','error');return;}const d=new Date(expiry.value);if(!Number.isFinite(d.getTime())||d<=new Date()){window.showToast('Timeout expiry must be in the future.','error');return;}expiresAt=d.toISOString();}
+   apply.disabled=true;try{const {error}=await window.supabaseClient.rpc('moderation_record_action',{p_target_user_id:report.target_id,p_action_type:actionType.value,p_reason:reasonText,p_expires_at:expiresAt,p_related_report_id:report.id});if(error)throw error;window.showToast('Administrative action recorded.','success');await loadModerationReports();}catch(e){console.error(e);window.showToast(e.message||'Could not record action.','error');}finally{apply.disabled=false;}});
+  admin.append(createModField('Administrative action',actionType),expiryField,createModField('Reason',reasonInput),apply);card.append(admin);
+ }
+ return card;
+}
+async function pageInit(){
+ defineLoadingSteps([{id:'theme',label:'Loading theme...',technical:'Applying saved theme'},{id:'auth',label:'Connecting...',technical:'Checking your session'},{id:'profile',label:'Loading profile...',technical:'Checking staff permissions'},{id:'page',label:'Preparing queue...',technical:'Loading moderation tools'},{id:'ready',label:'Ready',technical:'Moderation queue available'}]);
+ const flags=roleFlags();
+ moderatorIsAdmin=flags.admin;
+ if(!flags.allowed){document.getElementById('moderation-list').classList.add('mod-hidden');document.getElementById('moderation-access').classList.remove('mod-hidden');return;}
+ document.getElementById('status-filter').addEventListener('change',loadModerationReports);
+ document.getElementById('type-filter').addEventListener('change',loadModerationReports);
+ document.getElementById('refresh-reports').addEventListener('click',loadModerationReports);
+ await loadModerationReports();
+}
+document.addEventListener('DOMContentLoaded',()=>window.initPage(pageInit));
+</script>
+</body></html>
