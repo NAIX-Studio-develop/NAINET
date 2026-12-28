@@ -890,7 +890,7 @@ async function loadAccountPreferencesForSession() {
   try {
     const { data, error } = await supabaseClient
       .from('user_preferences')
-      .select('theme, theme_family, timezone, show_online_status')
+      .select('language, theme, theme_family, timezone, show_online_status, allow_message_requests')
       .eq('user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
@@ -898,8 +898,11 @@ async function loadAccountPreferencesForSession() {
       const current = typeof window.getCurrentTheme === 'function' ? window.getCurrentTheme() : null;
       window.applyTheme(data?.theme_family || current?.id || 'nebula', data.theme);
     }
+    window.accountLanguage = data?.language === 'bn' ? 'bn' : 'en';
+    document.documentElement.lang = window.accountLanguage;
     window.accountTimezone = data?.timezone || 'Asia/Dhaka';
     window.accountShowOnlineStatus = data?.show_online_status !== false;
+    window.accountAllowMessageRequests = data?.allow_message_requests !== false;
     return data || null;
   } catch (e) {
     console.error('Could not load account preferences:', e);
