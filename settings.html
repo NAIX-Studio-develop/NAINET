@@ -1002,89 +1002,82 @@ async function uploadPfp(file) {
 // ── SAVE PROFILE ──
 window.saveProfile = async function() {
   const saveBtn = document.getElementById('save-btn');
+  if (saveBtn.disabled) return;
   saveBtn.disabled = true;
   saveBtn.textContent = 'saving...';
 
-  const { data: { user }, error: userError } = await window.supabaseClient.auth.getUser();
-  if (userError || !user) {
-    window.showToast('You must be logged in', 'error');
-    saveBtn.disabled = false;
-    saveBtn.textContent = '💾 Save Profile';
-    return;
-  }
-
-  const bio = document.getElementById('bio-input').value.trim();
-  const location = document.getElementById('location-input').value.trim();
-  const bannerUrl = document.getElementById('banner-url-input').value.trim();
-  const pinnedPostId = document.getElementById('pinned-post-input').value.trim();
-  const newDisplayName = document.getElementById('display-name-input').value.trim();
-
-  if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
-    const used = getDisplayNameChanges();
-    if (used >= MAX_DISPLAY_NAME_CHANGES) {
-      window.showToast(`You've used all ${MAX_DISPLAY_NAME_CHANGES} changes this week 💀`, 'error');
-      saveBtn.disabled = false;
-      saveBtn.textContent = '💾 Save Profile';
+  try {
+    const { data: { user } = {}, error: userError } = await window.supabaseClient.auth.getUser();
+    if (userError) throw userError;
+    if (!user) {
+      window.showToast('You must be logged in', 'error');
       return;
     }
-  }
 
-  const updates = {
-    bio,
-    location: location || null,
-    banner_url: bannerUrl || null,
-    links: getCleanLinks(),
-    pinned_post_id: pinnedPostId || null
-  };
+    const bio = document.getElementById('bio-input').value.trim();
+    const location = document.getElementById('location-input').value.trim();
+    const bannerUrl = document.getElementById('banner-url-input').value.trim();
+    const pinnedPostId = document.getElementById('pinned-post-input').value.trim();
+    const newDisplayName = document.getElementById('display-name-input').value.trim();
 
-  if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
-    updates.display_name = newDisplayName;
-  }
+    if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
+      const used = getDisplayNameChanges();
+      if (used >= MAX_DISPLAY_NAME_CHANGES) {
+        window.showToast(`You've used all ${MAX_DISPLAY_NAME_CHANGES} changes this week 💀`, 'error');
+        return;
+      }
+    }
 
-  let pfp_url = currentProfile?.pfp_url || null;
-  if (pendingFile) {
-    const uploadedUrl = await uploadPfp(pendingFile);
-    if (uploadedUrl) {
+    const updates = {
+      bio,
+      location: location || null,
+      banner_url: bannerUrl || null,
+      links: getCleanLinks(),
+      pinned_post_id: pinnedPostId || null
+    };
+
+    if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
+      updates.display_name = newDisplayName;
+    }
+
+    let pfp_url = currentProfile?.pfp_url || null;
+    if (pendingFile) {
+      const uploadedUrl = await uploadPfp(pendingFile);
+      if (!uploadedUrl) return;
       pfp_url = uploadedUrl;
       updates.pfp_url = pfp_url;
-      pendingFile = null;
-    } else {
-      saveBtn.disabled = false;
-      saveBtn.textContent = '💾 Save Profile';
-      return;
     }
-  }
 
-  const { error } = await window.supabaseClient
-    .from('profiles')
-    .update(updates)
-    .eq('id', user.id);
+    const { error } = await window.supabaseClient
+      .from('profiles')
+      .update(updates)
+      .eq('id', user.id);
 
-  if (error) {
-    window.showToast('save failed: ' + error.message, 'error');
+    if (error) throw error;
+
+    if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
+      incrementDisplayNameChanges();
+    }
+
+    currentProfile = { ...currentProfile, ...updates };
+    if (window.currentUser) Object.assign(window.currentUser, updates);
+    pendingFile = null;
+
+    if (pfp_url) loadPfpImage(pfp_url);
+    window.showToast('✅ profile saved!', 'success');
+
+    const displayName = currentProfile?.display_name || currentProfile?.username || 'you';
+    const chipName = document.getElementById('chip-name');
+    const ddName = document.getElementById('dd-name');
+    if (chipName) chipName.textContent = displayName;
+    if (ddName) ddName.textContent = displayName;
+  } catch (error) {
+    console.error('Profile save failed:', error);
+    window.showToast('Could not save your profile. Check your connection and try again.', 'error');
+  } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = '💾 Save Profile';
-    return;
   }
-
-  if (newDisplayName && newDisplayName !== currentProfile?.display_name) {
-    incrementDisplayNameChanges();
-  }
-
-  currentProfile = { ...currentProfile, ...updates };
-  if (window.currentUser) Object.assign(window.currentUser, updates);
-
-  if (pfp_url) loadPfpImage(pfp_url);
-
-  window.showToast('✅ profile saved!', 'success');
-  saveBtn.disabled = false;
-  saveBtn.textContent = '💾 Save Profile';
-
-  const displayName = currentProfile?.display_name || currentProfile?.username || 'you';
-  const chipName = document.getElementById('chip-name');
-  const ddName = document.getElementById('dd-name');
-  if (chipName) chipName.textContent = displayName;
-  if (ddName) ddName.textContent = displayName;
 };
 
 // ── PASSWORD ──
