@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   NAINET — CHAT PAGE STYLES (Phase 1.7)
+   NETBASHI — CHAT PAGE STYLES (Phase 1.7)
    Layout: Inbox (left) + Chat (right) + Notes row
    Mobile: single-column with view toggle · full-screen chat
    ═══════════════════════════════════════════════════════════ */
@@ -2611,7 +2611,7 @@
   }
 }
 
-/* NAINET message request inbox */
+/* NETBASHI message request inbox */
 .message-request-panel{padding:0 10px 8px;border-bottom:1px solid var(--border,rgba(255,255,255,.08));}
 .message-request-panel:empty{display:none;}
 .message-request-card{padding:10px 9px;margin:7px 0;background:var(--surface,rgba(255,255,255,.035));border:1px solid var(--border,rgba(255,255,255,.08));border-radius:10px;}
