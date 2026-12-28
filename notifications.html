@@ -48,6 +48,8 @@ const NOTIF_PAGE_SIZE = 50;
 let notificationRows = [];
 let notificationRefreshTimer = null;
 let notificationRefreshBusy = false;
+let notificationRefreshPending = false;
+let notificationRealtimeChannel = null;
 
 function notificationLabel(type) {
   const labels = {
@@ -98,7 +100,8 @@ function setNotificationBadges(unread) {
 }
 
 async function loadNotifications() {
-  if (!window.session || notificationRefreshBusy) return;
+  if (!window.session) return;
+  if (notificationRefreshBusy) { notificationRefreshPending = true; return; }
   notificationRefreshBusy = true;
   try {
     const { data, error } = await window.supabaseClient
@@ -133,7 +136,29 @@ async function loadNotifications() {
     if (list) list.innerHTML = '<div class="notif-error">Could not load notifications. Please refresh the page.</div>';
   } finally {
     notificationRefreshBusy = false;
+    if (notificationRefreshPending) {
+      notificationRefreshPending = false;
+      setTimeout(() => { if (!document.hidden) loadNotifications(); }, 0);
+    }
   }
+}
+
+function setupNotificationPageRealtime() {
+  const userId = window.session?.user?.id;
+  if (!userId) return;
+  if (notificationRealtimeChannel) window.supabaseClient.removeChannel(notificationRealtimeChannel);
+  notificationRealtimeChannel = window.supabaseClient
+    .channel('notification-page-' + userId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'recipient_id=eq.' + userId }, () => {
+      loadNotifications();
+    })
+    .subscribe(status => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.warn('Notification page realtime:', status);
+    });
+}
+
+function handleNotificationVisibility() {
+  if (!document.hidden) loadNotifications();
 }
 
 function renderNotifications() {
@@ -204,9 +229,10 @@ function buildNotificationRow(row, index) {
 
   item.addEventListener('click', async () => {
     if (!row.is_read) {
-      const { error } = await window.supabaseClient.from('notifications')
-        .update({ is_read: true }).eq('id', row.id).eq('recipient_id', window.session.user.id);
-      if (error) {
+      const { data: updated, error } = await window.supabaseClient.from('notifications')
+        .update({ is_read: true }).eq('id', row.id).eq('recipient_id', window.session.user.id)
+        .select('id,is_read,read_at').maybeSingle();
+      if (error || !updated) {
         console.error('mark notification read:', error);
         window.showToast('Could not mark notification as read', 'error');
         return;
@@ -280,10 +306,12 @@ async function pageInit() {
   await loadNotifications();
   nextLoadingStep(); // online
   nextLoadingStep(); // ready
+  setupNotificationPageRealtime();
+  document.addEventListener('visibilitychange', handleNotificationVisibility);
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
   notificationRefreshTimer = setInterval(() => {
     if (!document.hidden) loadNotifications();
-  }, 10000);
+  }, 60000);
 }
 
 if (document.readyState === 'loading') {
@@ -294,6 +322,11 @@ if (document.readyState === 'loading') {
 
 window.addEventListener('beforeunload', () => {
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
+  document.removeEventListener('visibilitychange', handleNotificationVisibility);
+  if (notificationRealtimeChannel) {
+    window.supabaseClient.removeChannel(notificationRealtimeChannel);
+    notificationRealtimeChannel = null;
+  }
 });
 </script>
 </body>
