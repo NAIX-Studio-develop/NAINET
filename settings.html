@@ -111,6 +111,39 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
+  <!-- ── ACCOUNT PREFERENCES ── -->
+  <div class="settings-section" id="account-preferences-section">
+    <div class="section-title"><i class="fas fa-sliders" style="color:var(--neon)"></i> Account Preferences</div>
+    <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">These preferences are saved to your account and follow you across devices.</p>
+    <div class="field">
+      <label for="pref-language">Language</label>
+      <select id="pref-language"><option value="en">English</option><option value="bn">বাংলা</option></select>
+      <div class="locked-note">Language preference is saved; full app translation is not available yet.</div>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label for="pref-timezone">Timezone</label>
+      <select id="pref-timezone">
+        <option value="Asia/Dhaka">Asia/Dhaka (Bangladesh)</option>
+        <option value="UTC">UTC</option>
+        <option value="Asia/Kolkata">Asia/Kolkata</option>
+        <option value="Asia/Karachi">Asia/Karachi</option>
+        <option value="Europe/London">Europe/London</option>
+        <option value="America/New_York">America/New_York</option>
+        <option value="America/Los_Angeles">America/Los_Angeles</option>
+      </select>
+    </div>
+    <div class="privacy-toggle-row" style="margin-top:14px;">
+      <div class="privacy-toggle-text"><div class="privacy-toggle-title">Show online status</div><div class="privacy-toggle-desc">Allow your account to appear in online counts.</div></div>
+      <label class="privacy-switch"><input type="checkbox" id="pref-show-online"><span class="privacy-switch-slider"></span></label>
+    </div>
+    <div class="privacy-toggle-row">
+      <div class="privacy-toggle-text"><div class="privacy-toggle-title">Allow message requests</div><div class="privacy-toggle-desc">Let people who aren't connected to you send a message request.</div></div>
+      <label class="privacy-switch"><input type="checkbox" id="pref-message-requests"><span class="privacy-switch-slider"></span></label>
+    </div>
+    <div class="btn-row" style="margin-top:16px;"><button class="btn" id="save-account-preferences" onclick="window.saveAccountPreferences()"><i class="fas fa-save"></i> Save Preferences</button></div>
+    <p class="locked-note" id="preferences-save-status" aria-live="polite"></p>
+  </div>
+
   <!-- ── CHAT LAYOUT ── -->
   <div class="settings-section">
     <div class="section-title"><i class="fas fa-comments" style="color:var(--neon)"></i> Chat Layout</div>
@@ -396,6 +429,49 @@ const MAX_LINKS = 3;
 let currentProfile = null;
 let pendingFile = null;
 let currentLinks = [];
+
+let accountPreferences = null;
+async function loadAccountPreferences() {
+  const userId=window.session?.user?.id;
+  if(!userId)return;
+  const {data,error}=await window.supabaseClient.from('user_preferences').select('language,theme,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
+  if(error){console.error('loadAccountPreferences:',error);window.showToast('Could not load account preferences','error');return;}
+  const currentTheme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme():null;
+  accountPreferences={
+    language:data?.language||'en',
+    theme:data?.theme|| (currentTheme?JSON.stringify(currentTheme):'system'),
+    timezone:data?.timezone||'Asia/Dhaka',
+    show_online_status:data?.show_online_status!==false,
+    allow_message_requests:data?.allow_message_requests!==false
+  };
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value;};
+  set('pref-language',accountPreferences.language);
+  set('pref-timezone',accountPreferences.timezone);
+  document.getElementById('pref-show-online').checked=accountPreferences.show_online_status;
+  document.getElementById('pref-message-requests').checked=accountPreferences.allow_message_requests;
+}
+window.saveAccountPreferences=async function(){
+  const userId=window.session?.user?.id;if(!userId)return;
+  const button=document.getElementById('save-account-preferences');
+  const status=document.getElementById('preferences-save-status');
+  const theme=typeof window.getCurrentTheme==='function'?JSON.stringify(window.getCurrentTheme()):'system';
+  const payload={
+    user_id:userId,
+    language:document.getElementById('pref-language').value,
+    theme,
+    timezone:document.getElementById('pref-timezone').value,
+    show_online_status:document.getElementById('pref-show-online').checked,
+    allow_message_requests:document.getElementById('pref-message-requests').checked,
+    updated_at:new Date().toISOString()
+  };
+  button.disabled=true;status.textContent='Saving…';
+  const {error}=await window.supabaseClient.from('user_preferences').upsert(payload,{onConflict:'user_id'});
+  button.disabled=false;
+  if(error){console.error('saveAccountPreferences:',error);status.textContent='Could not save. Please try again.';window.showToast('Could not save preferences','error');return;}
+  accountPreferences=payload;
+  status.textContent='Preferences saved to your account.';
+  window.showToast('Preferences saved','success');
+};
 
 // ── LOADING STEPS ──
 const NOTIFICATION_PREFERENCE_FIELDS = [
@@ -1250,7 +1326,8 @@ async function pageInit() {
     loadCEINWallet(),
     loadPrivacyState(),
     loadBlockedUsers(),
-    loadNotificationPreferences()
+    loadNotificationPreferences(),
+    loadAccountPreferences()
   ]);
 
   nextLoadingStep(); // online
