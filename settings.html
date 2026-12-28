@@ -1119,19 +1119,19 @@ window.updatePassword = async function() {
 
   passBtn.disabled = true;
   passBtn.textContent = 'Updating...';
-
-  const { error } = await window.supabaseClient.auth.updateUser({ password: newPass });
-
-  if (error) {
-    window.showToast(error.message, 'error');
-  } else {
+  try {
+    const { error } = await window.supabaseClient.auth.updateUser({ password: newPass });
+    if (error) throw error;
     window.showToast('Password updated successfully! ✅', 'success');
     document.getElementById('new-password').value = '';
     document.getElementById('confirm-password').value = '';
+  } catch (error) {
+    console.error('Password update failed:', error);
+    window.showToast(error.message || 'Could not update your password. Try again.', 'error');
+  } finally {
+    passBtn.disabled = false;
+    passBtn.textContent = 'Update Password';
   }
-
-  passBtn.disabled = false;
-  passBtn.textContent = 'Update Password';
 };
 
 // ── CLEAR LOCAL DATA ──
@@ -1286,9 +1286,9 @@ async function pageInit() {
     .eq('id', sess.user.id)
     .single();
 
-  if (error) {
-    window.showToast('failed to load profile 💀', 'error');
-    return;
+  if (error || !profile) {
+    console.error('Profile settings could not load:', error || 'No profile row returned');
+    throw new Error('Your profile settings could not be loaded. Check your connection and retry.');
   }
 
   currentProfile = profile;
