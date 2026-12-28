@@ -50,7 +50,7 @@ async function people(append){
  $('results').querySelectorAll('[data-user]').forEach(el=>el.onclick=()=>profile(el.dataset.user));
  return rows.length;
 }
-async function loadSavedCollections()async function loadSavedCollections(){
+async function loadSavedCollections(){
  const {data,error}=await db().from('saved_collections').select('id,name,is_default').eq('user_id',window.session.user.id).order('is_default',{ascending:false}).order('name');
  if(error)throw error;savedCollections=data||[];
  const select=$('saved-collection-filter'),current=savedCollectionFilter;
@@ -155,7 +155,7 @@ async function posts(append,saved){
  });
  return list.length;
 }
-async function save(async function save(id,b){b.disabled=true;const uid=window.session.user.id,was=b.classList.contains('saved');let result;if(was){result=await db().from('saved_posts').delete().eq('user_id',uid).eq('post_id',id)}else{const defaultCollection=savedCollections.find(x=>x.is_default);result=await db().from('saved_posts').insert({user_id:uid,post_id:id,collection_id:defaultCollection?.id||null})}if(result.error)window.showToast(result.error.message,'error');else{b.classList.toggle('saved',!was);b.innerHTML='<i class="fas fa-bookmark"></i> '+(was?'Save':'Saved');if(s.tab==='saved'&&was)b.closest('.result-card').remove()}b.disabled=false}
+async function save(id,b){b.disabled=true;const uid=window.session.user.id,was=b.classList.contains('saved');let result;if(was){result=await db().from('saved_posts').delete().eq('user_id',uid).eq('post_id',id)}else{const defaultCollection=savedCollections.find(x=>x.is_default);result=await db().from('saved_posts').insert({user_id:uid,post_id:id,collection_id:defaultCollection?.id||null})}if(result.error)window.showToast(result.error.message,'error');else{b.classList.toggle('saved',!was);b.innerHTML='<i class="fas fa-bookmark"></i> '+(was?'Save':'Saved');if(s.tab==='saved'&&was)b.closest('.result-card').remove()}b.disabled=false}
 async function run(append){if(s.busy)return;if(!append){s.offset=0;$('results').innerHTML=''}s.busy=true;$('more').hidden=true;$('status').textContent='Searching…';try{const n=s.tab==='profiles'?await people(append):s.tab==='topics'?await topics(append):await posts(append,s.tab==='saved');if(!n&&s.offset===0)empty(s.tab==='saved'?'No saved posts yet':s.tab==='topics'?'No topics found':'No results found',s.tab==='saved'?'Save posts and organize them into collections.':s.tab==='topics'?'Try another topic name.':'Try a different search.');else $('status').textContent=(s.tab==='profiles'?'People':s.tab==='saved'?'Saved posts':s.tab==='topics'?'Topics':'Posts')+' · '+s.offset+' loaded';$('more').hidden=!s.more;view()}catch(e){console.error(e);$('status').textContent='Could not load results. Try again.';if(!s.offset)empty('Search unavailable','Please try again in a moment.')}finally{s.busy=false}}
 async function profile(username,push=true){
  if(push)history.pushState({u:username},'','?u='+encodeURIComponent(username));
@@ -189,12 +189,12 @@ async function profile(username,push=true){
  if(postsError)console.warn('Could not load profile posts:',postsError);
  $('profile-posts').innerHTML=(pp||[]).length?(pp||[]).map(x=>'<article class="result-card"><div class="post-text">'+esc(x.content||'')+'</div>'+(media(x)?'<img class="post-media" src="'+esc(media(x))+'" loading="lazy" alt="Post image">':'')+'<div class="post-actions"><span class="muted">'+date(x.created_at)+' · '+Number(x.likes_count||0)+' likes · '+Number(x.comments_count||0)+' comments</span><a class="action" href="index.html?post='+encodeURIComponent(x.id)+'" style="text-decoration:none">View post</a></div></article>').join(''):'<div class="empty">No posts yet.</div>';
 }
-function back()function back(fromPop=false){
+function back(fromPop=false){
  if(!fromPop)history.pushState({},'','search.html');
  $('profile-view').hidden=true;$('results').hidden=false;$('status').textContent='';
  run(false);
 }
-let timer;let timer; $('q').addEventListener('input',()=>{s.q=$('q').value.trim();clearTimeout(timer);timer=setTimeout(()=>run(false),300)});document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{s.view=b.dataset.view;localStorage.setItem('nainet_search_view',s.view);view()});$('more').onclick=()=>run(true);
+let timer; $('q').addEventListener('input',()=>{s.q=$('q').value.trim();clearTimeout(timer);timer=setTimeout(()=>run(false),300)});document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{s.view=b.dataset.view;localStorage.setItem('nainet_search_view',s.view);view()});$('more').onclick=()=>run(true);
 $('saved-collection-filter').addEventListener('change',()=>{savedCollectionFilter=$('saved-collection-filter').value;$('rename-collection').disabled=!savedCollectionFilter;$('delete-collection').disabled=!savedCollectionFilter;run(false)});
 $('create-collection').onclick=createSavedCollection;
 $('rename-collection').onclick=async()=>{const selected=savedCollections.find(x=>x.id===savedCollectionFilter);if(!selected)return;const name=prompt('Rename collection',selected.name);if(name===null)return;const clean=name.trim();if(!clean||clean.length>60){window.showToast('Collection names must be 1–60 characters.','error');return}const {error}=await db().from('saved_collections').update({name:clean}).eq('id',selected.id).eq('user_id',window.session.user.id);if(error)window.showToast(error.message,'error');else{await loadSavedCollections();window.showToast('Collection renamed.','success')}};
