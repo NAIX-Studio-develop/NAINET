@@ -122,15 +122,13 @@ if ('serviceWorker' in navigator) {
     </div>
     <div class="field" style="margin-top:14px;">
       <label for="pref-timezone">Timezone</label>
-      <select id="pref-timezone">
-        <option value="Asia/Dhaka">Asia/Dhaka (Bangladesh)</option>
-        <option value="UTC">UTC</option>
-        <option value="Asia/Kolkata">Asia/Kolkata</option>
-        <option value="Asia/Karachi">Asia/Karachi</option>
-        <option value="Europe/London">Europe/London</option>
-        <option value="America/New_York">America/New_York</option>
-        <option value="America/Los_Angeles">America/Los_Angeles</option>
-      </select>
+      <input id="pref-timezone" type="text" list="timezone-options" maxlength="64" placeholder="Asia/Dhaka"/>
+      <datalist id="timezone-options">
+        <option value="Asia/Dhaka"></option><option value="UTC"></option><option value="Asia/Kolkata"></option>
+        <option value="Asia/Karachi"></option><option value="Europe/London"></option>
+        <option value="America/New_York"></option><option value="America/Los_Angeles"></option>
+      </datalist>
+      <div class="locked-note">Use an IANA timezone name, such as Asia/Dhaka or Europe/London.</div>
     </div>
     <div class="privacy-toggle-row" style="margin-top:14px;">
       <div class="privacy-toggle-text"><div class="privacy-toggle-title">Show online status</div><div class="privacy-toggle-desc">Allow your account to appear in online counts.</div></div>
@@ -455,11 +453,14 @@ window.saveAccountPreferences=async function(){
   const button=document.getElementById('save-account-preferences');
   const status=document.getElementById('preferences-save-status');
   const theme=typeof window.getCurrentTheme==='function'?JSON.stringify(window.getCurrentTheme()):'system';
+  const timezone=document.getElementById('pref-timezone').value.trim();
+  try { new Intl.DateTimeFormat('en', {timeZone:timezone}).format(new Date()); }
+  catch(e) { status.textContent='Enter a valid IANA timezone, such as Asia/Dhaka.'; window.showToast('Invalid timezone','error'); return; }
   const payload={
     user_id:userId,
     language:document.getElementById('pref-language').value,
     theme,
-    timezone:document.getElementById('pref-timezone').value,
+    timezone,
     show_online_status:document.getElementById('pref-show-online').checked,
     allow_message_requests:document.getElementById('pref-message-requests').checked,
     updated_at:new Date().toISOString()
