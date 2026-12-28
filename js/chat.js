@@ -3231,15 +3231,24 @@ async function pageInit() {
     .eq('id', window.session.user.id)
     .single();
 
-  if (window.currentUser) {
-    window.currentUser.username = profile?.username || window.currentUser.username;
-    window.currentUser.display_name = profile?.display_name || profile?.username;
-    window.currentUser.pfp_url = profile?.pfp_url || null;
+  if (!profile?.username) {
+    console.error('Chat cannot load the signed-in profile:', profile);
+    window.showToast('Your profile could not be loaded. Please refresh the page.', 'error');
+    return;
   }
 
-  username = window.currentUser.username || 'user';
-  currentDisplayName = window.currentUser.display_name || username;
-  myPfpUrl = window.currentUser.pfp_url || null;
+  // Build a safe current-user object even if the shared profile cache was empty.
+  window.currentUser = {
+    ...(window.currentUser || {}),
+    id: window.session.user.id,
+    username: profile.username,
+    display_name: profile.display_name || profile.username,
+    pfp_url: profile.pfp_url || null
+  };
+
+  username = window.currentUser.username;
+  currentDisplayName = window.currentUser.display_name;
+  myPfpUrl = window.currentUser.pfp_url;
   myUserId = window.session.user.id;
 
   const chipName = document.getElementById('chip-name');
