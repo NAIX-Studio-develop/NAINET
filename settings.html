@@ -462,6 +462,9 @@ window.saveAccountPreferences=async function(){
   button.disabled=false;
   if(error){console.error('saveAccountPreferences:',error);status.textContent='Could not save. Please try again.';window.showToast('Could not save preferences','error');return;}
   accountPreferences=payload;
+  window.accountTimezone=timezone;
+  window.accountShowOnlineStatus=payload.show_online_status;
+  if(typeof window.loadOnlineCount==='function') await window.loadOnlineCount();
   status.textContent='Preferences saved to your account.';
   window.showToast('Preferences saved','success');
 };
