@@ -3505,6 +3505,7 @@ window.closeGroupDetails=closeGroupDetails;
 window.saveGroupDetails=saveGroupDetails;
 window.addGroupMembers=addGroupMembers;
 window.leaveGroupConversation=leaveGroupConversation;
+window.removeGroupMember=removeGroupMember;
 async function openGroupDetails(){
   if(!activeChat||activeChat.type!=='group')return;
   const modal=document.getElementById('group-details-modal');if(!modal)return;
@@ -3528,7 +3529,7 @@ async function refreshGroupDetailsMembers(){
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
   box.replaceChildren();
   const heading=document.createElement('strong');heading.textContent='Members ('+rows.length+')';box.appendChild(heading);
-  (rows||[]).forEach(row=>{const p=map.get(row.user_id);const item=document.createElement('div');item.className='group-details-member';const label=document.createElement('span');label.textContent=(p?.display_name||p?.username||'Member')+(row.user_id===activeChat.createdBy?' · Owner':'');const handle=document.createElement('small');handle.textContent=p?.username?'@'+p.username:'';item.append(label,handle);box.appendChild(item);});
+  (rows||[]).forEach(row=>{const p=map.get(row.user_id);const item=document.createElement('div');item.className='group-details-member';const details=document.createElement('div');details.className='group-details-member-info';const label=document.createElement('span');label.textContent=(p?.display_name||p?.username||'Member')+(row.user_id===activeChat.createdBy?' · Owner':'');const handle=document.createElement('small');handle.textContent=p?.username?'@'+p.username:'';details.append(label,handle);item.appendChild(details);if(row.user_id!==myUserId&&activeChat.createdBy===myUserId){const remove=document.createElement('button');remove.type='button';remove.className='group-member-remove';remove.textContent='Remove';remove.addEventListener('click',()=>removeGroupMember(row.user_id,p?.username||'this member'));item.appendChild(remove);}box.appendChild(item);});
 }
 async function saveGroupDetails(){
   if(!activeChat||activeChat.type!=='group')return;
@@ -3557,6 +3558,17 @@ async function addGroupMembers(){
   document.getElementById('group-details-add').value='';await loadConversations();await refreshGroupDetailsMembers();
   const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=(add.length+(activeChat.memberCount||0))+' members';
   window.showToast('Members added.','success');
+}
+async function removeGroupMember(userId,displayName){
+  if(!activeChat||activeChat.type!=='group'||activeChat.createdBy!==myUserId)return;
+  if(!confirm('Remove @'+displayName+' from this group?'))return;
+  const {error}=await window.supabaseClient.rpc('remove_group_member',{p_conversation_id:activeChat.conversationId,p_user_id:userId});
+  if(error){window.showToast(error.message||'Could not remove member.','error');return;}
+  await loadConversations();
+  const current=conversationsCache.find(item=>item.id===activeChat?.conversationId);
+  if(current){activeChat.memberCount=current.memberCount;const sub=document.getElementById('chat-head-sub');if(sub)sub.textContent=current.memberCount+' members';}
+  await refreshGroupDetailsMembers();
+  window.showToast('Member removed.','success');
 }
 async function leaveGroupConversation(){
   if(!activeChat||activeChat.type!=='group')return;
