@@ -592,17 +592,7 @@ function closeDownbarMore() {
 async function loadOnlineCount() {
   try {
     const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-    const { data: visibleUsers, error: preferenceError } = await supabaseClient
-      .from('user_preferences')
-      .select('user_id')
-      .eq('show_online_status', true);
-    if (preferenceError) throw preferenceError;
-    const visibleIds = (visibleUsers || []).map(row => row.user_id);
-    const { count, error } = await supabaseClient
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('last_seen', cutoff)
-      .in('id', visibleIds);
+    const { data: count, error } = await supabaseClient.rpc('get_visible_online_count');
     if (error) throw error;
     
     const el = document.getElementById('online-count');
