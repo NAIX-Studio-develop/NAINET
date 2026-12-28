@@ -490,9 +490,21 @@ function toggleDropdown() {
 
 // ── LOGOUT ──
 async function logout() {
-  await supabaseClient.auth.signOut();
-  localStorage.removeItem('cesc_last_post_time');
-  window.location.href = 'login.html';
+  try {
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+      // If global sign-out cannot reach Auth, still end this browser's session.
+      const { error: localError } = await supabaseClient.auth.signOut({ scope: 'local' });
+      if (localError) throw localError;
+      console.warn('Global sign-out failed; local session was cleared:', error);
+    }
+    currentUser = null;
+    localStorage.removeItem('cesc_last_post_time');
+    window.location.replace(appPath('/login'));
+  } catch (error) {
+    console.error('Sign out failed:', error);
+    showToast('Could not sign out. Check your connection and try again.', 'error');
+  }
 }
 
 // ── FORCE UPDATE ──
@@ -911,37 +923,38 @@ async function loadAccountPreferencesForSession() {
 
 // ── AUTH INIT ──
 async function initAuth() {
-  try {
-    const { data } = await supabaseClient.auth.getSession();
-    session = data.session;
-    if (!session) {
-      window.location.href = 'login.html';
-      return null;
-    }
-    return session;
-  } catch (e) {
-    console.error('Error initializing auth:', e);
-    window.location.href = 'login.html';
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) {
+    console.error('Error restoring auth session:', error);
+    throw new Error('Your session could not be restored. Check your connection and retry.');
+  }
+  session = data?.session || null;
+  if (!session) {
+    window.location.replace(appPath('/login'));
     return null;
   }
+  return session;
 }
 
 async function loadUserProfile() {
-  if (!session?.user?.id) return null;
-  try {
-    const { data, error } = await supabaseClient
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .maybeSingle();
-    if (error) throw error;
-    if (data) currentUser = data;
-    else console.error('Profile row is missing for authenticated user:', session.user.id);
-    return data || null;
-  } catch (e) {
-    console.error('Error loading user profile:', e);
-    return null;
+  if (!session?.user?.id) {
+    throw new Error('A signed-in account is required to load the profile.');
   }
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .select('*')
+    .eq('id', session.user.id)
+    .maybeSingle();
+  if (error) {
+    console.error('Error loading user profile:', error);
+    throw new Error('Your profile could not be loaded. Check your connection and retry.');
+  }
+  if (!data) {
+    console.error('Profile row is missing for authenticated user:', session.user.id);
+    throw new Error('Your account profile is not available yet. Please retry or contact support.');
+  }
+  currentUser = data;
+  return data;
 }
 
 function updateUserUI(profile) {
