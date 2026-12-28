@@ -55,7 +55,7 @@
     <form class="report-form" id="report-form">
       <div class="report-field"><span class="report-label">What are you reporting?</span><div class="report-target" id="report-target">Choose a profile, post, comment, or message using the report option on that item.</div></div>
       <div class="report-field" id="general-category-field" hidden><label for="general-category">Feedback type</label><select class="report-input" id="general-category"><option value="bug">Bug report</option><option value="suggestion">Suggestion</option><option value="question">Question</option><option value="other">Other</option></select></div>
-      <div class="report-field" id="general-title-field" hidden><label for="general-title">Title</label><input class="report-input" id="general-title" maxlength="120" placeholder="Short summary of your feedback"/></div>
+      <div class="report-field" id="general-title-field" hidden><label for="general-title">Title</label><input class="report-input" id="general-title" maxlength="120" minlength="3" placeholder="Short summary of your feedback"/></div>
       <div class="report-field" id="reason-field"><label id="reason-heading">Reason</label><div class="report-reasons" id="report-reasons">
         <button type="button" class="report-reason" data-reason="spam">Spam</button>
         <button type="button" class="report-reason" data-reason="harassment">Harassment</button>
@@ -65,7 +65,7 @@
         <button type="button" class="report-reason" data-reason="scam">Scam or deception</button>
         <button type="button" class="report-reason" data-reason="other">Other</button>
       </div></div>
-      <div class="report-field"><label for="report-details">Additional details (optional)</label><textarea class="report-input" id="report-details" rows="4" maxlength="3000" placeholder="Add context that could help the moderators review this report."></textarea></div>
+      <div class="report-field"><label for="report-details">Additional details (optional)</label><textarea class="report-input" id="report-details" rows="4" maxlength="3000" minlength="5" placeholder="Add context that could help the moderators review this report."></textarea></div>
       <div class="report-note" id="form-note">Please report only genuine concerns. Do not use reports to settle personal disagreements. Submitting a report does not automatically remove content or notify the reported person.</div>
       <div class="report-actions"><button type="button" class="report-btn secondary" onclick="location.href=appPath('/')">Cancel</button><button type="submit" class="report-btn" id="report-submit">Submit report</button></div>
     </form>
@@ -96,7 +96,7 @@ async function loadMyReports(){
   const userId=window.session.user.id;
   const [reportsRes,feedbackRes]=await Promise.all([
     window.supabaseClient.from('reports').select('id,target_type,reason,status,created_at').eq('reporter_id',userId).order('created_at',{ascending:false}).limit(50),
-    window.supabaseClient.from('feedback').select('id,category,title,status,admin_reply,replied_at,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50)
+    window.supabaseClient.from('feedback').select('id,category,title,status,admin_reply,replied_at,created_at,updated_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(50)
   ]);
   if(reportsRes.error||feedbackRes.error){
     console.error('load submissions',reportsRes.error||feedbackRes.error);
@@ -178,7 +178,7 @@ async function submitReport(event){
   if(!isFeedback&&!selectedReason){window.showToast('Select a reason for this report.','error');return;}
   const details=document.getElementById('report-details').value.trim();
   const title=document.getElementById('general-title').value.trim();
-  if(isFeedback&&(!title||!details)){window.showToast('Add a title and message before sending.','error');return;}
+  if(isFeedback&&(title.length<3||!details||details.length<5)){window.showToast('Use a title of at least 3 characters and a message of at least 5.','error');return;}
   const btn=document.getElementById('report-submit');
   btn.disabled=true;btn.textContent='Submitting…';
   try{
