@@ -319,10 +319,11 @@ async function loadConversations() {
     profiles.forEach(p=>{p.is_online=visible.has(p.id);if(!p.is_online)p.last_seen=null;});
   }
   const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
-  const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
-  const lastMap=new Map();(messages||[]).forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
+  const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at,deleted_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
+  const visibleMessages=(messages||[]).filter(m=>!m.deleted_at);
+  const lastMap=new Map();visibleMessages.forEach(m=>{if(!lastMap.has(m.conversation_id))lastMap.set(m.conversation_id,m);});
   conversationsCache=rows.map(row=>{const convo=row.conversations;if(!convo)return null;const members=allMembers.filter(p=>p.conversation_id===convo.id),other=members.find(p=>p.user_id!==myUserId),profile=other?pmap.get(other.user_id):null,last=lastMap.get(convo.id);
-    const unread=(messages||[]).filter(m=>m.conversation_id===convo.id&&m.sender_id!==myUserId&&m.created_at>(row.last_read_at||'1970-01-01')).length;
+    const unread=visibleMessages.filter(m=>m.conversation_id===convo.id&&m.sender_id!==myUserId&&m.created_at>(row.last_read_at||'1970-01-01')).length;
     return {id:convo.id,slug:convo.is_group?convo.id:(profile?.username?dmSlug(username,profile.username):convo.id),type:convo.is_group?'group':'dm',otherUsername:profile?.username||null,otherProfile:profile||null,displayName:convo.title||profile?.display_name||profile?.username||'Conversation',createdBy:convo.created_by,pfpUrl:profile?.pfp_url||null,lastMessage:last?{content:last.content,username:pmap.get(last.sender_id)?.username||'member',display_name:pmap.get(last.sender_id)?.display_name||'Member',created_at:last.created_at}:null,lastAt:last?.created_at||convo.updated_at,unread,memberCount:members.length};
   }).filter(Boolean).sort((a,b)=>new Date(b.lastAt||0)-new Date(a.lastAt||0));
 }
@@ -2217,6 +2218,24 @@ function buildMessageGroup(msg, isContinued) {
   group.dataset.image_url = msg.image_url || '';
   group.dataset.seen_at = msg.seen_at || '';
 
+  if (msg.deleted || msg.deleted_at) {
+    group.classList.add('msg-deleted');
+    const row = document.createElement('div');
+    row.className = 'msg-row';
+    const content = document.createElement('div');
+    content.className = 'msg-content';
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    const placeholder = document.createElement('div');
+    placeholder.className = 'msg-text msg-deleted-text';
+    placeholder.textContent = 'This message was deleted';
+    bubble.appendChild(placeholder);
+    content.appendChild(bubble);
+    row.appendChild(content);
+    group.appendChild(row);
+    return group;
+  }
+
   const displayName = msg.display_name || msg.username;
   const isOwn = msg.username === username;
   if (isOwn) group.classList.add('own');
@@ -2328,7 +2347,7 @@ async function resolveChatAttachmentUrls(row) {
 
 function normalizeNainetMessage(row) {
   const profile=(profilesIndexById||{})[row.sender_id]||{},attachments=Array.isArray(row.attachments)?row.attachments:[];
-  return {...row,username:profile.username||(row.sender_id===myUserId?username:'member'),display_name:profile.display_name||profile.username||'Member',image_url:attachments.find(a=>a&&a.url)?.url||null,reply_to:row.reply_to_id||null,edited:!!row.edited_at};
+  return {...row,username:profile.username||(row.sender_id===myUserId?username:'member'),display_name:profile.display_name||profile.username||'Member',image_url:attachments.find(a=>a&&a.url)?.url||null,reply_to:row.reply_to_id||null,edited:!!row.edited_at,deleted:!!row.deleted_at};
 }
 function setupRealtimeForChat() {
   teardownRealtime();if(!activeChat?.conversationId)return;const filter='conversation_id=eq.'+activeChat.conversationId;
@@ -2403,6 +2422,12 @@ async function handleMessageUpdate(msg) {
     }
   }
   const group = document.querySelector(`.msg-group[data-id="${msg.id}"]`);
+  if (group && msg.deleted_at) {
+    group.replaceWith(buildMessageGroup(msg, false));
+    attachAllReceipts();
+    if (activeChat && activeChat.type !== 'global') loadConversations().then(renderInbox);
+    return;
+  }
   if (group) {
     group.dataset.content = msg.content;
     group.dataset.image_url = msg.image_url || '';
@@ -2422,6 +2447,7 @@ function setupInboxRealtime() {
   inboxChannel=window.supabaseClient.channel('nainet-inbox')
     .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>scheduleInboxRefresh())
     .on('postgres_changes',{event:'*',schema:'public',table:'conversation_participants',filter:'user_id=eq.'+myUserId},()=>scheduleInboxRefresh())
+    .on('postgres_changes',{event:'*',schema:'public',table:'conversations'},()=>scheduleInboxRefresh())
     .on('postgres_changes',{event:'*',schema:'public',table:'message_requests'},()=>scheduleInboxRefresh())
     .subscribe();
 }
@@ -2431,7 +2457,7 @@ function scheduleInboxRefresh() {
   if (_inboxRefreshTimeout) clearTimeout(_inboxRefreshTimeout);
   _inboxRefreshTimeout = setTimeout(async () => {
     _inboxRefreshTimeout = null;
-    await loadConversations();
+    await Promise.all([loadConversations(), refreshMessageRequestPanel()]);
     renderInbox();
   }, 250);
 }
@@ -2877,18 +2903,20 @@ window.scrollToMsg = function(id) {
 // ── DELETE ──
 // ═══════════════════════════════════════════════════════════
 window.deleteMsg = async function(id) {
-  if (!confirm('Delete this message? No undo.')) return;
-  const { error } = await window.supabaseClient.from('messages')
-    .delete()
+  const selector = '.msg-group[data-id="' + id + '"]';
+  const group = document.querySelector(selector);
+  if (!group || group.classList.contains('msg-deleted')) return;
+  if (!confirm('Delete this message? It will be replaced with a deleted-message notice.')) return;
+  const { data, error } = await window.supabaseClient.from('messages')
+    .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
-    .eq('sender_id', window.session.user.id);
-  if (error) { window.showToast('Delete failed: ' + error.message, 'error'); return; }
-  document.querySelector(`.msg-group[data-id="${id}"]`)?.remove();
-
-  if (activeChat && activeChat.type !== 'global') {
-    await loadConversations();
-    renderInbox();
-  }
+    .eq('sender_id', window.session.user.id)
+    .is('deleted_at', null)
+    .select('*')
+    .maybeSingle();
+  if (error || !data) { window.showToast('Delete failed: ' + (error?.message || 'Message is unavailable.'), 'error'); return; }
+  group.replaceWith(buildMessageGroup(normalizeNainetMessage(data), false));
+  if (activeChat && activeChat.type !== 'global') { await loadConversations(); renderInbox(); }
   attachAllReceipts();
   window.showToast('Message deleted', 'success');
 };
@@ -3114,7 +3142,7 @@ window.closeChatImageModal = function() {
 // ═══════════════════════════════════════════════════════════
 function openContextMenu(msgId) {
   const group = document.querySelector(`.msg-group[data-id="${msgId}"]`);
-  if (!group) return;
+  if (!group || group.classList.contains('msg-deleted')) return;
   contextMenuOpen = true;
   const menu = document.getElementById('context-menu');
   const body = menu.querySelector('.ctx-menu-body');
@@ -3386,6 +3414,7 @@ async function pageInit() {
   nextLoadingStep();
   await loadConversations();
   renderInbox();
+  await refreshMessageRequestPanel();
   setupInboxRealtime();
   setupProfilesRealtime();
 
