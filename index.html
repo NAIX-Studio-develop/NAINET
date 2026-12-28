@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>NAINET — Feed</title>
+<title>NETBASHI — Feed</title>
 
 <link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NAINET">
+<meta name="apple-mobile-web-app-title" content="NETBASHI">
 <meta name="theme-color" content="#4a9eff">
 <link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
 
@@ -99,7 +99,7 @@ window.addEventListener('appinstalled', () => {
   <div class="welcome-banner">
     <div>
       <h2>Hey, <span id="welcome-name">fam</span> <i class="fas fa-hand-peace" style="color:var(--neon)"></i></h2>
-      <p>NAINET is here — Go connect with others.</p>
+      <p>NETBASHI is here — Go connect with others.</p>
     </div>
     <div class="banner-actions">
       <div class="banner-streak" id="banner-streak" title="Your daily login streak">
@@ -294,10 +294,10 @@ window.addEventListener('appinstalled', () => {
 <div id="app-downbar"></div>
 <div id="app-downbar-more"></div>
 
-<!-- Internal NAINET post sharing -->
+<!-- Internal NETBASHI post sharing -->
 <div class="post-share-overlay" id="post-share-modal" onclick="if(event.target===this)closePostShareModal()">
   <section class="post-share-dialog" role="dialog" aria-modal="true" aria-labelledby="post-share-title">
-    <header><strong id="post-share-title">Share inside NAINET</strong><button type="button" onclick="closePostShareModal()" aria-label="Close">×</button></header>
+    <header><strong id="post-share-title">Share inside NETBASHI</strong><button type="button" onclick="closePostShareModal()" aria-label="Close">×</button></header>
     <p>Choose a person or group conversation.</p>
     <input id="post-share-search" type="search" placeholder="Search people and groups…" oninput="renderPostShareTargets()">
     <div id="post-share-targets" class="post-share-targets"></div>
@@ -1285,7 +1285,7 @@ window.blockMember = async function(targetUserId, displayName) {
   if (!myId) { window.showToast('Please sign in first.', 'error'); return; }
   if (!targetUserId || targetUserId === myId) return;
   const label = displayName || 'this member';
-  if (!window.confirm('Block ' + label + '? They will no longer be able to contact you through supported NAINET interactions. You can unblock them in Settings.')) return;
+  if (!window.confirm('Block ' + label + '? They will no longer be able to contact you through supported NETBASHI interactions. You can unblock them in Settings.')) return;
   const { error } = await window.supabaseClient.from('blocks').insert({
     blocker_id: myId,
     blocked_id: targetUserId
@@ -1600,7 +1600,7 @@ async function deliverPostShare(conversationId, button) {
     return;
   }
   closePostShareModal();
-  window.showToast('Post shared in NAINET.', 'success');
+  window.showToast('Post shared in NETBASHI.', 'success');
 }
 
 function closePostShareModal() {
