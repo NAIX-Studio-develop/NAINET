@@ -116,7 +116,10 @@ if ('serviceWorker' in navigator) {
     <div class="section-title"><i class="fas fa-sliders" style="color:var(--neon)"></i> Account Preferences</div>
     <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">These preferences are saved to your account and follow you across devices.</p>
         <div class="field" style="margin-top:14px;">
-      <label for="pref-timezone">Timezone</label>
+      <label for="pref-language">Preferred language</label>
+      <select id="pref-language"><option value="en">English</option><option value="bn">বাংলা</option></select>
+      <div class="locked-note">Saved to your account. Screens without translations remain in English.</div>
+      <label for="pref-timezone" style="margin-top:12px;display:block;">Timezone</label>
       <input id="pref-timezone" type="text" list="timezone-options" maxlength="64" placeholder="Asia/Dhaka"/>
       <datalist id="timezone-options">
         <option value="Asia/Dhaka"></option><option value="UTC"></option><option value="Asia/Kolkata"></option>
@@ -427,10 +430,11 @@ let accountPreferences = null;
 async function loadAccountPreferences() {
   const userId=window.session?.user?.id;
   if(!userId)return;
-  const {data,error}=await window.supabaseClient.from('user_preferences').select('theme,theme_family,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
+  const {data,error}=await window.supabaseClient.from('user_preferences').select('language,theme,theme_family,timezone,show_online_status,allow_message_requests').eq('user_id',userId).maybeSingle();
   if(error){console.error('loadAccountPreferences:',error);window.showToast('Could not load account preferences','error');return;}
   const currentTheme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme():null;
   accountPreferences={
+    language:data?.language||'en',
     theme:data?.theme|| (currentTheme?.variant||'dark'),
     theme_family:data?.theme_family||currentTheme?.id||'nebula',
     timezone:data?.timezone||'Asia/Dhaka',
@@ -438,6 +442,7 @@ async function loadAccountPreferences() {
     allow_message_requests:data?.allow_message_requests!==false
   };
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value;};
+  set('pref-language',accountPreferences.language);
   set('pref-timezone',accountPreferences.timezone);
   document.getElementById('pref-show-online').checked=accountPreferences.show_online_status;
   document.getElementById('pref-message-requests').checked=accountPreferences.allow_message_requests;
@@ -446,12 +451,15 @@ window.saveAccountPreferences=async function(){
   const userId=window.session?.user?.id;if(!userId)return;
   const button=document.getElementById('save-account-preferences');
   const status=document.getElementById('preferences-save-status');
-  const theme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme().variant:'system';
+  const theme=typeof window.getCurrentTheme==='function'?window.getCurrentTheme().variant:'dark';
+  const language=document.getElementById('pref-language').value;
+  if(!['en','bn'].includes(language)){status.textContent='Choose a supported language.';return;}
   const timezone=document.getElementById('pref-timezone').value.trim();
   try { new Intl.DateTimeFormat('en', {timeZone:timezone}).format(new Date()); }
   catch(e) { status.textContent='Enter a valid IANA timezone, such as Asia/Dhaka.'; window.showToast('Invalid timezone','error'); return; }
   const payload={
     user_id:userId,
+    language,
     theme,
     theme_family:typeof window.getCurrentTheme==='function'?window.getCurrentTheme().id:'nebula',
     timezone,
@@ -464,6 +472,8 @@ window.saveAccountPreferences=async function(){
   button.disabled=false;
   if(error){console.error('saveAccountPreferences:',error);status.textContent='Could not save. Please try again.';window.showToast('Could not save preferences','error');return;}
   accountPreferences=payload;
+  document.documentElement.lang=language;
+  window.accountLanguage=language;
   window.accountTimezone=timezone;
   window.accountShowOnlineStatus=payload.show_online_status;
   if(typeof window.loadOnlineCount==='function') await window.loadOnlineCount();
