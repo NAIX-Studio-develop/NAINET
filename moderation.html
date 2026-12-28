@@ -169,7 +169,7 @@ async function loadSupportInbox(){
   const body=document.createElement('p');body.style.cssText='margin:0;white-space:pre-wrap;line-height:1.6';body.textContent=item.body;card.append(body);
   const supportStatus=document.createElement('select');
   supportStatus.setAttribute('aria-label','Support thread status');
-  ['open','in_review','answered','closed'].forEach(value=>addOption(supportStatus,value.replace('_',' '),value));
+  ['open','in_review','answered','closed'].forEach(value=>addOption(supportStatus,value,value.replace('_',' ')));
   supportStatus.value=item.status;
   const saveSupportStatus=document.createElement('button');saveSupportStatus.className='mod-btn';saveSupportStatus.textContent='Update status';
   saveSupportStatus.addEventListener('click',async()=>{
