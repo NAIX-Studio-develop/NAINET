@@ -737,16 +737,18 @@ window.submitNote = async function() {
   btn.disabled = true;
   btn.textContent = 'Posting...';
 
-  const { error } = await window.supabaseClient
-    .from('notes')
-    .insert({
-      user_id: myUserId,
-      username,
-      display_name: currentDisplayName,
-      pfp_url: myPfpUrl,
-      content,
-      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    });
+  const existingNote = notesCache.find(note => note.user_id === myUserId);
+  const notePayload = {
+    username,
+    display_name: currentDisplayName,
+    pfp_url: myPfpUrl,
+    content,
+    expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+  };
+  const noteWrite = existingNote
+    ? await window.supabaseClient.from('notes').update(notePayload).eq('id', existingNote.id).eq('user_id', myUserId)
+    : await window.supabaseClient.from('notes').insert({ ...notePayload, user_id: myUserId });
+  const { error } = noteWrite;
 
   btn.disabled = false;
   btn.textContent = 'Post Note';
