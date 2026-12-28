@@ -161,7 +161,6 @@ if ('serviceWorker' in navigator) {
             <div class="chat-head-sub" id="chat-head-sub">—</div>
           </div>
 <div class="chat-head-actions">
-  <button class="chat-head-btn" id="chat-group-details" title="Group details" onclick="window.openGroupDetails()" style="display:none;"><i class="fas fa-users-cog"></i> <span>Group</span></button>
   <button class="chat-head-btn read-all-btn" id="chat-head-read-all" title="Mark all read" onclick="window.markAllChatRead()">
     <i class="fas fa-check-double"></i> <span>Read all</span>
   </button>
@@ -171,6 +170,7 @@ if ('serviceWorker' in navigator) {
   <button class="chat-head-btn" id="chat-head-settings" title="Chat settings" aria-label="Chat settings" onclick="window.openChatSettings()"><i class="fas fa-cog"></i></button>
   <div class="chat-settings-panel" id="chat-settings-panel" aria-hidden="true">
     <div class="chat-settings-title">Chat settings</div>
+    <button type="button" class="chat-settings-group" id="chat-settings-group" hidden onclick="window.closeChatSettings();window.openGroupDetails()"><i class="fas fa-users-cog"></i><span>Group settings</span></button>
     <button type="button" class="chat-settings-delete" id="chat-settings-delete" onclick="window.deleteActiveChat()"><i class="fas fa-trash-alt"></i><span>Delete chat</span></button>
     <button type="button" class="chat-settings-close" onclick="window.closeChatSettings()">Close</button>
   </div>
@@ -364,7 +364,7 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
-<script src="js/chat.js?v=20261228-grouprpc1"></script>
+<script src="js/chat.js?v=20261228-groupsettings1"></script>
 
 </body>
 </html>
