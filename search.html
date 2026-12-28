@@ -37,7 +37,7 @@ function view(){ $('results').classList.toggle('rows',s.view==='rows');document.
 function empty(title,desc){$('results').innerHTML='<div class="empty"><i class="fas fa-compass"></i><b>'+esc(title)+'</b><div style="margin-top:6px">'+esc(desc)+'</div></div>';$('more').hidden=true}
 async function tab(t){s.tab=t;s.offset=0;s.more=false;$('profile-view').hidden=true;$('results').hidden=false;$('saved-tools').style.display=t==='saved'?'block':'none';$('topics-tools').style.display=t==='topics'?'block':'none';document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='saved'){try{await loadSavedCollections()}catch(e){console.error(e);window.showToast('Could not load saved collections.','error')}}run(false)}
 async function people(append){
- const clean=s.q.replace(/[%,_()]/g,' ').trim();
+ const clean=s.q.replace(/^@/,'').replace(/[%,_()]/g,' ').trim();
  let q=db().from('profiles').select('id,username,display_name,bio,pfp_url,verified,follower_count,is_private').order('follower_count',{ascending:false}).range(s.offset,s.offset+limit-1);
  if(clean)q=q.or('username.ilike.%'+clean+'%,display_name.ilike.%'+clean+'%,bio.ilike.%'+clean+'%');
  const {data,error}=await q;
@@ -94,7 +94,7 @@ async function posts(append,saved){
    const order=new Map(postIds.map((id,i)=>[id,i]));postRows.sort((a,b)=>(order.get(a.id)??0)-(order.get(b.id)??0));
   }
  }else if(s.q){
-  const clean=s.q.replace(/[%,_()]/g,' ').trim();
+  const clean=s.q.replace(/^@/,'').replace(/[%,_()]/g,' ').trim();
   const take=s.offset+limit;
   const [contentResult,profileResult]=await Promise.all([
    db().from('posts').select('id,author_id,content,media,created_at,likes_count,comments_count').eq('status','published').ilike('content','%'+clean+'%').order('created_at',{ascending:false}).range(0,take-1),
