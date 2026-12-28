@@ -426,19 +426,23 @@ function timeAgo(ts) {
   return Math.floor(d / 604800) + 'w ago';
 }
 
+function getAccountTimeZone() {
+  return window.accountTimezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 function formatTime(ts) {
-  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: getAccountTimeZone() });
 }
 
 function formatDate(ts) {
   const d = new Date(ts);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
+  const dateKey = d.toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
+  const yesterday = new Date(Date.now() - 86400000);
+  const yesterdayKey = yesterday.toLocaleDateString('en-CA', { timeZone: getAccountTimeZone() });
+  if (dateKey === todayKey) return 'Today';
+  if (dateKey === yesterdayKey) return 'Yesterday';
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', timeZone: getAccountTimeZone() });
 }
 
 // ── ESCAPE HTML ──
@@ -591,7 +595,6 @@ function closeDownbarMore() {
 // ── ONLINE COUNT ──
 async function loadOnlineCount() {
   try {
-    const cutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
     const { data: count, error } = await supabaseClient.rpc('get_visible_online_count');
     if (error) throw error;
     
@@ -856,12 +859,9 @@ async function loadAccountPreferencesForSession() {
       .eq('user_id', session.user.id)
       .maybeSingle();
     if (error) throw error;
-    if (data?.theme && data.theme !== 'system' && typeof window.applyTheme === 'function') {
-      try {
-        const saved = JSON.parse(data.theme);
-        const valid = Array.isArray(window.THEME_PRESETS) && window.THEME_PRESETS.some(theme => theme.id === saved.id);
-        if (valid) window.applyTheme(saved.id, saved.variant);
-      } catch (e) { console.warn('Saved account theme could not be applied:', e); }
+    if ((data?.theme === 'dark' || data?.theme === 'light') && typeof window.applyTheme === 'function') {
+      const current = typeof window.getCurrentTheme === 'function' ? window.getCurrentTheme() : null;
+      window.applyTheme(current?.id || 'nebula', data.theme);
     }
     window.accountTimezone = data?.timezone || 'Asia/Dhaka';
     window.accountShowOnlineStatus = data?.show_online_status !== false;
