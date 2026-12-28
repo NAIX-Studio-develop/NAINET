@@ -1137,7 +1137,16 @@ async function loadFeed() {
     return;
   }
 
-  const allFetchedPosts = postsRes.data || [];
+  let allFetchedPosts = postsRes.data || [];
+  // Hide accounts the signed-in member has blocked from their feed.
+  const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
+    .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
+  if (blockLookupError) {
+    console.error('Could not load blocked accounts for feed filtering:', blockLookupError);
+  } else if (myBlocks?.length) {
+    const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
+    allFetchedPosts = allFetchedPosts.filter(post => !blockedIds.has(post.author_id));
+  }
   const authorIds = [...new Set(allFetchedPosts.map(p => p.author_id).filter(Boolean))];
   let authorProfiles = [];
   if (authorIds.length) {
@@ -1659,7 +1668,16 @@ async function loadComments(postId) {
     .select('*')
     .eq('post_id', postId)
     .order('created_at', { ascending: true });
-  const commentAuthorIds = [...new Set((comments || []).map(c => c.author_id).filter(Boolean))];
+  let visibleComments = comments || [];
+  const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
+    .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
+  if (blockLookupError) {
+    console.error('Could not load blocked accounts for comments:', blockLookupError);
+  } else if (myBlocks?.length) {
+    const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
+    visibleComments = visibleComments.filter(comment => !blockedIds.has(comment.author_id));
+  }
+  const commentAuthorIds = [...new Set(visibleComments.map(c => c.author_id).filter(Boolean))];
   let commentProfiles = [];
   if (commentAuthorIds.length) {
     const { data } = await window.supabaseClient.from('profiles')
@@ -1671,20 +1689,20 @@ async function loadComments(postId) {
   const postCardForComments = document.querySelector(`.post-card[data-id="${postId}"]`);
   const commentCountLabel = postCardForComments?.querySelector('.comment-count');
   if (commentCountLabel) commentCountLabel.textContent = String((comments || []).length);
-  (comments || []).forEach(comment => {
+  visibleComments.forEach(comment => {
     const author = commentProfileMap.get(comment.author_id) || {};
     comment.username = author.username || 'member';
     comment.display_name = author.display_name || author.username || 'Member';
   });
   
   list.innerHTML = '';
-  if (!comments || comments.length === 0) {
+  if (!visibleComments.length) {
     list.innerHTML = '<div style="color:var(--muted);font-size:0.75rem;font-family:Space Mono,monospace;padding:4px 0">no comments yet</div>';
     return;
   }
   
   const frag = document.createDocumentFragment();
-  comments.forEach((c) => {
+  visibleComments.forEach((c) => {
     const isOwnComment = window.currentUser && c.username === window.currentUser.username;
     const item = document.createElement('div');
     item.className = c.parent_comment_id ? 'comment-item comment-reply' : 'comment-item';
