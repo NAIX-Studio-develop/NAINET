@@ -238,6 +238,7 @@ async function loadQuarkTab() {
       return;
     }
 
+    const presenceByUser = await loadMutualPresence(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const balance = Number(person.balance) || 0;
@@ -246,7 +247,8 @@ async function loadQuarkTab() {
         person,
         formatQuarks(balance),
         'current balance',
-        person.user_id === myUserId
+        person.user_id === myUserId,
+        presenceByUser.get(person.user_id || person.id) || null
       ));
     });
   } catch (error) {
@@ -270,6 +272,7 @@ async function loadStreakTab() {
       return;
     }
 
+    const presenceByUser = await loadMutualPresence(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const streak = Number(person.streak) || 0;
@@ -278,7 +281,8 @@ async function loadStreakTab() {
         person,
         streak + ' day' + (streak === 1 ? '' : 's'),
         'current streak',
-        person.id === myUserId
+        (person.user_id || person.id) === myUserId,
+        presenceByUser.get(person.user_id || person.id) || null
       ));
     });
   } catch (error) {
