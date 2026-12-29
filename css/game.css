@@ -570,3 +570,73 @@ body.game-expanded .sidebar-overlay { display: none !important; }
   }
   .game-iframe { min-height: 300px; }
 }
+
+
+/* ── DEVICE RESILIENCE PATCH ── */
+.game-page,
+.game-toolbar,
+.game-title-wrap,
+.game-toolbar-stats {
+  min-width: 0;
+}
+.game-title,
+.game-sub,
+.gt-stat,
+.gt-value {
+  overflow-wrap: anywhere;
+}
+.game-frame-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+.game-iframe {
+  max-width: 100%;
+}
+@media (max-width: 768px) {
+  .game-frame-wrap {
+    height: min(68vh, 680px);
+    height: min(68dvh, 680px);
+    min-height: min(360px, 48dvh);
+  }
+  .game-iframe {
+    min-height: 0;
+  }
+}
+@media (max-width: 480px) {
+  .game-frame-wrap {
+    height: calc(100vh - 205px);
+    height: calc(100dvh - 205px);
+    min-height: min(300px, 44dvh);
+  }
+  .game-iframe {
+    min-height: 0;
+  }
+  .game-toolbar > *,
+  .game-toolbar-stats > * {
+    min-width: 0;
+  }
+}
+/* Short landscape phones: use the available height instead of forcing a
+   portrait-sized player into a shallow viewport. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  .game-main {
+    padding: 8px 10px 12px;
+  }
+  .game-page {
+    gap: 6px;
+  }
+  .game-toolbar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .game-frame-wrap {
+    height: calc(100vh - 150px);
+    height: calc(100dvh - 150px);
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  .game-iframe {
+    height: 100%;
+    min-height: 0;
+  }
+}
