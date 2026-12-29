@@ -1,1 +1,549 @@
-<!-- NAINET placeholder: future page. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CESC Hub — Downloads</title>
+
+<!-- ── PWA META TAGS ── -->
+<link rel="manifest" href="/manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CESC Hub">
+<meta name="theme-color" content="#4a9eff">
+<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/44huzak7q/232a0cec-1d90-4e0b-8377-41d13d78b763.png">
+
+<link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/44huzak7q/232a0cec-1d90-4e0b-8377-41d13d78b763.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="shared.css"/>
+<link rel="stylesheet" href="/css/pages/download.css"/>
+<link rel="stylesheet" href="/css/ads.css"/>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="shared.js"></script>
+<script src="/js/theme-presets.js"></script>
+<script src="/js/theme-engine.js"></script>
+<script src="/js/ads.js"></script>
+
+<!-- ── SERVICE WORKER REGISTRATION ── -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then(reg => console.log('✅ SW registered'))
+      .catch(err => console.log('❌ SW failed:', err));
+  });
+}
+</script>
+
+</head>
+<body data-page-title="Download">
+<!-- ── LOADING SCREEN ── -->
+<div id="loading-screen">
+  <div class="bg-canvas">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <div class="loading-dots">
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+  </div>
+
+  <div class="loading-progress-wrap">
+    <div class="loading-progress-bar">
+      <div class="loading-progress-fill" id="loading-progress-fill"></div>
+    </div>
+    <div class="loading-progress-text" id="loading-progress-text">0%</div>
+  </div>
+
+  <div class="loading-status">
+    <div class="loading-status-friendly" id="loading-status-friendly">Initializing...</div>
+    <div class="loading-status-technical" id="loading-status-technical">Starting up</div>
+  </div>
+
+  <div class="loading-error" id="loading-error">
+    <div class="loading-error-friendly" id="loading-error-friendly"></div>
+    <div class="loading-error-technical" id="loading-error-technical"></div>
+    <div class="loading-error-bar">
+      <div class="loading-error-fill"></div>
+    </div>
+    <button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">
+      <i class="fas fa-redo"></i> Retry
+    </button>
+  </div>
+
+  <div class="loading-debug-hint">[ESC] force show</div>
+
+  <div class="loading-ad-slot" id="loading-ad-slot"></div>
+</div>
+
+<div class="bg-canvas">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+<div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+
+<div id="app-header"></div>
+
+<div id="app-sidebar"></div>
+
+
+<!-- ── MAIN ── -->
+<main class="main">
+  <div class="dl-wrap">
+
+    <!-- ═══ HERO ═══ -->
+    <section class="dl-hero">
+      <div class="dl-hero-bg"></div>
+      <div class="dl-hero-content">
+        <div class="dl-hero-icon">
+          <i class="fas fa-mobile-screen-button"></i>
+        </div>
+        <h1 class="dl-hero-title">Get CESC Hub on your device</h1>
+        <p class="dl-hero-sub">Faster, offline-ready, and one tap away. Install the app in seconds.</p>
+        <div class="dl-hero-meta">
+          <span class="dl-version-pill">
+            <i class="fas fa-code-branch"></i>
+            <span id="version-badge">v3.7.0</span>
+          </span>
+          <button class="dl-hero-refresh" onclick="checkForUpdates()" id="hero-refresh-btn">
+            <span class="dl-spin"><i class="fas fa-sync-alt"></i></span>
+            Check for updates
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ INSTALL PROMPT ═══ -->
+    <section class="dl-card dl-install-prompt" id="install-card" style="display:none;">
+      <div class="dl-card-icon dl-icon-accent"><i class="fas fa-download"></i></div>
+      <div class="dl-card-body">
+        <h3>Install CESC Hub</h3>
+        <p>Add it to your home screen for quick access, offline support, and a native-like experience.</p>
+      </div>
+      <button class="dl-btn dl-btn-primary" onclick="installApp()">
+        <i class="fas fa-download"></i> Install App
+      </button>
+    </section>
+
+    <!-- ═══ UPDATE BANNER ═══ -->
+    <section class="dl-update-banner" id="update-banner" style="display:none;">
+      <div class="dl-update-icon"><i class="fas fa-arrow-rotate-right fa-spin"></i></div>
+      <div class="dl-update-body">
+        <div class="dl-update-title">Update available!</div>
+        <div class="dl-update-sub" id="update-desc">A new version of CESC Hub is ready.</div>
+      </div>
+      <button class="dl-btn dl-btn-primary dl-btn-sm" onclick="applyUpdate()">Update Now</button>
+    </section>
+
+    <!-- ═══ VIDEO GUIDE ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-play"></i></div>
+        <div>
+          <h2 class="dl-section-title">Watch the guide</h2>
+          <p class="dl-section-sub">A 30-second walkthrough on installing the app on your phone.</p>
+        </div>
+      </div>
+      <div class="dl-video">
+        <iframe 
+          src="https://www.youtube.com/embed/dQw4w9WgXcQ" 
+          frameborder="0" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          loading="lazy">
+        </iframe>
+      </div>
+      <p class="dl-note">
+        <i class="fas fa-circle-info"></i>
+        Placeholder for now — the real walkthrough is coming soon.
+      </p>
+    </section>
+
+    <!-- ═══ INSTALL STEPS ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-list-check"></i></div>
+        <div>
+          <h2 class="dl-section-title">How to install</h2>
+          <p class="dl-section-sub">Works on Android, iOS, and desktop Chrome.</p>
+        </div>
+      </div>
+      <div class="dl-steps">
+        <div class="dl-step">
+          <div class="dl-step-num">1</div>
+          <div class="dl-step-icon"><i class="fas fa-globe"></i></div>
+          <div class="dl-step-title">Visit the site</div>
+          <div class="dl-step-desc">Open the site in your browser</div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">2</div>
+          <div class="dl-step-icon"><i class="fas fa-share-nodes"></i></div>
+          <div class="dl-step-title">Tap share / menu</div>
+          <div class="dl-step-desc">Find the share or menu button</div>
+          <div class="dl-step-tags">
+            <span class="dl-tag"><i class="fab fa-android"></i> ⋮ → Add to Home Screen</span>
+            <span class="dl-tag"><i class="fab fa-apple"></i> Share → Add to Home Screen</span>
+            <span class="dl-tag"><i class="fas fa-desktop"></i> Install icon in address bar</span>
+          </div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">3</div>
+          <div class="dl-step-icon"><i class="fas fa-house"></i></div>
+          <div class="dl-step-title">Add to home</div>
+          <div class="dl-step-desc">Choose "Add to Home Screen"</div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">4</div>
+          <div class="dl-step-icon"><i class="fas fa-circle-check"></i></div>
+          <div class="dl-step-title">All set!</div>
+          <div class="dl-step-desc">Launch from your home screen</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VERSION HISTORY ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-timeline"></i></div>
+        <div>
+          <h2 class="dl-section-title">Version history</h2>
+          <p class="dl-section-sub">Browse every era of CESC Hub, newest first.</p>
+        </div>
+      </div>
+
+      <!-- Era tabs -->
+      <div class="dl-era-tabs" id="era-tabs">
+        <button class="dl-era-tab active" data-era="v3" onclick="switchEra('v3')">
+          <span class="dl-era-label">V3</span>
+          <span class="dl-era-badge">current</span>
+        </button>
+        <button class="dl-era-tab" data-era="v2" onclick="switchEra('v2')">
+          <span class="dl-era-label">V2</span>
+          <span class="dl-era-badge archived">archived</span>
+        </button>
+        <button class="dl-era-tab" data-era="v1" onclick="switchEra('v1')">
+          <span class="dl-era-label">V1</span>
+          <span class="dl-era-badge legacy">legacy</span>
+        </button>
+      </div>
+
+      <!-- Versions list -->
+      <div class="dl-versions" id="version-list">
+        <div class="dl-versions-loading">
+          <i class="fas fa-spinner fa-spin"></i> Loading...
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ UPDATE SETTINGS ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-sliders"></i></div>
+        <div>
+          <h2 class="dl-section-title">Update preferences</h2>
+          <p class="dl-section-sub">Control how CESC Hub checks for new versions.</p>
+        </div>
+      </div>
+
+      <div class="dl-toggles">
+        <label class="dl-toggle-row">
+          <div class="dl-toggle-text">
+            <div class="dl-toggle-title">Auto-check for updates</div>
+            <div class="dl-toggle-sub">Check for new versions when you open the app</div>
+          </div>
+          <span class="dl-switch">
+            <input type="checkbox" id="auto-update-toggle" checked>
+            <span class="dl-switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="dl-toggle-row">
+          <div class="dl-toggle-text">
+            <div class="dl-toggle-title">Show update notifications</div>
+            <div class="dl-toggle-sub">Get notified when a new version is available</div>
+          </div>
+          <span class="dl-switch">
+            <input type="checkbox" id="notif-toggle" checked>
+            <span class="dl-switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="dl-actions">
+        <button class="dl-btn dl-btn-ghost" onclick="checkForUpdates()">
+          <i class="fas fa-search"></i> Check for Updates
+        </button>
+        <button class="dl-btn dl-btn-ghost" onclick="clearCache()">
+          <i class="fas fa-broom"></i> Clear Cache
+        </button>
+        <button class="dl-btn dl-btn-ghost" onclick="refreshApp()">
+          <i class="fas fa-rotate"></i> Refresh App
+        </button>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<div id="app-downbar"></div>
+
+<div id="app-downbar-more"></div>
+
+
+<script>
+// ── DOWNLOAD PAGE LOGIC ──
+
+let APP_VERSION = '3.7.0';
+let VERSION_DATA = null;
+let CURRENT_ERA = 'v3';
+let deferredPrompt = null;
+
+// ── FETCH VERSION.JSON ──
+async function loadVersionData() {
+  try {
+    const res = await fetch('/version.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('version.json not found');
+    VERSION_DATA = await res.json();
+    if (VERSION_DATA.current) {
+      APP_VERSION = VERSION_DATA.current;
+    }
+    return VERSION_DATA;
+  } catch (e) {
+    console.warn('[Version] Failed to load version.json:', e.message);
+    return null;
+  }
+}
+
+// ── RENDER TABS ──
+function renderTabs() {
+  const tabs = document.querySelectorAll('.dl-era-tab');
+  tabs.forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.era === CURRENT_ERA);
+  });
+}
+
+// ── SWITCH ERA ──
+function switchEra(era) {
+  if (era === CURRENT_ERA) return;
+  CURRENT_ERA = era;
+  renderTabs();
+  renderVersionList();
+}
+
+// ── RENDER VERSION LIST ──
+function renderVersionList() {
+  const container = document.getElementById('version-list');
+  if (!container) return;
+
+  const era = CURRENT_ERA;
+  const data = VERSION_DATA;
+
+  if (!data || !data.versions || !Array.isArray(data.versions[era])) {
+    container.innerHTML = `
+      <div class="dl-versions-empty">
+        <i class="fas fa-inbox"></i>
+        <div>No version history available for this era.</div>
+      </div>`;
+    return;
+  }
+
+  const versions = data.versions[era];
+
+  if (versions.length === 0) {
+    container.innerHTML = `
+      <div class="dl-versions-empty">
+        <i class="fas fa-inbox"></i>
+        <div>No versions recorded yet for this era.</div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+
+  versions.forEach((item, index) => {
+    const isLatestOfCurrentEra = (era === 'v3' && index === 0);
+    const div = document.createElement('div');
+    div.className = 'dl-version' + (isLatestOfCurrentEra ? ' dl-version-latest' : '');
+    div.style.animationDelay = (index * 0.04) + 's';
+
+    div.innerHTML = `
+      <div class="dl-version-line"></div>
+      <div class="dl-version-dot"></div>
+      <div class="dl-version-body">
+        <div class="dl-version-head">
+          <div class="dl-version-tag">
+            v${window.escapeHTML(item.version)}
+            ${isLatestOfCurrentEra ? '<span class="dl-version-current">current</span>' : ''}
+          </div>
+          <div class="dl-version-date">${window.escapeHTML(item.date || 'unknown')}</div>
+        </div>
+        <div class="dl-version-changes">${window.escapeHTML(item.changes || '')}</div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── INSTALL APP ──
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice => {
+      if (choice.outcome === 'accepted') {
+        showToast('✅ App installed successfully!', 'success');
+        document.getElementById('install-card').style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+  } else {
+    showToast('📱 Open this page in Chrome and look for the install icon in the address bar', 'info');
+  }
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-card').style.display = 'flex';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-card').style.display = 'none';
+  showToast('🎉 CESC Hub installed successfully!', 'success');
+});
+
+// ── CHECK FOR UPDATES ──
+async function checkForUpdates() {
+  const btns = document.querySelectorAll('.dl-hero-refresh, .dl-btn');
+  btns.forEach(b => b.classList.add('loading'));
+
+  if ('serviceWorker' in navigator) {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) {
+      try {
+        await registration.update();
+        if (registration.waiting) {
+          document.getElementById('update-banner').style.display = 'flex';
+          document.getElementById('update-desc').textContent = 'A new version has been downloaded and is ready to install.';
+          showToast('🔄 Update available!', 'info');
+        } else {
+          showToast('✅ You\'re on the latest version!', 'success');
+        }
+      } catch (err) {
+        showToast('❌ Could not check for updates', 'error');
+      }
+    }
+  }
+
+  setTimeout(() => btns.forEach(b => b.classList.remove('loading')), 600);
+}
+
+function applyUpdate() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (reg && reg.waiting) {
+        reg.waiting.postMessage('checkUpdate');
+        document.getElementById('update-banner').style.display = 'none';
+        showToast('🔄 Updating... Reloading app', 'info');
+        setTimeout(() => window.location.reload(), 1500);
+      }
+    });
+  }
+}
+
+async function clearCache() {
+  if ('caches' in window) {
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames.map(name => caches.delete(name)));
+    showToast('🗑️ Cache cleared! Reloading...', 'success');
+    setTimeout(() => window.location.reload(), 1000);
+  }
+}
+
+function refreshApp() {
+  showToast('🔄 Refreshing app...', 'info');
+  setTimeout(() => window.location.reload(), 500);
+}
+
+document.getElementById('auto-update-toggle')?.addEventListener('change', function() {
+  localStorage.setItem('cesc_auto_update', this.checked ? 'true' : 'false');
+});
+
+document.getElementById('notif-toggle')?.addEventListener('change', function() {
+  localStorage.setItem('cesc_update_notif', this.checked ? 'true' : 'false');
+});
+
+// ── EXPOSE FOR INLINE ONCLICK ──
+window.switchEra = switchEra;
+window.installApp = installApp;
+window.checkForUpdates = checkForUpdates;
+window.applyUpdate = applyUpdate;
+window.clearCache = clearCache;
+window.refreshApp = refreshApp;
+
+// ── LOADING STEPS ──
+function definePageSteps() {
+  defineLoadingSteps([
+    { id: 'theme', label: 'Loading theme...', technical: 'Applying saved theme preferences' },
+    { id: 'auth', label: 'Connecting to Supabase...', technical: 'Checking authentication' },
+    { id: 'profile', label: 'Loading your profile...', technical: 'Fetching user data' },
+    { id: 'pfp', label: 'Loading profile pictures...', technical: 'Caching avatars' },
+    { id: 'version', label: 'Loading version history...', technical: 'Fetching releases' },
+    { id: 'online', label: 'Loading online users...', technical: 'Counting active users' },
+    { id: 'notifs', label: 'Loading notifications...', technical: 'Checking unread count' },
+    { id: 'ready', label: 'Done! ✨', technical: 'Downloads ready' }
+  ]);
+}
+
+// ── PAGE INIT (wrapped by shared.js initPage) ──
+async function pageInit() {
+  definePageSteps();
+  nextLoadingStep(); // theme
+
+  // Version data
+  nextLoadingStep(); // version
+  await loadVersionData();
+
+  document.getElementById('version-badge').textContent = `v${APP_VERSION}`;
+  renderTabs();
+  renderVersionList();
+
+  // Restore settings
+  const autoUpdate = localStorage.getItem('cesc_auto_update');
+  if (autoUpdate !== null) {
+    document.getElementById('auto-update-toggle').checked = autoUpdate === 'true';
+  }
+  const notifSetting = localStorage.getItem('cesc_update_notif');
+  if (notifSetting !== null) {
+    document.getElementById('notif-toggle').checked = notifSetting === 'true';
+  }
+  if (document.getElementById('auto-update-toggle').checked) {
+    setTimeout(checkForUpdates, 3000);
+  }
+
+  // online / notifs are handled by initPage
+  nextLoadingStep();
+  nextLoadingStep();
+  nextLoadingStep(); // ready
+}
+
+// ── START ──
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initPage(pageInit);
+  });
+} else {
+  initPage(pageInit);
+}
+</script>
+
+</body>
+</html>
