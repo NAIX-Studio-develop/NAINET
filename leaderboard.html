@@ -296,7 +296,6 @@ async function bootLeaderboard() {
 
     window.showLoadingScreen();
     setupGuestNavigation();
-    await window.loadPfpCache();
     await loadQuarkTab();
     window.hideLoadingScreen();
   } catch (error) {
