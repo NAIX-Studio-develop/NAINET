@@ -584,7 +584,7 @@ if ('serviceWorker' in navigator) {
             <div class="guide-step-num">1</div>
             <div class="guide-step-body">
               <div class="guide-step-title">Browse members</div>
-              <div class="guide-step-text">open <a href="/profiles">Profiles</a>. every member appears as a card — name, avatar, roles, and last-seen. order is shuffled so everyone gets seen.</div>
+              <div class="guide-step-text">open <a href="./search.html">Search</a>. every member appears as a card — name, avatar, roles, and last-seen. order is shuffled so everyone gets seen.</div>
             </div>
           </div>
           <div class="guide-step">
@@ -1195,7 +1195,7 @@ let deferredPrompt = null;
 // ── FETCH VERSION.JSON ──
 async function loadVersionData() {
   try {
-    const res = await fetch('/version.json', { cache: 'no-cache' });
+    const res = await fetch('./version.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error('version.json not found');
     VERSION_DATA = await res.json();
     if (VERSION_DATA.current) {
