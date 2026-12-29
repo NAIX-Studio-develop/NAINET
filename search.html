@@ -2205,8 +2205,12 @@ async function pageInit() {
   nextLoadingStep();  // pfp
   nextLoadingStep();  // content
 
-  await loadAllContent();
-  buildResults();
+  // A direct post permalink needs only that post and its author, not the
+  // entire Explore catalogue. Keep Explore loading for the normal search route.
+  if (!getPostFromUrl()) {
+    await loadAllContent();
+    buildResults();
+  }
 
   nextLoadingStep();  // online
   nextLoadingStep();  // notifs
