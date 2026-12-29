@@ -509,23 +509,14 @@ window.clearSearch = function() {
 
 // ── DATA LOAD ──
 async function loadAllContent() {
-  const [
-    { data: imagePosts },
-    { data: allPostsForSearch },
-    { data: profiles },
-    { data: games }
-  ] = await Promise.all([
-    // Default Explore view: image-only posts
+  // Use the current posts schema used by Feed: author_id + media[] + status.
+  // The legacy Explore query expected username/image_url columns that no longer
+  // exist on posts, which silently produced an empty discovery page.
+  const [postsRes, profilesRes, gamesRes] = await Promise.all([
     window.supabaseClient
       .from('posts')
-      .select('id, user_id, username, display_name, content, image_url, likes, created_at')
-      .not('image_url', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(500),
-    // Search superset: ALL posts (image + text-only)
-    window.supabaseClient
-      .from('posts')
-      .select('id, user_id, username, display_name, content, image_url, likes, created_at')
+      .select('*')
+      .eq('status', 'published')
       .order('created_at', { ascending: false })
       .limit(500),
     window.supabaseClient
@@ -538,18 +529,54 @@ async function loadAllContent() {
       .eq('active', true)
   ]);
 
-  allPosts = allPostsForSearch || imagePosts || [];
-  allProfiles = profiles || [];
-  allGames = games || [];
+  if (postsRes.error) {
+    console.error('[Explore] Could not load posts:', postsRes.error);
+    window.showToast?.('Explore could not load posts: ' + postsRes.error.message, 'error');
+  }
+  if (profilesRes.error) console.error('[Explore] Could not load profiles:', profilesRes.error);
+  if (gamesRes.error) console.error('[Explore] Could not load games:', gamesRes.error);
 
-  // Enrich posts with pfp
-  const pfpByUsername = {};
-  allProfiles.forEach(p => { if (p.pfp_url) pfpByUsername[p.username] = p.pfp_url; });
-  allPosts.forEach(p => { if (pfpByUsername[p.username]) p.pfp_url = pfpByUsername[p.username]; });
+  const profiles = profilesRes.data || [];
+  const profileById = new Map(profiles.map(profile => [profile.id, profile]));
+  const posts = (postsRes.data || []).map(post => {
+    const author = profileById.get(post.author_id) || {};
+    const media = Array.isArray(post.media) ? post.media : [];
+    const image = media.find(item => item && item.type === 'image' && item.url)
+      || media.find(item => item && item.url);
+    return {
+      ...post,
+      user_id: post.author_id,
+      username: author.username || 'member',
+      display_name: author.display_name || author.username || 'Member',
+      pfp_url: author.pfp_url || null,
+      verified: !!author.verified,
+      image_url: image?.url || null,
+      likes: Number(post.likes) || 0
+    };
+  });
 
-  const searchPosts = allPostsForSearch || [];
-  searchPosts.forEach(p => { if (pfpByUsername[p.username]) p.pfp_url = pfpByUsername[p.username]; });
-  window._allSearchablePosts = searchPosts;
+  // Resolve real like totals for discovery ranking and card metadata.
+  if (posts.length) {
+    const postIds = posts.map(post => post.id);
+    const likesRes = await window.supabaseClient
+      .from('likes')
+      .select('post_id')
+      .in('post_id', postIds);
+    if (likesRes.error) {
+      console.warn('[Explore] Like counts unavailable:', likesRes.error);
+    } else {
+      const likeCounts = new Map();
+      (likesRes.data || []).forEach(row => {
+        likeCounts.set(row.post_id, (likeCounts.get(row.post_id) || 0) + 1);
+      });
+      posts.forEach(post => { post.likes = likeCounts.get(post.id) || 0; });
+    }
+  }
+
+  allPosts = posts;
+  allProfiles = profiles;
+  allGames = gamesRes.data || [];
+  window._allSearchablePosts = posts;
 }
 
 // ── BUILD COMBINED RESULTS ──
