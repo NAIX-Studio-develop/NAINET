@@ -87,7 +87,7 @@ if ('serviceWorker' in navigator) {
     <div class="page-header explore-header">
       <div class="page-header-title">
         <h1>Explore</h1>
-        <p id="explore-subtitle">Discover posts, people, and games</p>
+        <p id="explore-subtitle">Find something new. Discover your next favourite.</p>
       </div>
       <button class="profiles-view-toggle" id="view-toggle" onclick="window.toggleViewMode()" title="Switch view">
         <i class="fas fa-list" id="view-toggle-icon"></i>
@@ -118,6 +118,25 @@ if ('serviceWorker' in navigator) {
         <i class="fas fa-gamepad"></i> <span>Games</span>
       </button>
     </div>
+
+    <!-- DISCOVERY CONTROLS -->
+    <section class="explore-discovery" aria-label="Explore discovery">
+      <div class="explore-discovery-heading">
+        <div>
+          <span class="explore-eyebrow">YOUR NEXT DISCOVERY</span>
+          <h2 id="discovery-heading">Explore beyond your feed</h2>
+          <p>Fresh perspectives, new creators, and things you might love.</p>
+        </div>
+        <span class="explore-live-mark"><span></span> LIVE DISCOVERY</span>
+      </div>
+      <nav class="explore-category-nav" aria-label="Explore categories">
+        <button class="explore-category active" data-discovery-filter="all" onclick="window.setExploreMode('all')"><i class="fas fa-compass"></i> For you</button>
+        <button class="explore-category" data-discovery-filter="photos" onclick="window.setExploreMode('photos')"><i class="fas fa-image"></i> Photos</button>
+        <button class="explore-category" data-discovery-filter="text" onclick="window.setExploreMode('text')"><i class="fas fa-align-left"></i> Text</button>
+        <button class="explore-category" data-discovery-filter="people" onclick="window.setExploreMode('people')"><i class="fas fa-users"></i> People</button>
+        <button class="explore-category" data-discovery-filter="games" onclick="window.setExploreMode('games')"><i class="fas fa-gamepad"></i> Games</button>
+      </nav>
+    </section>
 
     <!-- STATUS BAR -->
     <div class="explore-status" id="explore-status">
@@ -519,7 +538,7 @@ async function loadAllContent() {
       .eq('active', true)
   ]);
 
-  allPosts = imagePosts || [];
+  allPosts = allPostsForSearch || imagePosts || [];
   allProfiles = profiles || [];
   allGames = games || [];
 
@@ -1707,6 +1726,169 @@ document.addEventListener('keydown', e => {
     document.getElementById('post-detail-overlay')?.classList.remove('show');
   }
 });
+
+
+// ═══════════════════════════════════════════════════════════
+// ── EXPLORE EXPERIENCE REFRESH (DISCOVERY V4) ──
+// Separate discovery ranking, mixed-media tiles, accessible filters.
+// ═══════════════════════════════════════════════════════════
+let exploreMode = 'all';
+
+window.setExploreMode = function(mode) {
+  exploreMode = ['all','photos','text','people','games'].includes(mode) ? mode : 'all';
+  document.querySelectorAll('[data-discovery-filter]').forEach(button => {
+    const active = button.dataset.discoveryFilter === exploreMode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  currentFilter = exploreMode === 'people' ? 'profiles' : exploreMode === 'games' ? 'games' : 'posts';
+  visibleCount = 0;
+  buildResults();
+};
+
+function stableExploreNoise(value) {
+  let hash = 2166136261;
+  const input = String(value);
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967295;
+}
+
+function rankExplorePosts(posts) {
+  const dayKey = new Date().toISOString().slice(0,10);
+  const scored = posts.map(post => {
+    const ageHours = Math.max(0, (Date.now() - new Date(post.created_at || Date.now()).getTime()) / 3600000);
+    const freshness = 1 / (1 + ageHours / 30);
+    const engagement = Math.log1p(Math.max(0, Number(post.likes) || 0)) / 8;
+    const variety = stableExploreNoise(post.id + ':' + dayKey) * 0.24;
+    return { post, score: freshness * 0.48 + engagement * 0.12 + variety + 0.18 };
+  }).sort((a,b) => b.score - a.score);
+
+  // Creator diversity: avoid filling the first screen with one account.
+  const output = [];
+  const deferred = [];
+  const creatorCounts = new Map();
+  scored.forEach(entry => {
+    const key = entry.post.user_id || entry.post.username || 'unknown';
+    const count = creatorCounts.get(key) || 0;
+    if (count >= 2 && output.length < 40) deferred.push(entry);
+    else {
+      output.push(entry.post);
+      creatorCounts.set(key, count + 1);
+    }
+  });
+  deferred.forEach(entry => output.push(entry.post));
+  return output;
+}
+
+function buildResults() {
+  const q = (searchQuery || '').trim();
+  const results = [];
+  const searchablePosts = window._allSearchablePosts || allPosts || [];
+
+  if (!q) {
+    if (exploreMode === 'people') {
+      allProfiles.forEach(profile => results.push({ type:'profile', data:profile }));
+    } else if (exploreMode === 'games') {
+      allGames.forEach(game => results.push({ type:'game', data:game }));
+    } else {
+      let posts = searchablePosts.filter(post => post && (post.content || post.image_url));
+      if (exploreMode === 'photos') posts = posts.filter(post => !!post.image_url);
+      if (exploreMode === 'text') posts = posts.filter(post => !post.image_url && !!(post.content || '').trim());
+      rankExplorePosts(posts).forEach(post => results.push({ type:'post', data:post }));
+    }
+  } else {
+    const posts = searchablePosts.filter(post =>
+      (post.content || '').toLowerCase().includes(q) ||
+      (post.username || '').toLowerCase().includes(q) ||
+      (post.display_name || '').toLowerCase().includes(q)
+    );
+    const profiles = allProfiles.filter(profile =>
+      (profile.username || '').toLowerCase().includes(q) ||
+      (profile.display_name || '').toLowerCase().includes(q) ||
+      (profile.bio || '').toLowerCase().includes(q)
+    );
+    const games = allGames.filter(game =>
+      (game.title || '').toLowerCase().includes(q) ||
+      (game.description || '').toLowerCase().includes(q) ||
+      (game.category || '').toLowerCase().includes(q)
+    );
+    if (currentFilter === 'posts') posts.forEach(post => results.push({type:'post',data:post}));
+    if (currentFilter === 'profiles') profiles.forEach(profile => results.push({type:'profile',data:profile}));
+    if (currentFilter === 'games') games.forEach(game => results.push({type:'game',data:game}));
+  }
+
+  combinedResults = results;
+  visibleCount = 0;
+  renderInitialPage();
+}
+
+function buildExplorePostCard(post) {
+  const card = document.createElement('article');
+  const hasImage = !!post.image_url;
+  card.className = 'explore-card explore-card-post' + (hasImage ? ' has-media' : ' is-text');
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-label','Open post by ' + (post.display_name || post.username || 'user'));
+
+  if (hasImage) {
+    const img = document.createElement('img');
+    img.src = post.image_url;
+    img.alt = (post.content || 'Post image').slice(0,140);
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onerror = () => { card.classList.add('media-failed'); img.remove(); };
+    card.appendChild(img);
+  } else {
+    const textPanel = document.createElement('div');
+    textPanel.className = 'explore-text-art';
+    const quote = document.createElement('span');
+    quote.className = 'explore-text-mark';
+    quote.textContent = '“';
+    const content = document.createElement('p');
+    content.textContent = (post.content || 'A new thought from the community').trim();
+    textPanel.append(quote,content);
+    card.appendChild(textPanel);
+  }
+
+  const shade = document.createElement('div');
+  shade.className = 'explore-card-shade';
+  card.appendChild(shade);
+
+  const meta = document.createElement('div');
+  meta.className = 'explore-card-meta';
+  const avatar = window.buildAvatar(post.username, post.pfp_url, 30, 'explore-card-av');
+  const author = document.createElement('span');
+  author.className = 'explore-card-name';
+  author.textContent = post.display_name || post.username || 'NETBASHI user';
+  meta.append(avatar,author);
+  const likes = document.createElement('span');
+  likes.className = 'explore-card-likes';
+  likes.innerHTML = '<i class="fas fa-heart" aria-hidden="true"></i> ' + (Number(post.likes) || 0);
+  meta.appendChild(likes);
+  card.appendChild(meta);
+
+  const excerpt = document.createElement('p');
+  excerpt.className = 'explore-card-excerpt';
+  excerpt.textContent = (post.content || '').trim();
+  card.appendChild(excerpt);
+
+  const open = () => openPostDetail(post.id);
+  card.addEventListener('click',open);
+  card.addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+  });
+  return card;
+}
+
+function updateCount() {
+  const total = combinedResults.length;
+  const label = total === 1 ? 'discovery' : 'discoveries';
+  document.getElementById('explore-count').textContent =
+    total === 0 ? 'No results' : visibleCount + ' of ' + total + ' ' + label;
+}
 
 // ── PAGE INIT ──
 async function pageInit() {
