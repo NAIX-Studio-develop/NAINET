@@ -292,6 +292,8 @@ window.markAllNotificationsRead = async function() {
   }
 };
 
+// Define the complete loading sequence BEFORE shared.js starts initPage().
+// shared.js advances the shared stages (theme/auth/profile/PFP/background/online/ads).
 function definePageSteps() {
   defineLoadingSteps([
     { id: 'theme', label: 'Loading theme...', technical: 'Applying saved theme preferences' },
@@ -299,21 +301,15 @@ function definePageSteps() {
     { id: 'profile', label: 'Loading profile...', technical: 'Fetching your account' },
     { id: 'pfp', label: 'Loading avatars...', technical: 'Preparing profile pictures' },
     { id: 'notifications', label: 'Loading notifications...', technical: 'Fetching your notifications' },
-    { id: 'online', label: 'Checking online status...', technical: 'Finishing page setup' },
-    { id: 'ready', label: 'Done!', technical: 'Notifications ready' }
+    { id: 'background', label: 'Preparing NETBASHI...', technical: 'Starting background services' },
+    { id: 'online', label: 'Checking online status...', technical: 'Updating online and unread counts' },
+    { id: 'ads', label: 'Finishing up...', technical: 'Preparing page extras' }
   ]);
 }
+definePageSteps();
 
 async function pageInit() {
-  definePageSteps();
-  nextLoadingStep(); // theme
-  nextLoadingStep(); // auth
-  nextLoadingStep(); // profile
-  nextLoadingStep(); // pfp
-  nextLoadingStep(); // notifications
   await loadNotifications();
-  nextLoadingStep(); // online
-  nextLoadingStep(); // ready
   setupNotificationPageRealtime();
   document.addEventListener('visibilitychange', handleNotificationVisibility);
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
