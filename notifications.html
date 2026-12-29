@@ -51,7 +51,7 @@ let notificationUnreadCount = 0;
 let notificationRefreshTimer = null;
 let notificationRefreshBusy = false;
 let notificationRefreshPending = false;
-let notificationRealtimeChannel = null;
+let notificationPageRealtimeChannel = null;
 
 function notificationLabel(type) {
   const labels = {
@@ -153,8 +153,8 @@ async function loadNotifications() {
 function setupNotificationPageRealtime() {
   const userId = window.session?.user?.id;
   if (!userId) return;
-  if (notificationRealtimeChannel) window.supabaseClient.removeChannel(notificationRealtimeChannel);
-  notificationRealtimeChannel = window.supabaseClient
+  if (notificationPageRealtimeChannel) window.supabaseClient.removeChannel(notificationPageRealtimeChannel);
+  notificationPageRealtimeChannel = window.supabaseClient
     .channel('notification-page-' + userId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'recipient_id=eq.' + userId }, () => {
       loadNotifications();
@@ -327,9 +327,9 @@ if (document.readyState === 'loading') {
 window.addEventListener('beforeunload', () => {
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
   document.removeEventListener('visibilitychange', handleNotificationVisibility);
-  if (notificationRealtimeChannel) {
-    window.supabaseClient.removeChannel(notificationRealtimeChannel);
-    notificationRealtimeChannel = null;
+  if (notificationPageRealtimeChannel) {
+    window.supabaseClient.removeChannel(notificationPageRealtimeChannel);
+    notificationPageRealtimeChannel = null;
   }
 });
 </script>
