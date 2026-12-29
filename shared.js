@@ -57,6 +57,7 @@ function getActivePageKey() {
   const page = file.replace(/\.html$/i, '').toLowerCase();
   if (page === '' || page === 'index') return 'home';
   if (page === 'chat') return 'chat';
+  if (page === 'wallet') return 'wallet';
   if (page === 'search') return 'search';
   if (page === 'bloxdio') return 'bloxdio';
   if (page === 'games') return 'games';
@@ -786,7 +787,7 @@ function stopChatUnreadRealtime() {
   }
 }
 
-// ── CEIN BALANCE IN DROPDOWN ──
+// ── QUARK BALANCE IN DROPDOWN ──
 async function loadQuarkBalance() {
   if (!session) return;
   try {
@@ -802,7 +803,7 @@ async function loadQuarkBalance() {
   }
 }
 
-// ── DAILY LOGIN CEIN CLAIM ──
+// ── DAILY LOGIN QUARK CLAIM ──
 // Runs once per page load. Idempotent server-side.
 // Only shows a toast on the feed page (so it doesn't spam every page).
 async function claimDailyLoginQuarks() {
@@ -815,7 +816,7 @@ async function claimDailyLoginQuarks() {
     }
 
     if (data && data.ok) {
-      // Refresh the CEIN balance shown in the dropdown
+      // Refresh the Quark balance shown in the dropdown
       await loadQuarkBalance();
 
       // Toast only on the feed page
@@ -1056,6 +1057,10 @@ async function updateStreak() {
     if (!data?.ok) throw new Error(data?.error || 'Streak update was rejected');
     currentUser.streak = Number(data.streak) || 0;
     currentUser.last_active_date = data.last_active_date || currentUser.last_active_date;
+    if (Number(data.bonus) > 0) {
+      showToast(`🔥 ${currentUser.streak}-day streak! +${data.bonus} QUARK`, 'success');
+      await loadQuarkBalance();
+    }
     const streakEl = document.getElementById('dd-streak-count');
     if (streakEl) streakEl.textContent = currentUser.streak;
   } catch (e) {
@@ -1188,7 +1193,7 @@ async function initPage(pageInitFn) {
 
       }
 
-      // ── CEIN: DAILY LOGIN CLAIM ──
+      // ── QUARK: DAILY LOGIN CLAIM ──
       // Server-side idempotent. Silent if already claimed.
       try { await claimDailyLoginQuarks(); } catch (e) { console.error('claimDailyLoginQuarks failed:', e); }
     }
