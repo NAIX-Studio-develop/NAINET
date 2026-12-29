@@ -1091,6 +1091,7 @@ function throttle(fn, limit = 300) {
 
 // ── BACKGROUND TASKS ──
 let _backgroundInterval = null;
+let _lastQuarkBalanceRefresh = 0;
 
 function startBackgroundTasks() {
   if (_backgroundInterval) return;
@@ -1112,6 +1113,10 @@ function startBackgroundTasks() {
     loadOnlineCount();
     loadNotifCount();
     loadChatUnreadCount();
+    if (Date.now() - _lastQuarkBalanceRefresh >= 30000) {
+      _lastQuarkBalanceRefresh = Date.now();
+      loadQuarkBalance();
+    }
   }, 10000);
 }
 
