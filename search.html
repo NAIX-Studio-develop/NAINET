@@ -751,6 +751,75 @@ window.clearSearch = function() {
   buildResults();
 };
 
+function buildExploreProfileCard(profile) {
+  const card = document.createElement('article');
+  card.className = 'explore-card explore-card-profile';
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  const avatar = window.buildAvatar(profile.username, profile.pfp_url, 68, 'explore-profile-av');
+  const name = document.createElement('div');
+  name.className = 'explore-profile-name';
+  name.textContent = profile.display_name || profile.username || 'NETBASHI user';
+  const username = document.createElement('div');
+  username.className = 'explore-profile-username';
+  username.textContent = '@' + (profile.username || '');
+  const bio = document.createElement('p');
+  bio.className = 'explore-profile-bio';
+  bio.textContent = profile.bio || 'Discover this community member.';
+  const stats = document.createElement('div');
+  stats.className = 'explore-profile-stats';
+  stats.textContent = (Number(profile.follower_count) || 0).toLocaleString() + ' followers';
+  card.append(avatar,name,username,bio,stats);
+  const open = () => { pushProfileUrl(profile.username); showProfileView(profile.username); };
+  card.addEventListener('click',open);
+  card.addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+  });
+  return card;
+}
+
+function buildExplorePostRow(post) {
+  const row = document.createElement('article');
+  row.className = 'explore-row explore-row-post';
+  const avatar = window.buildAvatar(post.username, post.pfp_url, 38, 'explore-row-av');
+  const body = document.createElement('div');
+  body.className = 'explore-row-body';
+  const name = document.createElement('div');
+  name.className = 'explore-row-name';
+  name.textContent = post.display_name || post.username || 'NETBASHI user';
+  const text = document.createElement('div');
+  text.className = 'explore-row-text';
+  text.textContent = (post.content || (post.image_url ? 'Shared a photo' : 'Shared a post')).slice(0,180);
+  body.append(name,text);
+  row.append(avatar,body);
+  if (post.image_url) {
+    const thumb = document.createElement('div');
+    thumb.className = 'explore-row-thumb';
+    thumb.style.backgroundImage = 'url("' + String(post.image_url).replace(/"/g,'%22') + '")';
+    row.appendChild(thumb);
+  }
+  row.addEventListener('click',() => openPostDetail(post.id));
+  return row;
+}
+
+function buildExploreProfileRow(profile) {
+  const row = document.createElement('article');
+  row.className = 'explore-row explore-row-profile';
+  const avatar = window.buildAvatar(profile.username, profile.pfp_url, 38, 'explore-row-av');
+  const body = document.createElement('div');
+  body.className = 'explore-row-body';
+  const name = document.createElement('div');
+  name.className = 'explore-row-name';
+  name.textContent = profile.display_name || profile.username || 'NETBASHI user';
+  const sub = document.createElement('div');
+  sub.className = 'explore-row-text';
+  sub.textContent = '@' + (profile.username || '') + (profile.bio ? ' · ' + profile.bio.slice(0,90) : '');
+  body.append(name,sub);
+  row.append(avatar,body);
+  row.addEventListener('click',() => { pushProfileUrl(profile.username); showProfileView(profile.username); });
+  return row;
+}
+
 function updateCount() {
   const total = combinedResults.length;
   document.getElementById('explore-count').textContent =
