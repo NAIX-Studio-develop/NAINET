@@ -291,16 +291,19 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-</main>
-
-<div class="post-detail-overlay" id="post-detail-overlay" onclick="window.closePostDetail(event)">
-  <div class="post-detail-card" onclick="event.stopPropagation()">
-    <button class="post-detail-close" onclick="window.closePostDetail()">
-      <i class="fas fa-times"></i>
+  <!-- ═══════════════════════════════════════════════════════════
+       VIEW: FULL POST (when ?p=post-id in URL)
+       ═══════════════════════════════════════════════════════════ -->
+  <section id="view-post" class="post-page-view" style="display:none;" aria-live="polite">
+    <button class="profile-back-btn post-page-back" onclick="window.backFromPost()">
+      <i class="fas fa-arrow-left"></i> Back
     </button>
-    <div id="post-detail-body"></div>
-  </div>
-</div>
+    <div id="post-page-content" class="post-page-content">
+      <div class="loading-spin-ring" style="margin:60px auto;"></div>
+    </div>
+  </section>
+
+</main>
 
 <div id="app-downbar"></div>
 <div id="app-downbar-more"></div>
@@ -354,42 +357,60 @@ function definePageSteps() {
 
 // ── ROUTING ──
 function getProfileFromUrl() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get('u');
+  return new URLSearchParams(window.location.search).get('u');
 }
-
+function getPostFromUrl() {
+  return new URLSearchParams(window.location.search).get('p');
+}
 function pushProfileUrl(username) {
   const newPath = username ? `/search?u=${encodeURIComponent(username)}` : '/search';
   if (window.location.pathname + window.location.search !== newPath) {
     history.pushState({ u: username }, '', newPath);
   }
 }
-
+function pushPostUrl(postId) {
+  const newPath = postId ? `/search?p=${encodeURIComponent(postId)}` : '/search';
+  if (window.location.pathname + window.location.search !== newPath) {
+    history.pushState({ p: postId }, '', newPath);
+  }
+}
 window.addEventListener('popstate', () => {
-  const u = getProfileFromUrl();
-  if (u) showProfileView(u);
+  const postId = getPostFromUrl();
+  const username = getProfileFromUrl();
+  if (postId) showPostView(postId);
+  else if (username) showProfileView(username);
   else showExploreView();
 });
-
 function showExploreView() {
   document.getElementById('view-explore').style.display = '';
   document.getElementById('view-profile').style.display = 'none';
+  document.getElementById('view-post').style.display = 'none';
   document.body.dataset.pageTitle = 'Explore';
   document.title = 'NETBASHI — Explore';
 }
-
 function showProfileView(username) {
   document.getElementById('view-explore').style.display = 'none';
   document.getElementById('view-profile').style.display = '';
+  document.getElementById('view-post').style.display = 'none';
+  document.body.dataset.pageTitle = 'Profile';
   loadProfilePage(username);
 }
-
-window.backToExplore = function() {  // keep old name — button still calls this
+function showPostView(postId) {
+  document.getElementById('view-explore').style.display = 'none';
+  document.getElementById('view-profile').style.display = 'none';
+  document.getElementById('view-post').style.display = '';
+  document.body.dataset.pageTitle = 'Post';
+  document.title = 'NETBASHI — Post';
+  loadPostPage(postId);
+}
+window.backToExplore = function() {
   pushProfileUrl(null);
   showExploreView();
 };
-
-// Alias for clarity
+window.backFromPost = function() {
+  pushPostUrl(null);
+  showExploreView();
+};
 window.backToSearch = window.backToExplore;
 
 // ── VIEW MODE ──
@@ -1810,136 +1831,199 @@ window.switchProfileTab = function(tab) {
   if (tab === 'followers') loadFollowList('followers');
 };
 
-async function openPostDetail(postId) {
-  const overlay = document.getElementById('post-detail-overlay');
-  const body = document.getElementById('post-detail-body');
-  body.innerHTML = '<div class="loading-spin-ring" style="margin:60px auto;"></div>';
-  overlay.classList.add('show');
+function renderPostRichText(rawText) {
+  if (!rawText) return '';
+  let value = window.escapeHTML(rawText);
+  value = value.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, (match, label, url) => {
+    const safeUrl = /^https?:\\/\\//i.test(url) ? url : '';
+    return safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>` : match;
+  });
+  value = value.replace(/~~([^~]+)~~/g, '<s>$1</s>');
+  value = value.replace(/__([^_]+)__/g, '<u>$1</u>');
+  value = value.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');
+  value = value.replace(/\\*([^*]+)\\*/g, '<em>$1</em>');
+  value = value.replace(/###([^#\\n]+)###/g, '<span class="sz-huge">$1</span>');
+  value = value.replace(/##([^#\\n]+)##/g, '<span class="sz-large">$1</span>');
+  value = value.replace(/#([^#\\n]+)#/g, '<span class="sz-small">$1</span>');
+  value = value.replace(/(^|[\\s(])#([a-zA-Z0-9_]{1,50})\\b/g, (match, prefix, slug) =>
+    prefix + '<a class="post-hashtag" href="/search?q=%23' + encodeURIComponent(slug.toLowerCase()) + '">#' + slug + '</a>');
+  return value.replace(/\\n/g, '<br>');
+}
+
+async function loadPostPage(postId) {
+  const container = document.getElementById('post-page-content');
+  if (!container) return;
+  container.innerHTML = '<div class="loading-spin-ring" style="margin:60px auto;"></div>';
 
   try {
     const { data: post, error } = await window.supabaseClient
-      .from('posts')
-      .select('*')
-      .eq('id', postId)
-      .maybeSingle();
-
-    if (error || !post) {
-      body.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">Post not found</div>';
+      .from('posts').select('*').eq('id', postId).maybeSingle();
+    if (error || !post || (post.status && post.status !== 'published')) {
+      container.innerHTML = '<div class="post-page-state"><i class="fas fa-file-circle-question"></i><h2>Post not found</h2><p>This post may have been removed or is unavailable.</p></div>';
       return;
     }
 
-    const myId = window.session?.user?.id;
-    const isOwn = myId === post.user_id;
-
-    const [likesRes, myLikeRes, commentsRes] = await Promise.all([
+    const [authorRes, likesRes, myLikeRes, commentsRes] = await Promise.all([
+      window.supabaseClient.from('profiles')
+        .select('id, username, display_name, pfp_url, verified, is_private')
+        .eq('id', post.author_id).maybeSingle(),
       window.supabaseClient.from('likes').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
-      myId ? window.supabaseClient.from('likes').select('post_id').eq('post_id', postId).eq('user_id', myId).maybeSingle() : Promise.resolve({ data: null }),
-      window.supabaseClient.from('comments').select('post_id', { count: 'exact', head: true }).eq('post_id', postId),
+      window.session?.user?.id
+        ? window.supabaseClient.from('likes').select('post_id').eq('post_id', postId).eq('user_id', window.session.user.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      window.supabaseClient.from('comments').select('post_id', { count: 'exact', head: true }).eq('post_id', postId)
     ]);
 
+    const author = authorRes.data || {};
+    const myId = window.session?.user?.id;
+    const isOwn = !!myId && myId === post.author_id;
+    const isLiked = !!myLikeRes.data;
     const likeCount = likesRes.count || 0;
     const commentCount = commentsRes.count || 0;
-    const isLiked = !!myLikeRes.data;
+    const mediaItems = Array.isArray(post.media) ? post.media : [];
+    const imageItem = mediaItems.find(item => item?.type === 'image' && item.url)
+      || mediaItems.find(item => item?.url && (!item.type || item.type === 'image'));
+    const videoItem = mediaItems.find(item => item?.type === 'video' && item.url);
+    const legacyImage = post.image_url || null;
+    const displayName = author.display_name || author.username || 'NETBASHI member';
+    const username = author.username || 'member';
+    const avatar = window.buildAvatar(username, author.pfp_url, 44, 'post-page-avatar');
 
-    body.innerHTML = '';
+    container.innerHTML = '';
+    const panel = document.createElement('article');
+    panel.className = 'post-page-card';
 
-    const author = document.createElement('div');
-    author.className = 'post-detail-author';
-    const displayName = post.display_name || post.username;
-    const pfp = post.pfp_url || window.pfpCache?.[post.username];
-    author.innerHTML = `
-      <div class="post-detail-avatar" style="${pfp ? `background-image:url('${window.escapeHTML(pfp)}');background-size:cover;background-position:center;` : ''}">${pfp ? '' : window.escapeHTML((post.username?.[0] || '?').toUpperCase())}</div>
-      <div>
-        <div class="post-detail-name">${window.escapeHTML(displayName)}</div>
-        <div class="post-detail-time">${window.timeAgo(post.created_at)}</div>
-      </div>
-    `;
-    body.appendChild(author);
+    const header = document.createElement('header');
+    header.className = 'post-page-author';
+    header.appendChild(avatar);
+    const identity = document.createElement('div');
+    identity.className = 'post-page-identity';
+    const name = document.createElement('button');
+    name.className = 'post-page-author-name';
+    name.textContent = displayName;
+    name.onclick = () => {
+      pushProfileUrl(username);
+      showProfileView(username);
+    };
+    const handle = document.createElement('div');
+    handle.className = 'post-page-handle';
+    handle.textContent = '@' + username + ' · ' + (window.timeAgo(post.created_at) || '');
+    identity.append(name, handle);
+    header.appendChild(identity);
+    if (author.verified) {
+      const verified = document.createElement('i');
+      verified.className = 'fas fa-circle-check post-page-verified';
+      verified.title = 'Verified';
+      header.appendChild(verified);
+    }
+    panel.appendChild(header);
 
     if (post.content) {
-      const textEl = document.createElement('div');
-      textEl.className = 'post-detail-text rich';
-      textEl.textContent = post.content;
-      body.appendChild(textEl);
+      const textBlock = document.createElement('div');
+      textBlock.className = 'post-detail-text rich post-page-rich';
+      textBlock.innerHTML = renderPostRichText(post.content);
+      panel.appendChild(textBlock);
     }
 
-    if (post.image_url) {
-      const imgEl = document.createElement('img');
-      imgEl.className = 'post-detail-image';
-      imgEl.src = post.image_url;
-      imgEl.loading = 'lazy';
-      imgEl.onerror = () => imgEl.remove();
-      body.appendChild(imgEl);
+    if (imageItem?.url || legacyImage) {
+      const mediaWrap = document.createElement('div');
+      mediaWrap.className = 'post-page-media';
+      const image = document.createElement('img');
+      image.src = imageItem?.url || legacyImage;
+      image.alt = 'Post image';
+      image.loading = 'eager';
+      image.decoding = 'async';
+      image.onerror = () => mediaWrap.remove();
+      mediaWrap.appendChild(image);
+      panel.appendChild(mediaWrap);
+    } else if (videoItem?.url) {
+      const mediaWrap = document.createElement('div');
+      mediaWrap.className = 'post-page-media';
+      const video = document.createElement('video');
+      video.src = videoItem.url;
+      video.controls = true;
+      video.preload = 'metadata';
+      video.playsInline = true;
+      mediaWrap.appendChild(video);
+      panel.appendChild(mediaWrap);
     }
 
     const actions = document.createElement('div');
-    actions.className = 'post-detail-actions';
-
+    actions.className = 'post-detail-actions post-page-actions';
     const likeBtn = document.createElement('button');
     likeBtn.className = 'post-detail-action' + (isLiked ? ' liked' : '');
-    likeBtn.innerHTML = `<i class="fas fa-heart"></i> <span class="pd-like-count">${likeCount}</span>`;
+    likeBtn.innerHTML = '<i class="fas fa-heart"></i> <span class="pd-like-count">' + likeCount + '</span>';
     likeBtn.onclick = async () => {
       if (!myId) { window.showToast('Log in first', 'error'); return; }
       if (window.guardPendingAction('like posts')) return;
-      const liked = likeBtn.classList.contains('liked');
-      const countEl = likeBtn.querySelector('.pd-like-count');
-      const current = parseInt(countEl.textContent) || 0;
-
-      likeBtn.classList.toggle('liked', !liked);
-      countEl.textContent = liked ? Math.max(0, current - 1) : current + 1;
-
-      if (liked) {
-        const { error } = await window.supabaseClient
-          .from('likes').delete().eq('post_id', postId).eq('user_id', myId);
-        if (error) {
-          likeBtn.classList.add('liked');
-          countEl.textContent = current;
-        }
-      } else {
-        const { error } = await window.supabaseClient
-          .from('likes').insert({ post_id: postId, user_id: myId });
-        if (error && error.code !== '23505') {
-          likeBtn.classList.remove('liked');
-          countEl.textContent = current;
-        }
+      const wasLiked = likeBtn.classList.contains('liked');
+      const count = likeBtn.querySelector('.pd-like-count');
+      const previous = Number(count.textContent) || 0;
+      likeBtn.classList.toggle('liked', !wasLiked);
+      count.textContent = wasLiked ? Math.max(0, previous - 1) : previous + 1;
+      const result = wasLiked
+        ? await window.supabaseClient.from('likes').delete().eq('post_id', postId).eq('user_id', myId)
+        : await window.supabaseClient.from('likes').insert({ post_id: postId, user_id: myId });
+      if (result.error && result.error.code !== '23505') {
+        likeBtn.classList.toggle('liked', wasLiked);
+        count.textContent = previous;
+        window.showToast('Could not update like', 'error');
       }
     };
     actions.appendChild(likeBtn);
+    const comments = document.createElement('span');
+    comments.className = 'post-detail-action post-page-comment-count';
+    comments.innerHTML = '<i class="fas fa-comment"></i> ' + commentCount;
+    actions.appendChild(comments);
 
-    const commentBtn = document.createElement('button');
-    commentBtn.className = 'post-detail-action';
-    commentBtn.innerHTML = `<i class="fas fa-comment"></i> <span class="pd-comment-count">${commentCount}</span>`;
-    actions.appendChild(commentBtn);
+    const shareBtn = document.createElement('button');
+    shareBtn.className = 'post-detail-action';
+    shareBtn.innerHTML = '<i class="fas fa-share"></i> Share';
+    shareBtn.onclick = async () => {
+      const url = window.location.origin + '/search?p=' + encodeURIComponent(postId);
+      try {
+        if (navigator.share) await navigator.share({ title: 'NETBASHI post', url });
+        else { await navigator.clipboard.writeText(url); window.showToast('Post link copied', 'success'); }
+      } catch (shareError) {
+        if (shareError?.name !== 'AbortError') window.showToast('Could not share this post', 'error');
+      }
+    };
+    actions.appendChild(shareBtn);
 
     if (isOwn) {
-      const delBtn = document.createElement('button');
-      delBtn.className = 'post-detail-action danger';
-      delBtn.innerHTML = '<i class="fas fa-trash"></i>';
-      delBtn.onclick = async () => {
-        if (!confirm('Delete this post? No undo.')) return;
-        const { error } = await window.supabaseClient
-          .from('posts').delete().eq('id', postId).eq('user_id', myId);
-        if (error) {
-          window.showToast('Delete failed: ' + error.message, 'error');
-          return;
-        }
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'post-detail-action danger';
+      deleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+      deleteBtn.onclick = async () => {
+        if (!confirm('Delete this post? This cannot be undone.')) return;
+        const { error: deleteError } = await window.supabaseClient.from('posts').delete()
+          .eq('id', postId).eq('author_id', myId);
+        if (deleteError) { window.showToast('Delete failed: ' + deleteError.message, 'error'); return; }
         window.showToast('Post deleted', 'success');
-        window.closePostDetail();
+        pushPostUrl(null);
+        showExploreView();
       };
-      actions.appendChild(delBtn);
+      actions.appendChild(deleteBtn);
     }
-
-    body.appendChild(actions);
-  } catch (e) {
-    console.error('openPostDetail:', e);
-    body.innerHTML = '<div style="padding:40px;text-align:center;color:var(--danger)">Something went wrong</div>';
+    panel.appendChild(actions);
+    container.appendChild(panel);
+  } catch (error) {
+    console.error('[Explore post page]', error);
+    container.innerHTML = '<div class="post-page-state"><i class="fas fa-triangle-exclamation"></i><h2>Could not load post</h2><p>Please refresh and try again.</p></div>';
   }
 }
 
-window.closePostDetail = function(e) {
-  if (e && e.target && e.target.id !== 'post-detail-overlay') return;
-  document.getElementById('post-detail-overlay').classList.remove('show');
+async function openPostDetail(postId) {
+  pushPostUrl(postId);
+  showPostView(postId);
+}
+window.closePostDetail = function() {
+  window.backFromPost();
 };
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && getPostFromUrl()) window.backFromPost();
+});
 
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
@@ -2131,12 +2215,11 @@ async function pageInit() {
   setupInfiniteScroll();
 
   // Route
+  const postId = getPostFromUrl();
   const u = getProfileFromUrl();
-  if (u) {
-    showProfileView(u);
-  } else {
-    showExploreView();
-  }
+  if (postId) showPostView(postId);
+  else if (u) showProfileView(u);
+  else showExploreView();
 
   // Resolve the header "My Profile" dropdown link to this user's actual profile.
   // Before this line runs, the link is just "/search" (safe fallback).
