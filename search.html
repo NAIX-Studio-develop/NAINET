@@ -700,6 +700,57 @@ function renderVisibleItems() {
   });
 }
 
+window.debouncedSearch = function() {
+  const input = document.getElementById('search-input');
+  const query = input.value.trim();
+  const clear = document.getElementById('search-clear');
+  const pills = document.getElementById('explore-pills');
+  const discovery = document.querySelector('.explore-discovery');
+  if (clear) clear.style.display = query ? 'flex' : 'none';
+  if (pills) pills.style.display = query ? 'flex' : 'none';
+  if (discovery) discovery.style.display = query ? 'none' : '';
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => {
+    searchQuery = query.toLowerCase();
+    if (!searchQuery) {
+      exploreMode = 'all';
+      currentFilter = 'posts';
+      document.querySelectorAll('[data-discovery-filter]').forEach(button => {
+        const active = button.dataset.discoveryFilter === 'all';
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.explore-pill').forEach(button => {
+        button.classList.toggle('active', button.dataset.filter === 'posts');
+      });
+    }
+    buildResults();
+  }, 260);
+};
+
+window.clearSearch = function() {
+  const input = document.getElementById('search-input');
+  if (input) input.value = '';
+  searchQuery = '';
+  exploreMode = 'all';
+  currentFilter = 'posts';
+  const clear = document.getElementById('search-clear');
+  const pills = document.getElementById('explore-pills');
+  const discovery = document.querySelector('.explore-discovery');
+  if (clear) clear.style.display = 'none';
+  if (pills) pills.style.display = 'none';
+  if (discovery) discovery.style.display = '';
+  document.querySelectorAll('[data-discovery-filter]').forEach(button => {
+    const active = button.dataset.discoveryFilter === 'all';
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.explore-pill').forEach(button => {
+    button.classList.toggle('active', button.dataset.filter === 'posts');
+  });
+  buildResults();
+};
+
 function updateCount() {
   const total = combinedResults.length;
   document.getElementById('explore-count').textContent =
