@@ -792,7 +792,7 @@ window.debouncedSearch = function() {
         const { data, error } = await window.supabaseClient
           .from('profiles')
           .select('id, username, display_name, pfp_url, bio, is_private, verified, follower_count, following_count, last_seen, roles, created_at')
-          .eq('username', username)
+          .ilike('username', username)
           .maybeSingle();
         if (requestId !== profileSearchRequest) return;
         if (error) console.error('[Explore] Exact username lookup failed:', error);
