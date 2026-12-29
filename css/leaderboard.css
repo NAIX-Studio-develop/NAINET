@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════
-   CESC HUB — LEADERBOARD PAGE STYLES
+   NETBASHI — LEADERBOARD PAGE STYLES
    ═══════════════════════════════════════════════════════════ */
 
 /* ── TABS ── */
@@ -396,4 +396,45 @@
     gap: 5px;
   }
   .lb-subtab i { font-size: 0.68rem; }
+}
+
+/* ── GUEST VIEW ── */
+.guest-login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 15px;
+  border-radius: 9px;
+  background: var(--neon);
+  color: #07111f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.guest-login-link:hover { filter: brightness(1.08); }
+
+body.guest-view .header-online-status,
+body.guest-view .top-header .profile-chip,
+body.guest-view .top-header a[href*="/notifications"],
+body.guest-view .sidebar .nav-item[href*="/chat"],
+body.guest-view .sidebar .nav-item[href*="/games"],
+body.guest-view .sidebar .nav-item[href*="/wallet"],
+body.guest-view .sidebar .nav-item[href*="/settings"],
+body.guest-view .sidebar .nav-item[href*="/download"],
+body.guest-view .sidebar .nav-item[href*="/notifications"],
+body.guest-view .downbar-item[href*="/chat"],
+body.guest-view .downbar-item[href*="/games"],
+body.guest-view .downbar-more-item[href*="/chat"],
+body.guest-view .downbar-more-item[href*="/games"],
+body.guest-view .downbar-more-item[href*="/wallet"],
+body.guest-view .downbar-more-item[href*="/settings"],
+body.guest-view .downbar-more-item[href*="/download"],
+body.guest-view .downbar-more-item[href*="/notifications"],
+body.guest-view .downbar-more-item.logout {
+  display: none !important;
+}
+
+@media (max-width: 480px) {
+  .guest-login-link { padding: 7px 11px; font-size: 0.76rem; }
 }
