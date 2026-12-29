@@ -548,9 +548,7 @@ async function loadAllContent() {
       .order('created_at', { ascending: false })
       .limit(500),
     window.supabaseClient
-      .from('profiles')
-      .select('id, username, display_name, pfp_url, bio, is_private, verified, follower_count, following_count, last_seen, roles, created_at')
-      .order('created_at', { ascending: false }),
+      .rpc('get_profile_directory'),
     window.supabaseClient
       .from('games')
       .select('id, slug, title, description, thumbnail_url, category, icon, accent_color, plays')
@@ -790,9 +788,7 @@ window.debouncedSearch = function() {
       const username = searchQuery.slice(1).trim();
       if (username && !/\s/.test(username)) {
         const { data, error } = await window.supabaseClient
-          .from('profiles')
-          .select('id, username, display_name, pfp_url, bio, is_private, verified, follower_count, following_count, last_seen, roles, created_at')
-          .ilike('username', username)
+          .rpc('get_profile_directory', { p_username: username })
           .maybeSingle();
         if (requestId !== profileSearchRequest) return;
         if (error) console.error('[Explore] Exact username lookup failed:', error);
@@ -1313,9 +1309,7 @@ async function loadProfilePage(username) {
 
   try {
     const { data: p, error } = await window.supabaseClient
-      .from('profiles')
-      .select('id, username, display_name, bio, pfp_url, roles, is_private, verified, banner_url, links, pinned_post_id, location, follower_count, following_count, created_at, last_seen, streak')
-      .eq('username', username)
+      .rpc('get_profile_directory', { p_username: username })
       .maybeSingle();
 
     if (error || !p) {
