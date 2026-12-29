@@ -183,6 +183,14 @@ function buildLeaderboardRow(rank, person, value, subtitle, isMe, presence = nul
   username.className = 'lb-username';
   username.textContent = '@' + (person.username || 'member');
   info.append(name, username);
+
+  const lastOnline = formatLastOnline(presence);
+  if (lastOnline) {
+    const status = document.createElement('div');
+    status.className = 'lb-last-online' + (lastOnline.online ? ' is-online' : '');
+    status.textContent = lastOnline.text;
+    info.appendChild(status);
+  }
   row.appendChild(info);
 
   const valueWrap = document.createElement('div');
