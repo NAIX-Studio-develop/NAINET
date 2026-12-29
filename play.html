@@ -3,31 +3,31 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-<title>Playing — CESC Hub</title>
+<title>Playing — NETBASHI</title>
 
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="./manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="CESC Hub">
+<meta name="apple-mobile-web-app-title" content="NETBASHI">
 <meta name="theme-color" content="#4a9eff">
-<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/44huzak7q/232a0cec-1d90-4e0b-8377-41d13d78b763.png">
-<link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/44huzak7q/232a0cec-1d90-4e0b-8377-41d13d78b763.png">
+<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
+<link rel="icon" type="image/png" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
-<link rel="stylesheet" href="/shared.css"/>
+<link rel="stylesheet" href="./shared.css"/>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/shared.js"></script>
-<link rel="stylesheet" href="/css/pages/play.css"/>
-<link rel="stylesheet" href="/css/ads.css"/>
-<script src="/js/theme-presets.js"></script>
-<script src="/js/theme-engine.js"></script>
-<script src="/js/ads.js"></script>
+<script src="./shared.js"></script>
+<link rel="stylesheet" href="./css/pages/play.css"/>
+<link rel="stylesheet" href="./css/ads.css"/>
+<script src="./js/theme-presets.js"></script>
+<script src="./js/theme-engine.js"></script>
+<script src="./js/ads.js"></script>
 
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('./sw.js')
       .then(reg => console.log('✅ SW registered'))
       .catch(err => console.log('❌ SW failed:', err));
   });
@@ -87,7 +87,7 @@ if ('serviceWorker' in navigator) {
     <div class="game-not-found-icon"><i class="fas fa-ghost"></i></div>
     <div class="game-not-found-title">Game not found</div>
     <div class="game-not-found-sub">This game may have been removed or the link is broken.</div>
-    <a href="/games" class="btn-back-to-games">
+    <a href="./games.html" class="btn-back-to-games">
       <i class="fas fa-arrow-left"></i> Back to Games
     </a>
   </div>
@@ -97,7 +97,7 @@ if ('serviceWorker' in navigator) {
 
     <!-- Toolbar -->
     <div class="game-toolbar" id="game-toolbar">
-      <a href="/games" class="game-back-btn">
+      <a href="./games.html" class="game-back-btn">
         <i class="fas fa-arrow-left"></i> <span class="game-back-label">Games</span>
       </a>
 
@@ -193,7 +193,7 @@ function definePageSteps() {
 function getSlugFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get('slug');
-  if (fromQuery) return decodeURIComponent(fromQuery);
+  if (fromQuery) return fromQuery;
   const m = window.location.pathname.match(/^\/games\/(.+)$/);
   if (m) return decodeURIComponent(m[1]);
   return null;
@@ -243,7 +243,7 @@ function showGamePage(game) {
   document.getElementById('game-title').textContent = game.title;
   document.getElementById('game-sub').textContent = game.description || game.category;
 
-  document.title = game.title + ' — CESC Hub';
+  document.title = game.title + ' — NETBASHI';
   document.body.dataset.pageTitle = game.title;
 
   // Set the iframe src — this is the only thing that matters
@@ -454,8 +454,15 @@ async function pageInit() {
   flushInterval = setInterval(flushPending, FLUSH_INTERVAL_MS);
   setupTrackingListeners();
 
-  startTracking();
-  resetInactivity();
+  if (window.session) {
+    startTracking();
+    resetInactivity();
+  } else {
+    const total = document.getElementById('gt-total');
+    const session = document.getElementById('gt-session');
+    if (total) total.textContent = 'Sign in to track';
+    if (session) session.textContent = '—';
+  }
 
   updateHUD();
 
