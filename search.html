@@ -340,6 +340,8 @@ let profileCanViewPrivate = false;
 
 let searchTimeout = null;
 let scrollCooldown = false;
+let exactProfileResult = null;
+let profileSearchRequest = 0;
 
 // ── LOADING STEPS ──
 function definePageSteps() {
@@ -763,8 +765,11 @@ window.debouncedSearch = function() {
   if (pills) pills.style.display = query ? 'flex' : 'none';
   if (discovery) discovery.style.display = query ? 'none' : '';
   clearTimeout(searchTimeout);
-  searchTimeout = setTimeout(() => {
+  searchTimeout = setTimeout(async () => {
     searchQuery = query.toLowerCase();
+    const requestId = ++profileSearchRequest;
+    exactProfileResult = null;
+
     if (!searchQuery) {
       exploreMode = 'all';
       currentFilter = 'posts';
@@ -776,7 +781,26 @@ window.debouncedSearch = function() {
       document.querySelectorAll('.explore-pill').forEach(button => {
         button.classList.toggle('active', button.dataset.filter === 'posts');
       });
+    } else if (searchQuery.startsWith('@')) {
+      // @username is an exact account lookup, not a fuzzy people search.
+      currentFilter = 'profiles';
+      document.querySelectorAll('.explore-pill').forEach(button => {
+        button.classList.toggle('active', button.dataset.filter === 'profiles');
+      });
+      const username = searchQuery.slice(1).trim();
+      if (username && !/\s/.test(username)) {
+        const { data, error } = await window.supabaseClient
+          .from('profiles')
+          .select('id, username, display_name, pfp_url, bio, is_private, verified, follower_count, following_count, last_seen, roles, created_at')
+          .eq('username', username)
+          .maybeSingle();
+        if (requestId !== profileSearchRequest) return;
+        if (error) console.error('[Explore] Exact username lookup failed:', error);
+        exactProfileResult = data || null;
+      }
     }
+
+    if (requestId !== profileSearchRequest) return;
     buildResults();
   }, 260);
 };
@@ -785,6 +809,8 @@ window.clearSearch = function() {
   const input = document.getElementById('search-input');
   if (input) input.value = '';
   searchQuery = '';
+  exactProfileResult = null;
+  profileSearchRequest++;
   exploreMode = 'all';
   currentFilter = 'posts';
   const clear = document.getElementById('search-clear');
@@ -2109,11 +2135,15 @@ function buildResults() {
       (post.username || '').toLowerCase().includes(q) ||
       (post.display_name || '').toLowerCase().includes(q)
     );
-    const profiles = allProfiles.filter(profile =>
-      (profile.username || '').toLowerCase().includes(q) ||
-      (profile.display_name || '').toLowerCase().includes(q) ||
-      (profile.bio || '').toLowerCase().includes(q)
-    );
+    const profiles = q.startsWith('@')
+      ? (exactProfileResult && ('@' + String(exactProfileResult.username || '').toLowerCase()) === q
+          ? [exactProfileResult]
+          : [])
+      : allProfiles.filter(profile =>
+          (profile.username || '').toLowerCase().includes(q) ||
+          (profile.display_name || '').toLowerCase().includes(q) ||
+          (profile.bio || '').toLowerCase().includes(q)
+        );
     const games = allGames.filter(game =>
       (game.title || '').toLowerCase().includes(q) ||
       (game.description || '').toLowerCase().includes(q) ||
