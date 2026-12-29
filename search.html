@@ -1086,13 +1086,24 @@ function buildExplorePostRow(post) {
   row.className = 'explore-row explore-row-post';
   const av = window.buildAvatar(post.username, post.pfp_url, 36, 'explore-row-av');
   row.appendChild(av);
+
   const body = document.createElement('div');
   body.className = 'explore-row-body';
-  body.innerHTML = `
-    <div class="explore-row-name">window.escapeHTML(post.displayname||post.username)<spanclass="explore-row-username">@{window.escapeHTML(post.username)}</span></div>
-    <div class="explore-row-text">window.escapeHTML((post.content||'').slice(0,100)){(post.content || '').length > 100 ? '…' : ''}</div>
-  `;
+  const name = document.createElement('div');
+  name.className = 'explore-row-name';
+  name.textContent = post.display_name || post.username || 'NETBASHI user';
+  const username = document.createElement('span');
+  username.className = 'explore-row-username';
+  username.textContent = '@' + (post.username || '');
+  name.appendChild(username);
+
+  const excerpt = document.createElement('div');
+  excerpt.className = 'explore-row-text';
+  const content = (post.content || '').trim();
+  excerpt.textContent = content.length > 100 ? content.slice(0, 100).trimEnd() + '...' : content;
+  body.append(name, excerpt);
   row.appendChild(body);
+
   if (post.image_url) {
     const thumb = document.createElement('div');
     thumb.className = 'explore-row-thumb';
@@ -1108,16 +1119,38 @@ function buildExploreProfileRow(profile) {
   row.className = 'explore-row explore-row-profile';
   const av = window.buildAvatar(profile.username, profile.pfp_url, 36, 'explore-row-av');
   row.appendChild(av);
+
   const body = document.createElement('div');
   body.className = 'explore-row-body';
-  body.innerHTML = `
-    <div class="explore-row-name">${window.escapeHTML(profile.display_name || profile.username)} profile.verified?'<iclass="fasfa-circle-check"style="color:var(--neon);font-size:0.7rem"></i>':''{profile.is_private ? ' <i class="fas fa-lock" style="color:var(--muted);font-size:0.65rem"></i>' : ''}</div>
-    <div class="explore-row-text">@window.escapeHTML(profile.username){profile.bio ? ' · ' + window.escapeHTML(profile.bio.slice(0, 70)) : ''}</div>
-  `;
+  const name = document.createElement('div');
+  name.className = 'explore-row-name';
+  name.appendChild(document.createTextNode(profile.display_name || profile.username || 'NETBASHI user'));
+
+  if (profile.verified) {
+    const verified = document.createElement('i');
+    verified.className = 'fas fa-circle-check';
+    verified.style.cssText = 'color:var(--neon);font-size:0.7rem;margin-left:5px;';
+    verified.title = 'Verified';
+    name.appendChild(verified);
+  }
+  if (profile.is_private) {
+    const lock = document.createElement('i');
+    lock.className = 'fas fa-lock';
+    lock.style.cssText = 'color:var(--muted);font-size:0.65rem;margin-left:5px;';
+    lock.title = 'Private account';
+    name.appendChild(lock);
+  }
+
+  const detail = document.createElement('div');
+  detail.className = 'explore-row-text';
+  detail.textContent = '@' + (profile.username || '') +
+    (profile.bio ? ' · ' + (profile.bio.length > 70 ? profile.bio.slice(0, 70).trimEnd() + '...' : profile.bio) : '');
+  body.append(name, detail);
   row.appendChild(body);
+
   const stats = document.createElement('div');
   stats.className = 'explore-row-stats';
-  stats.innerHTML = `<span><strong>${profile.follower_count || 0}</strong> followers</span>`;
+  stats.innerHTML = `<span><strong>${Number(profile.follower_count) || 0}</strong> followers</span>`;
   row.appendChild(stats);
   row.onclick = () => {
     pushProfileUrl(profile.username);
