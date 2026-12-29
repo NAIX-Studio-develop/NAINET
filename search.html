@@ -1841,7 +1841,9 @@ function renderPostRichText(rawText) {
   let value = window.escapeHTML(rawText);
   value = value.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (match, label, url) => {
     const safeUrl = /^https?:\/\//i.test(url) ? url : '';
-    return safeUrl ? \`<a href="\${safeUrl}" target="_blank" rel="noopener noreferrer">\${label}</a>\` : match;
+    return safeUrl
+      ? '<a href="' + safeUrl + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
+      : match;
   });
   value = value.replace(/~~([^~]+)~~/g, '<s>$1</s>');
   value = value.replace(/__([^_]+)__/g, '<u>$1</u>');
