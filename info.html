@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NETBASHI — Info</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NETBASHI">
+<meta name="theme-color" content="#4a9eff">
+<link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
+<link rel="icon" type="image/x-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-lightweight.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="./shared.css"/>
+<link rel="stylesheet" href="./css/info.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="./shared.js"></script>
+<script src="./js/theme-presets.js"></script>
+<script src="./js/theme-engine.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker registration failed:', err)));
+}
+</script>
+</head>
+<body data-page-title="Info">
+<div id="loading-screen">
+  <div class="bg-canvas">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+  
+  <div class="loading-dots">
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+    <div class="loading-dot"></div>
+  </div>
+  
+  <div class="loading-progress-wrap">
+    <div class="loading-progress-bar">
+      <div class="loading-progress-fill" id="loading-progress-fill"></div>
+    </div>
+    <div class="loading-progress-text" id="loading-progress-text">0%</div>
+  </div>
+  
+  <div class="loading-status">
+    <div class="loading-status-friendly" id="loading-status-friendly">Initializing...</div>
+    <div class="loading-status-technical" id="loading-status-technical">Starting up</div>
+  </div>
+  
+  <div class="loading-error" id="loading-error">
+    <div class="loading-error-friendly" id="loading-error-friendly"></div>
+    <div class="loading-error-technical" id="loading-error-technical"></div>
+    <div class="loading-error-bar">
+      <div class="loading-error-fill"></div>
+    </div>
+    <button class="loading-retry-btn" id="loading-retry-btn" onclick="retryLoading()">
+      <i class="fas fa-redo"></i> Retry
+    </button>
+  </div>
+  
+  <div class="loading-debug-hint">[ESC] force show</div>
+
+  <div class="loading-ad-slot" id="loading-ad-slot"></div>
+</div>
+
+<div class="bg-canvas"><div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div></div>
+<div class="toast" id="toast"></div>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="window.toggleSidebar()"></div>
+<div class="mobile-menu" onclick="toggleSidebar()"><i class="fas fa-bars"></i></div>
+
+<div id="app-header"></div>
+
+<div id="app-sidebar"></div>
+
+
+
+<main class="main">
+<main class="main">
+  <div class="page-header">
+    <div>
+      <h1>NETBASHI Information</h1>
+      <p>community rules, privacy, guides, installation and updates</p>
+    </div>
+  </div>
+
+  <!-- ── MAIN TABS ── -->
+  <div class="about-tabs" id="about-tabs">
+    <button class="about-tab" data-tab="rules" onclick="switchAboutTab('rules')">
+      <i class="fas fa-scroll"></i>
+      <span>Rules &amp; Privacy</span>
+    </button>
+    <button class="about-tab" data-tab="guides" onclick="switchAboutTab('guides')">
+      <i class="fas fa-book-open"></i>
+      <span>Guides</span>
+    </button>
+    <button class="about-tab" data-tab="download" onclick="switchAboutTab('download')">
+      <i class="fas fa-download"></i>
+      <span>Install &amp; Updates</span>
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TAB: RULES & PRIVACY
+       ═══════════════════════════════════════════════════════ -->
+  <section class="about-panel" id="panel-rules">
+    <div class="about-subtabs">
+      <button class="about-subtab active" data-subtab="rules" onclick="switchRulesSubtab('rules')">
+        <i class="fas fa-gavel"></i> Community Rules
+      </button>
+      <button class="about-subtab" data-subtab="privacy" onclick="switchRulesSubtab('privacy')">
+        <i class="fas fa-shield-halved"></i> Privacy Policy
+      </button>
+      <button class="about-subtab" data-subtab="terms" onclick="switchRulesSubtab('terms')">
+        <i class="fas fa-file-contract"></i> Terms of Service
+      </button>
+    </div>
+
+    <div class="about-content">
+
+      <!-- ── RULES ── -->
+      <div class="rules-section" id="rules-rules">
+        <div class="rules-header">
+          <div class="rules-header-icon"><i class="fas fa-gavel"></i></div>
+          <div>
+            <div class="rules-header-title">Community Rules</div>
+            <div class="rules-header-sub">last updated: October 2026</div>
+          </div>
+        </div>
+
+        <div class="rules-body" id="rules-rules-content">
+          <div class="rules-section-item">
+            <div class="rules-section-num">1</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Respect</div>
+              <div class="rules-section-text">
+                treat every member with basic respect. no bullying, harassment, hate speech, or targeted mockery. disagreements are fine — attacks are not.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">2</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Content</div>
+              <div class="rules-section-text">
+                no NSFW, gore, spam, or illegal content. this is a school community — keep it appropriate for all NETBASHI members.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">3</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Accounts</div>
+              <div class="rules-section-text">
+                one account per person. no impersonation of other students, teachers, or admins. keep your login private.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">4</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Posts &amp; Chats</div>
+              <div class="rules-section-text">
+                you own your words. post in the right place. don't share links to scams or malware. don't screenshot DMs without permission.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">5</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Moderation</div>
+              <div class="rules-section-text">
+                breaking a rule gets you a warning. repeat offenses get you timed out. serious breaks — hate speech, doxxing, threats — lead to permanent bans.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">6</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Report Problems</div>
+              <div class="rules-section-text">
+                if something feels wrong, report it. admins would rather hear about small issues than find out about big ones too late.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="placeholder-note">
+          <i class="fas fa-pencil"></i>
+          <span>These rules apply across NETBASHI. Additional guidance may be published as the community grows.</span>
+        </div>
+      </div>
+
+      <!-- ── PRIVACY ── -->
+      <div class="rules-section" id="rules-privacy" style="display:none">
+        <div class="rules-header">
+          <div class="rules-header-icon"><i class="fas fa-shield-halved"></i></div>
+          <div>
+            <div class="rules-header-title">Privacy Policy</div>
+            <div class="rules-header-sub">last updated: October 2026</div>
+          </div>
+        </div>
+
+        <div class="rules-body" id="rules-privacy-content">
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-database" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">What We Collect</div>
+              <div class="rules-section-text">
+                your username, email, display name, bio, profile picture, posts, comments, messages, and game activity on NETBASHI.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-bullseye" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Why We Collect It</div>
+              <div class="rules-section-text">
+                to run NETBASHI. that's it. we use information to operate NETBASHI. we do not sell personal data or track you across unrelated websites.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-users" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Who Can See Your Data</div>
+              <div class="rules-section-text">
+                your profile is visible to other NETBASHI members. your DMs are between you and the recipient. private messages are visible to their participants. authorised staff may review relevant content when investigating a report or safety issue.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-lock" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">How It's Stored</div>
+              <div class="rules-section-text">
+                on Supabase — secured with row-level security and encryption. passwords are hashed, never stored in plain text.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-cookie-bite" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Cookies &amp; Local Storage</div>
+              <div class="rules-section-text">
+                we use localStorage for your theme, onboarding state, and short-lived post cooldown. no third-party cookies or tracking scripts.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num"><i class="fas fa-user-shield" style="font-size:0.85rem"></i></div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Your Rights</div>
+              <div class="rules-section-text">
+                you can edit or delete your profile at any time in Settings. to delete your account entirely, message an admin.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="placeholder-note">
+          <i class="fas fa-pencil"></i>
+          <span>This is a plain-language summary of NETBASHI's privacy practices.</span>
+        </div>
+      </div>
+
+      <!-- ── TERMS ── -->
+      <div class="rules-section" id="rules-terms" style="display:none">
+        <div class="rules-header">
+          <div class="rules-header-icon"><i class="fas fa-file-contract"></i></div>
+          <div>
+            <div class="rules-header-title">Terms of Service</div>
+            <div class="rules-header-sub">last updated: October 2026</div>
+          </div>
+        </div>
+
+        <div class="rules-body">
+          <div class="rules-section-item">
+            <div class="rules-section-num">1</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Who Can Use NETBASHI</div>
+              <div class="rules-section-text">
+                current NETBASHI members, teachers, and approved advertisers. accounts are created by NETBASHI admins. shared accounts are not allowed.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">2</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Your Content</div>
+              <div class="rules-section-text">
+                you own what you post. by posting on NETBASHI, you grant NETBASHI permission to display your content within the app. you can delete your own content at any time.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">3</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Advertiser Content</div>
+              <div class="rules-section-text">
+                NETBASHI displays sponsored content from approved advertisers. sponsored content is clearly marked. advertisers are responsible for the accuracy of their own ads.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">4</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Admin Rights</div>
+              <div class="rules-section-text">
+                NETBASHI admins can remove any content, warn, time out, or ban any account that breaks the rules. admins can also update these terms — changes will be announced in the feed.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">5</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Service Availability</div>
+              <div class="rules-section-text">
+                NETBASHI is a student-built project. it's provided as-is, without guarantees of uptime. if something breaks, we'll fix it as fast as we can — usually the same day.
+              </div>
+            </div>
+          </div>
+
+          <div class="rules-section-item">
+            <div class="rules-section-num">6</div>
+            <div class="rules-section-content">
+              <div class="rules-section-title">Changes to Terms</div>
+              <div class="rules-section-text">
+                we may update these terms as NETBASHI grows. when we do, the change will be announced in the feed and the "last updated" date above will change.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="placeholder-note">
+          <i class="fas fa-pencil"></i>
+          <span>These terms may be updated as NETBASHI evolves.</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TAB: GUIDES
+       ═══════════════════════════════════════════════════════ -->
+  <section class="about-panel" id="panel-guides" style="display:none">
+
+    <div class="browser-tip">
+      <i class="fab fa-chrome"></i>
+      <div>
+        <strong>best experienced in Chrome</strong>
+        <span>NETBASHI works in every modern browser, but Chrome gives the smoothest experience — especially for games and notifications.</span>
+      </div>
+    </div>
+
+    <div class="about-subtabs about-subtabs-guides" id="guides-subtabs">
+      <button class="about-subtab active" data-guide="getting-started" onclick="switchGuideTab('getting-started')">
+        <i class="fas fa-rocket"></i> Getting Started
+      </button>
+      <button class="about-subtab" data-guide="feed" onclick="switchGuideTab('feed')">
+        <i class="fas fa-newspaper"></i> Feed
+      </button>
+      <button class="about-subtab" data-guide="chat" onclick="switchGuideTab('chat')">
+        <i class="fas fa-comments"></i> Chat
+      </button>
+      <button class="about-subtab" data-guide="profiles" onclick="switchGuideTab('profiles')">
+        <i class="fas fa-users"></i> Profiles
+      </button>
+      <button class="about-subtab" data-guide="games" onclick="switchGuideTab('games')">
+        <i class="fas fa-gamepad"></i> Games
+      </button>
+      <button class="about-subtab" data-guide="leaderboard" onclick="switchGuideTab('leaderboard')">
+        <i class="fas fa-trophy"></i> Leaderboard
+      </button>
+      <button class="about-subtab" data-guide="settings" onclick="switchGuideTab('settings')">
+        <i class="fas fa-cog"></i> Settings
+      </button>
+      <button class="about-subtab" data-guide="download" onclick="switchGuideTab('download')">
+        <i class="fas fa-download"></i> Install App
+      </button>
+    </div>
+
+    <div class="about-content">
+
+      <!-- ═══ GUIDE: GETTING STARTED ═══ -->
+      <div class="guide-content" id="guide-getting-started">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-rocket"></i></div>
+          <div>
+            <div class="guide-header-title">Getting Started</div>
+            <div class="guide-header-sub">your first 5 minutes on NETBASHI</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Set up your profile</div>
+              <div class="guide-step-text">go to <a href="./settings.html">Settings</a> → add a profile picture, write a short bio, choose a display name. this is how other NETBASHI members will recognise you.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Say hi in the feed</div>
+              <div class="guide-step-text">open the <a href="./index.html">Feed</a> and tap <strong>Create Post</strong>. write something short — a hello, a thought, a meme. it'll show up for everyone.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Join the chat</div>
+              <div class="guide-step-text">click <a href="./chat.html">Chat</a>. you'll land in the Global Chat — everyone on NETBASHI. type a message and press Enter. that's it.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Try a game</div>
+              <div class="guide-step-text">visit <a href="./games.html">Games</a>. play Bloxd.io on the NETBASHI server — playtime counts toward the <a href="./leaderboard.html">Leaderboard</a>.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">5</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Install the app</div>
+              <div class="guide-step-text">add NETBASHI to your home screen. open the <a href="./info.html#download">Install &amp; Updates tab</a> for step-by-step instructions for your device.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>a 3-minute walkthrough of NETBASHI is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: FEED ═══ -->
+      <div class="guide-content" id="guide-feed" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-newspaper"></i></div>
+          <div>
+            <div class="guide-header-title">The Feed</div>
+            <div class="guide-header-sub">where everyone posts</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Make a post</div>
+              <div class="guide-step-text">tap <strong>Create Post</strong> (top right of the feed). write what's on your mind, add an image if you want. no character limit.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Format your text</div>
+              <div class="guide-step-text">
+                use the toolbar to make text <strong>bold</strong>, <em>italic</em>, <u>underlined</u>, or pick a size (small / normal / large / huge). you can also add links with the 🔗 button.
+              </div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Like and comment</div>
+              <div class="guide-step-text">tap the ❤️ to like a post. tap 💬 to open comments. you'll get a notification when someone likes or comments on your posts.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Delete your own posts</div>
+              <div class="guide-step-text">on your own posts, tap the ⋯ menu → Delete. this removes the post and all its comments.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>feed walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: CHAT ═══ -->
+      <div class="guide-content" id="guide-chat" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-comments"></i></div>
+          <div>
+            <div class="guide-header-title">Chat</div>
+            <div class="guide-header-sub">global chat, DMs, and how to reach people</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Send a message in Global Chat</div>
+              <div class="guide-step-text">open <a href="./chat.html">Chat</a>. Global Chat is open by default — everyone sees your messages. type and press Enter.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Start a direct message (DM)</div>
+              <div class="guide-step-text">
+                use the <strong>search bar</strong> at the top of the chat inbox. type a name, tap the person, and start typing. your conversation is private — only you and they can see it.
+              </div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Reply to a message</div>
+              <div class="guide-step-text">hover a message (or long-press on mobile) and tap ↩. you'll see a preview of what you're replying to.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Edit or delete your message</div>
+              <div class="guide-step-text">hover your own message and tap ✏️ to edit (within 15 minutes), or 🗑️ to delete. deleting hides it from everyone except the owner.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">5</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Post a note</div>
+              <div class="guide-step-text">notes appear at the top of the chat inbox. tap your own avatar to post a 24-hour note, like an Instagram story.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>chat &amp; DM walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: PROFILES ═══ -->
+      <div class="guide-content" id="guide-profiles" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-users"></i></div>
+          <div>
+            <div class="guide-header-title">Profiles</div>
+            <div class="guide-header-sub">browse and find NETBASHI members</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Browse members</div>
+              <div class="guide-step-text">open <a href="/profiles">Profiles</a>. every member appears as a card — name, avatar, roles, and last-seen. order is shuffled so everyone gets seen.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Switch views</div>
+              <div class="guide-step-text">use the toggle top-right to switch between <strong>cards</strong> and <strong>rows</strong>. whichever feels better to you.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Search for someone</div>
+              <div class="guide-step-text">type a username or display name in the search bar. matches appear instantly.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">View a profile</div>
+              <div class="guide-step-text">tap any card to see their bio, role badges, join date, and last active time.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>profiles walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: GAMES ═══ -->
+      <div class="guide-content" id="guide-games" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-gamepad"></i></div>
+          <div>
+            <div class="guide-header-title">Games</div>
+            <div class="guide-header-sub">play, compete, climb the leaderboard</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Open the Games hub</div>
+              <div class="guide-step-text">click <a href="./games.html">Games</a> in the sidebar. pick a game — currently just Bloxd.io.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Play Bloxd.io</div>
+              <div class="guide-step-text">
+                tap <strong>Play</strong>. on mobile you'll go full-screen. on desktop the game loads in an iframe below the toolbar. play on the NETBASHI server for it to count.
+              </div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">How playtime works</div>
+              <div class="guide-step-text">
+                your session is tracked only while the game tab is active and you're clicking/moving. switch tabs or walk away and the timer pauses — that's fair for everyone.
+              </div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Check your rank</div>
+              <div class="guide-step-text">visit the <a href="./leaderboard.html">Leaderboard</a>. playtime feeds into the <strong>Overall</strong> score alongside your login streak.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>games &amp; playtime walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: LEADERBOARD ═══ -->
+      <div class="guide-content" id="guide-leaderboard" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-trophy"></i></div>
+          <div>
+            <div class="guide-header-title">Leaderboard</div>
+            <div class="guide-header-sub">4 ways to see who's on top</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Overall score</div>
+              <div class="guide-step-text">
+                combines your <strong>login streak</strong> (×15 per day) and your <strong>gameplay time</strong> (×0.5 per minute). streak is weighted more — consistency beats grinding.
+              </div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Bloxd.io tab</div>
+              <div class="guide-step-text">pure playtime ranking. whoever played the most wins. no streak involved.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Streak tab</div>
+              <div class="guide-step-text">login streak leaderboard. log in every day and you climb. miss a day and you start over.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Last Online tab</div>
+              <div class="guide-step-text">not a competition — just who's been active most recently. good for seeing who's around.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>leaderboard walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: SETTINGS ═══ -->
+      <div class="guide-content" id="guide-settings" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-cog"></i></div>
+          <div>
+            <div class="guide-header-title">Settings</div>
+            <div class="guide-header-sub">make NETBASHI feel like yours</div>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step">
+            <div class="guide-step-num">1</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Choose a theme</div>
+              <div class="guide-step-text">7 theme families, each with a dark and light variant. pick your vibe. the moon/sun button in the header toggles dark ↔ light for whichever family you picked.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">2</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Set your chat layout</div>
+              <div class="guide-step-text">two layouts: <strong>Meta</strong> (WhatsApp-style, your messages on the right) or <strong>Discord</strong> (all messages left-aligned). pick whichever feels natural.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">3</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Change your profile</div>
+              <div class="guide-step-text">update your display name, bio, or profile picture. display name changes are limited to 2 per week — pick carefully.</div>
+            </div>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">4</div>
+            <div class="guide-step-body">
+              <div class="guide-step-title">Change your password</div>
+              <div class="guide-step-text">under Security, enter a new password twice. keep it at least 6 characters — longer is better.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>settings walkthrough is being recorded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ GUIDE: DOWNLOAD / INSTALL ═══ -->
+      <div class="guide-content" id="guide-download" style="display:none">
+        <div class="guide-header">
+          <div class="guide-header-icon"><i class="fas fa-download"></i></div>
+          <div>
+            <div class="guide-header-title">Install the App</div>
+            <div class="guide-header-sub">NETBASHI on your home screen, no app store needed</div>
+          </div>
+        </div>
+
+        <div class="install-intro">
+          NETBASHI is a <strong>Progressive Web App (PWA)</strong> — that means you can install it to your home screen like a native app, without any app store. it works on every modern phone, tablet, and computer. <strong>chrome is recommended</strong> for the smoothest install and experience.
+        </div>
+
+        <div class="install-platforms">
+
+          <div class="install-platform">
+            <div class="install-platform-header">
+              <div class="install-platform-icon android"><i class="fab fa-android"></i></div>
+              <div>
+                <div class="install-platform-title">Android</div>
+                <div class="install-platform-sub">Chrome · Edge · Samsung Internet</div>
+              </div>
+            </div>
+            <ol class="install-platform-steps">
+              <li>open <a href="./index.html">netbashi.vercel.app</a> in <strong>Chrome</strong></li>
+              <li>tap the <strong>⋮ menu</strong> (three dots, top right)</li>
+              <li>tap <strong>"Install app"</strong> or <strong>"Add to Home Screen"</strong></li>
+              <li>confirm — the NETBASHI icon appears on your home screen</li>
+            </ol>
+          </div>
+
+          <div class="install-platform">
+            <div class="install-platform-header">
+              <div class="install-platform-icon apple"><i class="fab fa-apple"></i></div>
+              <div>
+                <div class="install-platform-title">iPhone / iPad</div>
+                <div class="install-platform-sub">Safari · Chrome (Safari recommended)</div>
+              </div>
+            </div>
+            <ol class="install-platform-steps">
+              <li>open <a href="./index.html">netbashi.vercel.app</a> in <strong>Safari</strong> (or Chrome)</li>
+              <li>tap the <strong>Share button</strong> (square with arrow, bottom of screen)</li>
+              <li>scroll down and tap <strong>"Add to Home Screen"</strong></li>
+              <li>tap <strong>Add</strong> — the icon appears on your home screen</li>
+            </ol>
+          </div>
+
+          <div class="install-platform">
+            <div class="install-platform-header">
+              <div class="install-platform-icon windows"><i class="fab fa-windows"></i></div>
+              <div>
+                <div class="install-platform-title">Windows</div>
+                <div class="install-platform-sub">Chrome · Edge</div>
+              </div>
+            </div>
+            <ol class="install-platform-steps">
+              <li>open <a href="./index.html">netbashi.vercel.app</a> in <strong>Chrome</strong></li>
+              <li>look for the <strong>install icon</strong> (small monitor with arrow) in the address bar</li>
+              <li>click <strong>Install</strong></li>
+              <li>NETBASHI opens as its own window and appears in your start menu</li>
+            </ol>
+          </div>
+
+          <div class="install-platform">
+            <div class="install-platform-header">
+              <div class="install-platform-icon mac"><i class="fab fa-apple"></i></div>
+              <div>
+                <div class="install-platform-title">macOS</div>
+                <div class="install-platform-sub">Chrome · Safari</div>
+              </div>
+            </div>
+            <ol class="install-platform-steps">
+              <li>open <a href="./index.html">netbashi.vercel.app</a> in <strong>Chrome</strong> or <strong>Safari</strong></li>
+              <li>in Chrome: look for the install icon in the address bar</li>
+              <li>in Safari: <strong>File → Add to Dock</strong></li>
+              <li>NETBASHI opens as its own app</li>
+            </ol>
+          </div>
+
+        </div>
+
+        <div class="guide-video-placeholder">
+          <i class="fas fa-video"></i>
+          <div class="guide-video-text">
+            <strong>Video coming soon</strong>
+            <span>install walkthrough is being recorded for each device</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+<section class="about-panel" id="panel-download" style="display:none">
+<div class="dl-wrap">
+
+    <!-- ═══ HERO ═══ -->
+    <section class="dl-hero">
+      <div class="dl-hero-bg"></div>
+      <div class="dl-hero-content">
+        <div class="dl-hero-icon">
+          <i class="fas fa-mobile-screen-button"></i>
+        </div>
+        <h1 class="dl-hero-title">Get NETBASHI on your device</h1>
+        <p class="dl-hero-sub">Faster, offline-ready, and one tap away. Install the app in seconds.</p>
+        <div class="dl-hero-meta">
+          <span class="dl-version-pill">
+            <i class="fas fa-code-branch"></i>
+            <span id="version-badge">Version information</span>
+          </span>
+          <button class="dl-hero-refresh" onclick="checkForUpdates()" id="hero-refresh-btn">
+            <span class="dl-spin"><i class="fas fa-sync-alt"></i></span>
+            Check for updates
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ INSTALL PROMPT ═══ -->
+    <section class="dl-card dl-install-prompt" id="install-card" style="display:none;">
+      <div class="dl-card-icon dl-icon-accent"><i class="fas fa-download"></i></div>
+      <div class="dl-card-body">
+        <h3>Install NETBASHI</h3>
+        <p>Add it to your home screen for quick access, offline support, and a native-like experience.</p>
+      </div>
+      <button class="dl-btn dl-btn-primary" onclick="installApp()">
+        <i class="fas fa-download"></i> Install App
+      </button>
+    </section>
+
+    <!-- ═══ UPDATE BANNER ═══ -->
+    <section class="dl-update-banner" id="update-banner" style="display:none;">
+      <div class="dl-update-icon"><i class="fas fa-arrow-rotate-right fa-spin"></i></div>
+      <div class="dl-update-body">
+        <div class="dl-update-title">Update available!</div>
+        <div class="dl-update-sub" id="update-desc">A new version of NETBASHI is ready.</div>
+      </div>
+      <button class="dl-btn dl-btn-primary dl-btn-sm" onclick="applyUpdate()">Update Now</button>
+    </section>
+
+    <!-- ═══ INSTALL STEPS ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-list-check"></i></div>
+        <div>
+          <h2 class="dl-section-title">How to install</h2>
+          <p class="dl-section-sub">Works on Android, iOS, and desktop Chrome.</p>
+        </div>
+      </div>
+      <div class="dl-steps">
+        <div class="dl-step">
+          <div class="dl-step-num">1</div>
+          <div class="dl-step-icon"><i class="fas fa-globe"></i></div>
+          <div class="dl-step-title">Visit the site</div>
+          <div class="dl-step-desc">Open the site in your browser</div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">2</div>
+          <div class="dl-step-icon"><i class="fas fa-share-nodes"></i></div>
+          <div class="dl-step-title">Tap share / menu</div>
+          <div class="dl-step-desc">Find the share or menu button</div>
+          <div class="dl-step-tags">
+            <span class="dl-tag"><i class="fab fa-android"></i> ⋮ → Add to Home Screen</span>
+            <span class="dl-tag"><i class="fab fa-apple"></i> Share → Add to Home Screen</span>
+            <span class="dl-tag"><i class="fas fa-desktop"></i> Install icon in address bar</span>
+          </div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">3</div>
+          <div class="dl-step-icon"><i class="fas fa-house"></i></div>
+          <div class="dl-step-title">Add to home</div>
+          <div class="dl-step-desc">Choose "Add to Home Screen"</div>
+        </div>
+        <div class="dl-step">
+          <div class="dl-step-num">4</div>
+          <div class="dl-step-icon"><i class="fas fa-circle-check"></i></div>
+          <div class="dl-step-title">All set!</div>
+          <div class="dl-step-desc">Launch from your home screen</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ VERSION HISTORY ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-timeline"></i></div>
+        <div>
+          <h2 class="dl-section-title">Version history</h2>
+          <p class="dl-section-sub">Browse every era of NETBASHI, newest first.</p>
+        </div>
+      </div>
+
+      <!-- Era tabs -->
+      <div class="dl-era-tabs" id="era-tabs">
+        <button class="dl-era-tab active" data-era="v3" onclick="switchEra('v3')">
+          <span class="dl-era-label">V3</span>
+          <span class="dl-era-badge">current</span>
+        </button>
+        <button class="dl-era-tab" data-era="v2" onclick="switchEra('v2')">
+          <span class="dl-era-label">V2</span>
+          <span class="dl-era-badge archived">archived</span>
+        </button>
+        <button class="dl-era-tab" data-era="v1" onclick="switchEra('v1')">
+          <span class="dl-era-label">V1</span>
+          <span class="dl-era-badge legacy">legacy</span>
+        </button>
+      </div>
+
+      <!-- Versions list -->
+      <div class="dl-versions" id="version-list">
+        <div class="dl-versions-loading">
+          <i class="fas fa-spinner fa-spin"></i> Loading...
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ UPDATE SETTINGS ═══ -->
+    <section class="dl-section">
+      <div class="dl-section-head">
+        <div class="dl-section-icon"><i class="fas fa-sliders"></i></div>
+        <div>
+          <h2 class="dl-section-title">Update preferences</h2>
+          <p class="dl-section-sub">Control how NETBASHI checks for new versions.</p>
+        </div>
+      </div>
+
+      <div class="dl-toggles">
+        <label class="dl-toggle-row">
+          <div class="dl-toggle-text">
+            <div class="dl-toggle-title">Auto-check for updates</div>
+            <div class="dl-toggle-sub">Check for new versions when you open the app</div>
+          </div>
+          <span class="dl-switch">
+            <input type="checkbox" id="auto-update-toggle" checked>
+            <span class="dl-switch-slider"></span>
+          </span>
+        </label>
+
+        <label class="dl-toggle-row">
+          <div class="dl-toggle-text">
+            <div class="dl-toggle-title">Show update notifications</div>
+            <div class="dl-toggle-sub">Get notified when a new version is available</div>
+          </div>
+          <span class="dl-switch">
+            <input type="checkbox" id="notif-toggle" checked>
+            <span class="dl-switch-slider"></span>
+          </span>
+        </label>
+      </div>
+
+      <div class="dl-actions">
+        <button class="dl-btn dl-btn-ghost" onclick="checkForUpdates()">
+          <i class="fas fa-search"></i> Check for Updates
+        </button>
+        <button class="dl-btn dl-btn-ghost" onclick="clearCache()">
+          <i class="fas fa-broom"></i> Clear Cache
+        </button>
+        <button class="dl-btn dl-btn-ghost" onclick="refreshApp()">
+          <i class="fas fa-rotate"></i> Refresh App
+        </button>
+      </div>
+    </section>
+
+  </div>
+
+</section>
+</main>
+<div id="app-downbar"></div>
+<div id="app-downbar-more"></div>
+<script>
+// ═══════════════════════════════════════════════════════════
+// ── ABOUT PAGE LOGIC ──
+// ═══════════════════════════════════════════════════════════
+
+const LAST_TAB_KEY = 'netbashi_info_last_tab';
+const LAST_SUBTAB_KEY = 'netbashi_info_last_subtab';
+const LAST_GUIDE_KEY = 'netbashi_info_last_guide';
+
+function definePageSteps() {
+  defineLoadingSteps([
+    { id: 'theme', label: 'Loading theme...', technical: 'Applying saved theme preferences' },
+    { id: 'auth', label: 'Connecting to Supabase...', technical: 'Checking authentication' },
+    { id: 'profile', label: 'Loading your profile...', technical: 'Fetching user data' },
+    { id: 'pfp', label: 'Loading profile pictures...', technical: 'Caching avatars' },
+    { id: 'about', label: 'Loading info...', technical: 'Preparing community information' },
+    { id: 'version', label: 'Loading version history...', technical: 'Reading available release information' },
+    { id: 'online', label: 'Loading online users...', technical: 'Counting active users' },
+    { id: 'notifs', label: 'Loading notifications...', technical: 'Checking unread count' },
+    { id: 'ready', label: 'Done! ✨', technical: 'Info page ready' }
+  ]);
+}
+
+// ── SWITCH MAIN TAB ──
+window.switchAboutTab = function(tab) {
+  document.querySelectorAll('.about-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  document.getElementById('panel-rules').style.display = tab === 'rules' ? '' : 'none';
+  document.getElementById('panel-guides').style.display = tab === 'guides' ? '' : 'none';
+  document.getElementById('panel-download').style.display = tab === 'download' ? '' : 'none';
+  try { localStorage.setItem(LAST_TAB_KEY, tab); } catch (e) {}
+  history.replaceState(null, '', `#${tab}`);
+};
+
+// ── SWITCH RULES SUBTAB ──
+window.switchRulesSubtab = function(subtab) {
+  document.querySelectorAll('.about-subtab[data-subtab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.subtab === subtab);
+  });
+  document.getElementById('rules-rules').style.display = subtab === 'rules' ? '' : 'none';
+  document.getElementById('rules-privacy').style.display = subtab === 'privacy' ? '' : 'none';
+  document.getElementById('rules-terms').style.display = subtab === 'terms' ? '' : 'none';
+  try { localStorage.setItem(LAST_SUBTAB_KEY, subtab); } catch (e) {}
+  history.replaceState(null, '', `#rules-${subtab}`);
+};
+
+// ── SWITCH GUIDE TAB ──
+window.switchGuideTab = function(guide) {
+  document.querySelectorAll('.about-subtab[data-guide]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.guide === guide);
+  });
+  document.querySelectorAll('.guide-content').forEach(el => {
+    el.style.display = 'none';
+  });
+  const target = document.getElementById('guide-' + guide);
+  if (target) target.style.display = '';
+  try { localStorage.setItem(LAST_GUIDE_KEY, guide); } catch (e) {}
+  history.replaceState(null, '', `#guides-${guide}`);
+};
+
+// ── RESTORE FROM HASH OR LOCALSTORAGE ──
+function restoreState() {
+  const hash = window.location.hash.replace('#', '');
+
+  // Format: #rules, #guides, #rules-privacy, #guides-feed
+  if (hash.startsWith('rules-')) {
+    switchAboutTab('rules');
+    const sub = hash.slice(6);
+    if (['rules', 'privacy', 'terms'].includes(sub)) switchRulesSubtab(sub);
+    else switchRulesSubtab('rules');
+    return;
+  }
+
+  if (hash.startsWith('guides-')) {
+    switchAboutTab('guides');
+    const guide = hash.slice(7);
+    const validGuides = ['getting-started', 'feed', 'chat', 'profiles', 'games', 'leaderboard', 'settings', 'download'];
+    if (validGuides.includes(guide)) switchGuideTab(guide);
+    else switchGuideTab('getting-started');
+    return;
+  }
+
+  if (hash === 'download') { switchAboutTab('download'); return; }
+
+  if (hash === 'rules' || hash === 'guides') {
+    switchAboutTab(hash);
+    if (hash === 'rules') switchRulesSubtab('rules');
+    if (hash === 'guides') switchGuideTab('getting-started');
+    return;
+  }
+
+  // No hash — restore from localStorage
+  const lastTab = localStorage.getItem(LAST_TAB_KEY) || 'rules';
+  switchAboutTab(lastTab);
+
+  if (lastTab === 'rules') {
+    const lastSub = localStorage.getItem(LAST_SUBTAB_KEY) || 'rules';
+    switchRulesSubtab(lastSub);
+  } else if (lastTab === 'guides') {
+    const lastGuide = localStorage.getItem(LAST_GUIDE_KEY) || 'getting-started';
+    switchGuideTab(lastGuide);
+  }
+}
+
+// ── PAGE INIT ──
+async function pageInit() {
+  definePageSteps();
+  nextLoadingStep(); // theme
+
+  nextLoadingStep(); // about
+  restoreState();
+  nextLoadingStep(); // version
+  await loadVersionData();
+  const versionBadge = document.getElementById('version-badge');
+  if (versionBadge) versionBadge.textContent = APP_VERSION === 'unavailable' ? 'Version info unavailable' : `v${APP_VERSION}`;
+  renderTabs();
+  renderVersionList();
+  const autoToggle = document.getElementById('auto-update-toggle');
+  const autoUpdate = localStorage.getItem('netbashi_auto_update');
+  if (autoToggle && autoUpdate !== null) autoToggle.checked = autoUpdate === 'true';
+  const notifToggle = document.getElementById('notif-toggle');
+  const notifSetting = localStorage.getItem('netbashi_update_notif');
+  if (notifToggle && notifSetting !== null) notifToggle.checked = notifSetting === 'true';
+  if (autoToggle?.checked) setTimeout(checkForUpdates, 3000);
+  nextLoadingStep();
+  nextLoadingStep(); // ready
+}
+
+// ── START ──
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initPage(pageInit);
+  });
+} else {
+  initPage(pageInit);
+}
+
+// ── DOWNLOAD / INSTALL / UPDATE LOGIC ──
+// ── DOWNLOAD PAGE LOGIC ──
+
+let APP_VERSION = 'unavailable';
+let VERSION_DATA = null;
+let CURRENT_ERA = 'v3';
+let deferredPrompt = null;
+
+// ── FETCH VERSION.JSON ──
+async function loadVersionData() {
+  try {
+    const res = await fetch('/version.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('version.json not found');
+    VERSION_DATA = await res.json();
+    if (VERSION_DATA.current) {
+      APP_VERSION = VERSION_DATA.current;
+    }
+    return VERSION_DATA;
+  } catch (e) {
+    console.warn('[Version] Failed to load version.json:', e.message);
+    return null;
+  }
+}
+
+// ── RENDER TABS ──
+function renderTabs() {
+  const tabs = document.querySelectorAll('.dl-era-tab');
+  tabs.forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.era === CURRENT_ERA);
+  });
+}
+
+// ── SWITCH ERA ──
+function switchEra(era) {
+  if (era === CURRENT_ERA) return;
+  CURRENT_ERA = era;
+  renderTabs();
+  renderVersionList();
+}
+
+// ── RENDER VERSION LIST ──
+function renderVersionList() {
+  const container = document.getElementById('version-list');
+  if (!container) return;
+
+  const era = CURRENT_ERA;
+  const data = VERSION_DATA;
+
+  if (!data || !data.versions || !Array.isArray(data.versions[era])) {
+    container.innerHTML = `
+      <div class="dl-versions-empty">
+        <i class="fas fa-inbox"></i>
+        <div>No version history available for this era.</div>
+      </div>`;
+    return;
+  }
+
+  const versions = data.versions[era];
+
+  if (versions.length === 0) {
+    container.innerHTML = `
+      <div class="dl-versions-empty">
+        <i class="fas fa-inbox"></i>
+        <div>No versions recorded yet for this era.</div>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+
+  versions.forEach((item, index) => {
+    const isLatestOfCurrentEra = (era === 'v3' && index === 0);
+    const div = document.createElement('div');
+    div.className = 'dl-version' + (isLatestOfCurrentEra ? ' dl-version-latest' : '');
+    div.style.animationDelay = (index * 0.04) + 's';
+
+    div.innerHTML = `
+      <div class="dl-version-line"></div>
+      <div class="dl-version-dot"></div>
+      <div class="dl-version-body">
+        <div class="dl-version-head">
+          <div class="dl-version-tag">
+            v${window.escapeHTML(item.version)}
+            ${isLatestOfCurrentEra ? '<span class="dl-version-current">current</span>' : ''}
+          </div>
+          <div class="dl-version-date">${window.escapeHTML(item.date || 'unknown')}</div>
+        </div>
+        <div class="dl-version-changes">${window.escapeHTML(item.changes || '')}</div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── INSTALL APP ──
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choice => {
+      if (choice.outcome === 'accepted') {
+        showToast('✅ App installed successfully!', 'success');
+        document.getElementById('install-card').style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+  } else {
+    showToast('📱 Open this page in Chrome and look for the install icon in the address bar', 'info');
+  }
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-card').style.display = 'flex';
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-card').style.display = 'none';
+  showToast('🎉 NETBASHI installed successfully!', 'success');
+});
+
+// ── CHECK FOR UPDATES ──
+async function checkForUpdates() {
+  const btns = document.querySelectorAll('.dl-hero-refresh, .dl-btn');
+  btns.forEach(b => b.classList.add('loading'));
+
+  if ('serviceWorker' in navigator) {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration) {
+      try {
+        await registration.update();
+        if (registration.waiting) {
+          document.getElementById('update-banner').style.display = 'flex';
+          document.getElementById('update-desc').textContent = 'A new version has been downloaded and is ready to install.';
+          showToast('🔄 Update available!', 'info');
+        } else {
+          showToast('✅ You\'re on the latest version!', 'success');
+        }
+      } catch (err) {
+        showToast('❌ Could not check for updates', 'error');
+      }
+    }
+  }
+
+  setTimeout(() => btns.forEach(b => b.classList.remove('loading')), 600);
+}
+
+function applyUpdate() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then(reg => {
+      if (reg && reg.waiting) {
+        reg.waiting.postMessage('checkUpdate');
+        document.getElementById('update-banner').style.display = 'none';
+        showToast('🔄 Updating... Reloading app', 'info');
+        setTimeout(() => window.location.reload(), 1500);
+      }
+    });
+  }
+}
+
+async function clearCache() {
+  if ('caches' in window) {
+    const cacheNames = await caches.keys();
+    await Promise.all(cacheNames.map(name => caches.delete(name)));
+    showToast('🗑️ Cache cleared! Reloading...', 'success');
+    setTimeout(() => window.location.reload(), 1000);
+  }
+}
+
+function refreshApp() {
+  showToast('🔄 Refreshing app...', 'info');
+  setTimeout(() => window.location.reload(), 500);
+}
+
+document.getElementById('auto-update-toggle')?.addEventListener('change', function() {
+  localStorage.setItem('netbashi_auto_update', this.checked ? 'true' : 'false');
+});
+
+document.getElementById('notif-toggle')?.addEventListener('change', function() {
+  localStorage.setItem('netbashi_update_notif', this.checked ? 'true' : 'false');
+});
+
+// ── EXPOSE FOR INLINE ONCLICK ──
+window.switchEra = switchEra;
+window.installApp = installApp;
+window.checkForUpdates = checkForUpdates;
+window.applyUpdate = applyUpdate;
+window.clearCache = clearCache;
+window.refreshApp = refreshApp;
+
+
+
+</script>
+</body>
+</html>
