@@ -836,6 +836,13 @@ function setupProfilesRealtime() {
         };
       }
 
+      if (profilesIndexById[p.id]) {
+        profilesIndexById[p.id].last_seen = visibleLastSeen;
+        profilesIndexById[p.id].is_online = isVisibleOnline;
+        if (p.pfp_url) profilesIndexById[p.id].pfp_url = p.pfp_url;
+        if (p.display_name) profilesIndexById[p.id].display_name = p.display_name;
+      }
+
       updateInboxPresenceDots();
 
       if (activeChat && activeChat.otherUsername === p.username) {
