@@ -118,7 +118,48 @@ function buildRankElement(rank) {
   return el;
 }
 
-function buildLeaderboardRow(rank, person, value, subtitle, isMe) {
+function formatLastOnline(presence) {
+  if (!presence?.last_seen) return null;
+  if (presence.is_online) return { text: 'Online now', online: true };
+
+  const timestamp = new Date(presence.last_seen);
+  if (Number.isNaN(timestamp.getTime())) return null;
+  const minutes = Math.max(1, Math.floor((Date.now() - timestamp.getTime()) / 60000));
+
+  if (minutes < 60) return { text: `Last online ${minutes} min${minutes === 1 ? '' : 's'} ago`, online: false };
+  if (minutes < 1440) {
+    const hours = Math.floor(minutes / 60);
+    return { text: `Last online ${hours} hour${hours === 1 ? '' : 's'} ago`, online: false };
+  }
+
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const isYesterday = timestamp.toDateString() === yesterday.toDateString();
+  const time = timestamp.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (isYesterday) return { text: `Last online yesterday at ${time}`, online: false };
+
+  const date = timestamp.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return { text: `Last online ${date} at ${time}`, online: false };
+}
+
+async function loadMutualPresence(rows) {
+  if (!myUserId || !rows.length) return new Map();
+  const ids = rows.map(person => person.user_id || person.id).filter(Boolean);
+  if (!ids.length) return new Map();
+
+  try {
+    const { data, error } = await window.supabaseClient.rpc('get_mutual_followers_presence', {
+      p_user_ids: ids
+    });
+    if (error) throw error;
+    return new Map((data || []).map(item => [item.user_id, item]));
+  } catch (error) {
+    console.warn('Mutual follower presence unavailable:', error);
+    return new Map();
+  }
+}
+
+function buildLeaderboardRow(rank, person, value, subtitle, isMe, presence = null) {
   const row = document.createElement('div');
   row.className = 'lb-row' + (isMe ? ' me' : '');
   row.style.animationDelay = Math.min(rank * 0.025, 0.6) + 's';
