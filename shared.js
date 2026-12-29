@@ -138,7 +138,7 @@ function renderHeaderNav() {
     +         '<a href="' + appPath('/search') + '?u=' + encodeURIComponent(window.currentUser?.username || '') + '" class="dd-item"><span class="di-icon"><i class="fas fa-search"></i></span> My Profile</a>'
     +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
 +         '<a href="' + appPath('/leaderboard') + '" class="dd-item"><span class="di-icon"><i class="fas fa-fire" style="color:var(--yellow);"></i></span> Streak · <span class="dd-streak-count" id="dd-streak-count" style="margin-left:4px;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--yellow);font-weight:700;">0</span> days</a>'
-    +         '<a href="' + appPath('/wallet') + '" class="dd-item"><span class="di-icon"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg></span> Wallet <span class="dd-cein-balance" id="dd-cein-balance" style="margin-left:auto;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--neon);font-weight:700;"></span></a>'
+    +         '<a href="' + appPath('/wallet') + '" class="dd-item"><span class="di-icon"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg></span> Wallet <span class="dd-cein-balance" id="dd-quark-balance" style="margin-left:auto;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--neon);font-weight:700;"></span></a>'
     +         '<a href="' + appPath('/about') + '" class="dd-item"><span class="di-icon"><i class="fas fa-info-circle"></i></span> About</a>'
 +         '<a href="' + appPath('/feedback') + '" class="dd-item"><span class="di-icon"><i class="fas fa-comment-dots"></i></span> Feedback</a>'
 +         '<button class="dd-item" onclick="window.forceUpdate()"><span class="di-icon"><i class="fas fa-rotate"></i></span> Force Update</button>'
@@ -787,25 +787,25 @@ function stopChatUnreadRealtime() {
 }
 
 // ── CEIN BALANCE IN DROPDOWN ──
-async function loadCEINBalance() {
+async function loadQuarkBalance() {
   if (!session) return;
   try {
     const { data, error } = await supabaseClient.rpc('get_my_credits');
     if (error || !data || !data.ok) return;
 
-    const el = document.getElementById('dd-cein-balance');
+    const el = document.getElementById('dd-quark-balance');
     if (el) {
       el.textContent = data.balance + ' QUARK';
     }
   } catch (e) {
-    console.error('loadCEINBalance:', e);
+    console.error('loadQuarkBalance:', e);
   }
 }
 
 // ── DAILY LOGIN CEIN CLAIM ──
 // Runs once per page load. Idempotent server-side.
 // Only shows a toast on the feed page (so it doesn't spam every page).
-async function claimDailyLoginCEIN() {
+async function claimDailyLoginQuarks() {
   if (!session) return;
   try {
     const { data, error } = await supabaseClient.rpc('claim_daily_login');
@@ -816,7 +816,7 @@ async function claimDailyLoginCEIN() {
 
     if (data && data.ok) {
       // Refresh the CEIN balance shown in the dropdown
-      await loadCEINBalance();
+      await loadQuarkBalance();
 
       // Toast only on the feed page
       const isFeed = window.location.pathname === '/' || window.location.pathname === '/index.html';
@@ -826,7 +826,7 @@ async function claimDailyLoginCEIN() {
     }
     // If already claimed today, stay silent.
   } catch (e) {
-    console.error('claimDailyLoginCEIN exception:', e);
+    console.error('claimDailyLoginQuarks exception:', e);
   }
 }
 
@@ -1029,59 +1029,35 @@ function updateUserUI(profile) {
   }
 }
 
-// ── UPDATE LAST SEEN ──
+// ── UPDATE LAST SEEN / PRESENCE ──
 let _lastSeenUpdate = 0;
 
 async function updateLastSeen() {
-  if (!session) return;
+  if (!session || document.visibilityState === 'hidden') return;
   const now = Date.now();
-  if (now - _lastSeenUpdate < 10000) return; // Throttle to 10s
+  if (now - _lastSeenUpdate < 10000) return;
   _lastSeenUpdate = now;
   try {
-    await supabaseClient
-      .from('profiles')
-      .update({ last_seen: new Date().toISOString() })
-      .eq('id', session.user.id);
+    const { data, error } = await supabaseClient.rpc('update_my_presence');
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || 'Presence update was rejected');
   } catch (e) {
-    console.error('Error updating last seen:', e);
+    _lastSeenUpdate = 0;
+    console.error('Error updating presence:', e);
   }
 }
 
-// ── STREAK UPDATE ──
+// ── STREAK UPDATE (server-side, account-timezone aware) ──
 async function updateStreak() {
   if (!session || !currentUser) return;
   try {
-    const today = new Date().toISOString().split('T')[0];
-    const lastDate = currentUser?.last_active_date;
-    let streak = currentUser?.streak || 0;
-    let newStreak = null;
-    
-    if (lastDate !== today) {
-      const yest = new Date();
-      yest.setDate(yest.getDate() - 1);
-      newStreak = (lastDate === yest.toISOString().split('T')[0]) ? streak + 1 : 1;
-      await supabaseClient
-        .from('profiles')
-        .update({ streak: newStreak, last_active_date: today })
-        .eq('id', session.user.id);
-      currentUser.streak = newStreak;
-      currentUser.last_active_date = today;
-    }
-
-    // Streak milestone bonus — idempotent server-side.
-    // Fire only when we just incremented to a milestone.
-    const effectiveStreak = newStreak !== null ? newStreak : streak;
-    if (effectiveStreak === 7 || effectiveStreak === 30 || effectiveStreak === 100) {
-      try {
-        const { data } = await supabaseClient.rpc('award_streak_bonus', { p_days: effectiveStreak });
-        if (data && data.ok) {
-          showToast(`🔥 ${effectiveStreak}-day streak! +${data.amount} QUARK`, 'success');
-          await loadCEINBalance();
-        }
-      } catch (e) {
-        console.error('award_streak_bonus failed:', e);
-      }
-    }
+    const { data, error } = await supabaseClient.rpc('update_my_streak');
+    if (error) throw error;
+    if (!data?.ok) throw new Error(data?.error || 'Streak update was rejected');
+    currentUser.streak = Number(data.streak) || 0;
+    currentUser.last_active_date = data.last_active_date || currentUser.last_active_date;
+    const streakEl = document.getElementById('dd-streak-count');
+    if (streakEl) streakEl.textContent = currentUser.streak;
   } catch (e) {
     console.error('Error updating streak:', e);
   }
@@ -1119,14 +1095,14 @@ function startBackgroundTasks() {
     updateLastSeen();
     loadOnlineCount();
     loadNotifCount();
-    loadCEINBalance();
+    loadQuarkBalance();
     loadChatUnreadCount();
     startChatUnreadRealtime();
   }
   
-  // Run every 10s
+  // Presence heartbeat and lightweight account refreshes.
   _backgroundInterval = setInterval(() => {
-    if (!session) return;
+    if (!session || document.visibilityState === 'hidden') return;
     updateLastSeen();
     loadOnlineCount();
     loadNotifCount();
@@ -1214,7 +1190,7 @@ async function initPage(pageInitFn) {
 
       // ── CEIN: DAILY LOGIN CLAIM ──
       // Server-side idempotent. Silent if already claimed.
-      try { await claimDailyLoginCEIN(); } catch (e) { console.error('claimDailyLoginCEIN failed:', e); }
+      try { await claimDailyLoginQuarks(); } catch (e) { console.error('claimDailyLoginQuarks failed:', e); }
     }
     
     // Step 4: PFP Cache
@@ -1396,8 +1372,10 @@ window.loadChatUnreadCount = loadChatUnreadCount;
 window.updateChatBadges = updateChatBadges;
 window.startChatUnreadRealtime = startChatUnreadRealtime;
 window.stopChatUnreadRealtime = stopChatUnreadRealtime;
-window.loadCEINBalance = loadCEINBalance;
-window.claimDailyLoginCEIN = claimDailyLoginCEIN;
+window.loadQuarkBalance = loadQuarkBalance;
+window.loadCEINBalance = loadQuarkBalance;
+window.claimDailyLoginQuarks = claimDailyLoginQuarks;
+window.claimDailyLoginCEIN = claimDailyLoginQuarks;
 window.buildAvatar = buildAvatar;
 window.loadPfpCache = loadPfpCache;
 window.initAuth = initAuth;
@@ -1436,6 +1414,10 @@ if (document.readyState === 'loading') {
 }
 
 // ── CLEANUP ON UNLOAD ──
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && session) updateLastSeen();
+});
+
 window.addEventListener('beforeunload', () => {
   stopChatUnreadRealtime();
 });
