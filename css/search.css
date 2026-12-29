@@ -2403,3 +2403,30 @@
 @media (prefers-reduced-motion:reduce) {
   .explore-category,.explore-card-post > img,.explore-card-excerpt { transition:none!important; }
 }
+
+
+/* Explore post preview: keep the opening line visible at the top of every post tile. */
+.explore-card-post .explore-card-excerpt {
+  top: 9px;
+  bottom: auto;
+  left: 9px;
+  right: 9px;
+  display: block;
+  opacity: 1;
+  transform: none;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: rgba(0,0,0,.62);
+  color: #fff;
+  font-size: .7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+.explore-card-post.is-text .explore-card-excerpt { display: block; }
+@media (max-width: 700px) {
+  .explore-card-post .explore-card-excerpt { display: block; font-size: .62rem; }
+}
