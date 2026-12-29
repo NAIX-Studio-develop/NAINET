@@ -78,10 +78,15 @@ if ('serviceWorker' in navigator) {
     <button class="lb-tab active" type="button" role="tab" aria-selected="true" data-tab="quarks" onclick="window.switchTab('quarks')">
       <i class="fas fa-coins"></i><span>Quarks</span>
     </button>
+    <button class="lb-tab" type="button" role="tab" aria-selected="false" data-tab="games" onclick="window.switchTab('games')">
+      <i class="fas fa-gamepad"></i><span>Games</span>
+    </button>
     <button class="lb-tab" type="button" role="tab" aria-selected="false" data-tab="streak" onclick="window.switchTab('streak')">
       <i class="fas fa-fire"></i><span>Streak</span>
     </button>
   </div>
+
+  <div class="lb-subtabs" id="lb-subtabs" style="display:none;" aria-label="Game leaderboard filters"></div>
 
   <div class="lb-list" id="lb-list" aria-live="polite">
     <div class="lb-skel-row"></div><div class="lb-skel-row"></div><div class="lb-skel-row"></div>
@@ -93,6 +98,9 @@ if ('serviceWorker' in navigator) {
 
 <script>
 let currentTab = 'quarks';
+let currentGameSubTab = 'allgames';
+let gamesCache = [];
+let gamesLoaded = false;
 let myUserId = null;
 
 function formatQuarks(value) {
@@ -265,6 +273,103 @@ async function loadQuarkTab() {
   }
 }
 
+async function loadGamesList() {
+  if (gamesLoaded) return gamesCache;
+  const { data, error } = await window.supabaseClient
+    .from('games')
+    .select('slug, title, icon')
+    .eq('active', true)
+    .order('featured', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  gamesCache = data || [];
+  gamesLoaded = true;
+  return gamesCache;
+}
+
+async function renderGameSubTabs() {
+  const container = document.getElementById('lb-subtabs');
+  const games = await loadGamesList();
+  container.replaceChildren();
+
+  const choices = [{ slug: 'allgames', title: 'All Games', icon: 'fa-layer-group' }, ...games];
+  choices.forEach(game => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lb-subtab' + (currentGameSubTab === game.slug ? ' active' : '');
+    const icon = document.createElement('i');
+    icon.className = 'fas ' + (game.icon || 'fa-gamepad');
+    const label = document.createElement('span');
+    label.textContent = game.title;
+    button.append(icon, label);
+    button.addEventListener('click', () => window.switchGameSubTab(game.slug));
+    container.appendChild(button);
+  });
+  container.style.display = 'flex';
+}
+
+async function loadGamesLeaderboard(gameSlug = null) {
+  renderSkeleton();
+  const list = document.getElementById('lb-list');
+  try {
+    const { data, error } = await window.supabaseClient.rpc('get_public_game_leaderboard', {
+      p_game_id: gameSlug,
+      p_limit: 50
+    });
+    if (error) throw error;
+    const rows = data || [];
+    if (!rows.length) {
+      const game = gamesCache.find(item => item.slug === gameSlug);
+      renderEmpty(gameSlug
+        ? 'Nobody has played ' + (game?.title || gameSlug) + ' yet. Be the first!'
+        : 'Nobody has played any games yet. Be the first!', 'fa-gamepad');
+      return;
+    }
+
+    list.replaceChildren();
+    rows.forEach((person, index) => {
+      const seconds = Number(person.total_seconds) || 0;
+      const gameCount = Number(person.game_count) || 0;
+      const value = formatPlaytimeShort(seconds);
+      const subtitle = gameSlug
+        ? 'time played'
+        : gameCount + ' game' + (gameCount === 1 ? '' : 's played');
+      list.appendChild(buildLeaderboardRow(
+        index + 1,
+        person,
+        value,
+        subtitle,
+        person.user_id === myUserId
+      ));
+    });
+  } catch (error) {
+    console.error('Game leaderboard failed:', error);
+    renderEmpty('Could not load the Games leaderboard. Please try again.', 'fa-triangle-exclamation');
+  }
+}
+
+function formatPlaytimeShort(seconds) {
+  const s = Math.max(0, Math.floor(Number(seconds) || 0));
+  const hours = Math.floor(s / 3600);
+  const minutes = Math.floor((s % 3600) / 60);
+  if (hours) return hours + 'h ' + minutes + 'm';
+  if (minutes) return minutes + 'm';
+  return s + 's';
+}
+
+window.switchGameSubTab = async function(slug) {
+  if (slug === currentGameSubTab) return;
+  currentGameSubTab = slug;
+  document.querySelectorAll('.lb-subtab').forEach(button => {
+    const label = button.querySelector('span')?.textContent;
+    const target = slug === 'allgames'
+      ? 'All Games'
+      : (gamesCache.find(game => game.slug === slug)?.title || '');
+    button.classList.toggle('active', label === target);
+  });
+  await loadGamesLeaderboard(slug === 'allgames' ? null : slug);
+};
+
 async function loadStreakTab() {
   renderSkeleton();
   const list = document.getElementById('lb-list');
@@ -310,12 +415,25 @@ window.switchTab = async function(tab) {
   });
 
   const subtitle = document.getElementById('lb-subtitle');
-  subtitle.textContent = tab === 'quarks'
-    ? 'Ranked by current Quark balance'
-    : 'Ranked by current daily streak';
-
-  if (tab === 'quarks') await loadQuarkTab();
-  else await loadStreakTab();
+  const subtabs = document.getElementById('lb-subtabs');
+  if (tab === 'quarks') {
+    subtitle.textContent = 'Ranked by current Quark balance';
+    subtabs.style.display = 'none';
+    await loadQuarkTab();
+  } else if (tab === 'streak') {
+    subtitle.textContent = 'Ranked by current daily streak';
+    subtabs.style.display = 'none';
+    await loadStreakTab();
+  } else if (tab === 'games') {
+    subtitle.textContent = 'Ranked by total game playtime';
+    try {
+      await renderGameSubTabs();
+      await loadGamesLeaderboard(currentGameSubTab === 'allgames' ? null : currentGameSubTab);
+    } catch (error) {
+      console.error('Games tab failed:', error);
+      renderEmpty('Could not load the Games leaderboard.', 'fa-triangle-exclamation');
+    }
+  }
 };
 
 async function pageInit() {
