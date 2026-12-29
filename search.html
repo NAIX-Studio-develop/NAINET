@@ -559,7 +559,10 @@ async function loadAllContent() {
     console.error('[Explore] Could not load posts:', postsRes.error);
     window.showToast?.('Explore could not load posts: ' + postsRes.error.message, 'error');
   }
-  if (profilesRes.error) console.error('[Explore] Could not load profiles:', profilesRes.error);
+  if (profilesRes.error) {
+    console.error('[Explore] Could not load profiles:', profilesRes.error);
+    window.showToast?.('Could not load profiles: ' + profilesRes.error.message, 'error');
+  }
   if (gamesRes.error) console.error('[Explore] Could not load games:', gamesRes.error);
 
   const profiles = profilesRes.data || [];
@@ -791,7 +794,10 @@ window.debouncedSearch = function() {
           .rpc('get_profile_directory', { p_username: username })
           .maybeSingle();
         if (requestId !== profileSearchRequest) return;
-        if (error) console.error('[Explore] Exact username lookup failed:', error);
+        if (error) {
+          console.error('[Explore] Exact username lookup failed:', error);
+          window.showToast?.('Could not search profiles: ' + error.message, 'error');
+        }
         exactProfileResult = data || null;
       }
     }
