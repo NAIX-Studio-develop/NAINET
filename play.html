@@ -249,6 +249,7 @@ function showGamePage(game) {
   // Set the iframe src — this is the only thing that matters
   const iframe = document.getElementById('game-iframe');
   if (iframe) {
+    iframe.title = game.title + ' on NETBASHI';
     iframe.src = game.embed_url;
   }
 
@@ -258,8 +259,10 @@ function showGamePage(game) {
 }
 
 function updateHUD() {
-  const totalStr = formatPlaytime(totalSecondsAllTime + sessionSeconds) || '0s';
-  const sessionStr = formatSession(sessionSeconds);
+  const totalStr = window.session
+    ? (formatPlaytime(totalSecondsAllTime + sessionSeconds) || '0s')
+    : 'Sign in to track';
+  const sessionStr = window.session ? formatSession(sessionSeconds) : '—';
 
   const gtTotal = document.getElementById('gt-total');
   const gtSession = document.getElementById('gt-session');
