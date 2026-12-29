@@ -438,3 +438,35 @@ body.guest-view .downbar-more-item.logout {
 @media (max-width: 480px) {
   .guest-login-link { padding: 7px 11px; font-size: 0.76rem; }
 }
+
+
+/* ── MUTUAL FOLLOWER LAST ONLINE ── */
+.lb-last-online {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.25;
+  font-family: 'Inter', sans-serif;
+}
+.lb-last-online::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+.lb-last-online.is-online {
+  color: #35c98a;
+}
+.lb-last-online.is-online::before {
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(53,201,138,0.55);
+}
+@media (max-width: 480px) {
+  .lb-last-online { font-size: 0.6rem; }
+}
