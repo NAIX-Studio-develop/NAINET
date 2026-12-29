@@ -847,7 +847,11 @@ function buildExploreProfileCard(profile) {
   bio.textContent = profile.bio || 'Discover this community member.';
   const stats = document.createElement('div');
   stats.className = 'explore-profile-stats';
-  stats.textContent = (Number(profile.follower_count) || 0).toLocaleString() + ' followers';
+  if (!profile.is_private) {
+    stats.textContent = (Number(profile.follower_count) || 0).toLocaleString() + ' followers';
+  } else {
+    stats.style.display = 'none';
+  }
   card.append(avatar,name,username,bio,stats);
   const open = () => { pushProfileUrl(profile.username); showProfileView(profile.username); };
   card.addEventListener('click',open);
@@ -930,8 +934,10 @@ function buildExploreProfileRow(profile) {
 
   const stats = document.createElement('div');
   stats.className = 'explore-row-stats';
-  stats.innerHTML = `<span><strong>${Number(profile.follower_count) || 0}</strong> followers</span>`;
-  row.appendChild(stats);
+  if (!profile.is_private) {
+    stats.innerHTML = `<span><strong>${Number(profile.follower_count) || 0}</strong> followers</span>`;
+    row.appendChild(stats);
+  }
   row.onclick = () => {
     pushProfileUrl(profile.username);
     showProfileView(profile.username);
@@ -1202,8 +1208,10 @@ function buildExploreProfileRow(profile) {
 
   const stats = document.createElement('div');
   stats.className = 'explore-row-stats';
-  stats.innerHTML = `<span><strong>${Number(profile.follower_count) || 0}</strong> followers</span>`;
-  row.appendChild(stats);
+  if (!profile.is_private) {
+    stats.innerHTML = `<span><strong>${Number(profile.follower_count) || 0}</strong> followers</span>`;
+    row.appendChild(stats);
+  }
   row.onclick = () => {
     pushProfileUrl(profile.username);
     showProfileView(profile.username);
@@ -1434,9 +1442,16 @@ function renderProfilePage(p, ctx) {
   document.getElementById('profile-header-username').textContent = '@' + p.username;
   document.getElementById('profile-verified-icon').style.display = p.verified ? 'inline-block' : 'none';
 
+  const privateVisitor = !!p.is_private && !isSelf;
+  const statsRow = document.querySelector('.profile-header-stats');
+  if (statsRow) statsRow.style.display = privateVisitor ? 'none' : '';
   document.getElementById('profile-stat-posts').textContent = posts.length;
   document.getElementById('profile-stat-followers').textContent = p.follower_count || 0;
   document.getElementById('profile-stat-following').textContent = p.following_count || 0;
+
+  document.querySelectorAll('.profile-tab[data-tab="following"], .profile-tab[data-tab="followers"]').forEach(tab => {
+    tab.style.display = privateVisitor ? 'none' : '';
+  });
 
   renderProfileActions(p, isSelf);
 
@@ -1449,7 +1464,7 @@ function renderProfilePage(p, ctx) {
   }
 
   const locEl = document.getElementById('profile-location');
-  if (p.location && p.location.trim()) {
+  if (!privateVisitor && p.location && p.location.trim()) {
     locEl.querySelector('span').textContent = p.location;
     locEl.style.display = '';
   } else {
@@ -1457,7 +1472,7 @@ function renderProfilePage(p, ctx) {
   }
 
   const joinEl = document.getElementById('profile-joined');
-  if (p.created_at) {
+  if (!privateVisitor && p.created_at) {
     const d = new Date(p.created_at);
     joinEl.querySelector('span').textContent = 'Joined ' + d.toLocaleDateString([], { month: 'long', year: 'numeric' });
     joinEl.style.display = '';
@@ -1474,7 +1489,7 @@ function renderProfilePage(p, ctx) {
   }
 
   const streakEl = document.getElementById('profile-streak');
-  if (p.streak && p.streak > 0) {
+  if (!privateVisitor && p.streak && p.streak > 0) {
     streakEl.querySelector('span').textContent = p.streak + ' day streak';
     streakEl.style.display = '';
   } else {
@@ -1532,7 +1547,7 @@ function renderProfilePage(p, ctx) {
     });
   }
 
-  renderAboutList(p);
+  renderAboutList(p, { privateVisitor });
 }
 
 function renderProfileActions(p, isSelf) {
@@ -1819,17 +1834,18 @@ async function loadFollowList(kind) {
   }
 }
 
-function renderAboutList(p) {
+function renderAboutList(p, options = {}) {
+  const privateVisitor = !!options.privateVisitor;
   const container = document.getElementById('profile-about-list');
   container.innerHTML = '';
 
   const items = [];
   if (p.bio) items.push({ icon: 'fa-quote-left', label: 'Bio', value: p.bio });
-  if (p.location) items.push({ icon: 'fa-location-dot', label: 'Location', value: p.location });
-  if (p.created_at) items.push({ icon: 'fa-calendar', label: 'Joined', value: new Date(p.created_at).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) });
-  const rawRoles = Array.isArray(p.roles) ? p.roles : [];
+  if (!privateVisitor && p.location) items.push({ icon: 'fa-location-dot', label: 'Location', value: p.location });
+  if (!privateVisitor && p.created_at) items.push({ icon: 'fa-calendar', label: 'Joined', value: new Date(p.created_at).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) });
+  const rawRoles = !privateVisitor && Array.isArray(p.roles) ? p.roles : [];
   if (rawRoles.length > 0) items.push({ icon: 'fa-shield-halved', label: 'Roles', value: rawRoles.join(', ') });
-  if (p.last_seen) items.push({ icon: 'fa-clock', label: 'Last seen', value: timeAgo(p.last_seen) });
+  if (!privateVisitor && p.last_seen) items.push({ icon: 'fa-clock', label: 'Last seen', value: timeAgo(p.last_seen) });
 
   if (items.length === 0) {
     container.innerHTML = '<div class="profile-about-empty">No info to show</div>';
