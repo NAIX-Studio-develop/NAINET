@@ -36,6 +36,15 @@ async function loadWalletData(){
  if(!rows.length){const empty=document.createElement('div');empty.className='wallet-empty';empty.textContent='No transactions yet. Your Quark activity will appear here.';list.appendChild(empty);return;}
  rows.forEach(tx=>{const meta=QUARK_META[tx.transaction_type]||[tx.description||'Quark transaction','fa-coins'];const row=document.createElement('div');row.className='wallet-tx';const icon=document.createElement('div');icon.className='wallet-tx-icon';icon.innerHTML='<i class="fas '+meta[1]+'"></i>';const main=document.createElement('div');main.className='wallet-tx-main';const title=document.createElement('div');title.className='wallet-tx-title';title.textContent=meta[0];const date=document.createElement('div');date.className='wallet-tx-date';date.textContent=walletDate(tx.created_at);main.append(title,date);const amount=document.createElement('div');amount.className='wallet-tx-amount '+(Number(tx.amount)>=0?'positive':'negative');amount.textContent=(Number(tx.amount)>0?'+':'')+Number(tx.amount).toLocaleString()+' Q';row.append(icon,main,amount);list.appendChild(row);});
 }
+function definePageSteps(){defineLoadingSteps([
+ {id:'theme',label:'Loading theme...',technical:'Applying saved theme preferences'},
+ {id:'auth',label:'Connecting to Supabase...',technical:'Checking authentication'},
+ {id:'profile',label:'Loading your profile...',technical:'Fetching account data'},
+ {id:'wallet',label:'Loading your wallet...',technical:'Fetching Quark balance and transactions'},
+ {id:'online',label:'Loading online users...',technical:'Counting active users'},
+ {id:'notifs',label:'Loading notifications...',technical:'Checking unread count'},
+ {id:'ready',label:'Done! ✨',technical:'Wallet ready'}
+]);}
 async function pageInit(){definePageSteps();nextLoadingStep();await loadWalletData();nextLoadingStep();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>initPage(pageInit));else initPage(pageInit);
 </script>
