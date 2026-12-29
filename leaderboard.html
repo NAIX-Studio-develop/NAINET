@@ -218,14 +218,9 @@ async function loadStreakTab() {
   renderSkeleton();
   const list = document.getElementById('lb-list');
   try {
-    const { data, error } = await window.supabaseClient
-      .from('profiles')
-      .select('id, username, display_name, pfp_url, streak')
-      .eq('is_private', false)
-      .gt('streak', 0)
-      .order('streak', { ascending: false })
-      .order('username', { ascending: true })
-      .limit(50);
+    const { data, error } = await window.supabaseClient.rpc('get_public_streak_leaderboard', {
+      p_limit: 50
+    });
     if (error) throw error;
 
     const rows = data || [];
