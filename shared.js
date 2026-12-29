@@ -63,9 +63,8 @@ function getActivePageKey() {
   if (page === 'games') return 'games';
   if (page === 'leaderboard') return 'leaderboard';
   if (page === 'settings') return 'settings';
-  if (page === 'download') return 'download';
   if (page === 'notifications') return 'notifications';
-  if (page === 'about') return 'about';
+  if (page === 'info') return 'info';
   if (page === 'feedback') return 'feedback';
   if (page === 'moderation') return 'moderation';
   return '';
@@ -140,7 +139,7 @@ function renderHeaderNav() {
     +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
 +         '<a href="' + appPath('/leaderboard') + '" class="dd-item"><span class="di-icon"><i class="fas fa-fire" style="color:var(--yellow);"></i></span> Streak · <span class="dd-streak-count" id="dd-streak-count" style="margin-left:4px;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--yellow);font-weight:700;">0</span> days</a>'
     +         '<a href="' + appPath('/wallet') + '" class="dd-item"><span class="di-icon"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg></span> Wallet <span class="dd-cein-balance" id="dd-quark-balance" style="margin-left:auto;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--neon);font-weight:700;"></span></a>'
-    +         '<a href="' + appPath('/about') + '" class="dd-item"><span class="di-icon"><i class="fas fa-info-circle"></i></span> About</a>'
+    +         '<a href="' + appPath('/info') + '" class="dd-item"><span class="di-icon"><i class="fas fa-info-circle"></i></span> Info</a>'
 +         '<a href="' + appPath('/feedback') + '" class="dd-item"><span class="di-icon"><i class="fas fa-comment-dots"></i></span> Feedback</a>'
 +         '<button class="dd-item" onclick="window.forceUpdate()"><span class="di-icon"><i class="fas fa-rotate"></i></span> Force Update</button>'
 +         '<div class="dd-div"></div>'
@@ -164,9 +163,8 @@ function renderSidebarNav() {
     +     navItem('/leaderboard','fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
     +     navItem('/wallet',     'quark',           'Wallet',        { active: p === 'wallet' })
     +     navItem('/settings',   'fa-cog',         'Settings',      { active: p === 'settings' })
-    +     navItem('/download',   'fa-download',    'Downloads',     { active: p === 'download' })
     +     navItem('/notifications','fa-bell',      'Notifications', { active: p === 'notifications', id: 'notif-nav', badge: 'notif-nav-badge' })
-    +     navItem('/about',      'fa-info-circle', 'About',         { active: p === 'about' })
+    +     navItem('/info',        'fa-info-circle', 'Info',            { active: p === 'info' })
     +     navItem('/feedback',   'fa-comment-dots','Feedback',      { active: p === 'feedback' })
     +   '</div>'
     +   '<div class="sidebar-bottom-fixed">'
@@ -218,8 +216,7 @@ function renderDownbarMoreNav() {
     +     downbarMoreItem('/leaderboard', 'fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
     +     downbarMoreItem('/settings',    'fa-cog',         'Settings',      { active: p === 'settings' })
     +     downbarMoreItem('/wallet',      'quark',           'Wallet',        { active: p === 'wallet' })
-    +     downbarMoreItem('/download',    'fa-download',    'Downloads',     { active: p === 'download' })
-    +     downbarMoreItem('/about',       'fa-info-circle', 'About',         { active: p === 'about' })
+    +     downbarMoreItem('/info',          'fa-info-circle', 'Info',            { active: p === 'info' })
     +     downbarMoreItem('/feedback',    'fa-comment-dots','Feedback',      { active: p === 'feedback' })
     +     '<a href="' + appPath('/notifications') + '" class="downbar-more-item' + (p === 'notifications' ? ' active' : '') + '" id="downbar-more-notif">'
     +       '<span class="downbar-more-icon"><i class="fas fa-bell"></i></span>'
