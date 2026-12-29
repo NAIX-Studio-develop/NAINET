@@ -371,7 +371,7 @@ function pushProfileUrl(username) {
 function pushPostUrl(postId) {
   const newPath = postId ? `/search?p=${encodeURIComponent(postId)}` : '/search';
   if (window.location.pathname + window.location.search !== newPath) {
-    history.pushState({ p: postId }, '', newPath);
+    history.pushState({ p: postId, from: window.location.pathname + window.location.search }, '', newPath);
   }
 }
 window.addEventListener('popstate', () => {
@@ -408,6 +408,11 @@ window.backToExplore = function() {
   showExploreView();
 };
 window.backFromPost = function() {
+  const from = history.state?.from || '';
+  if (from.startsWith('/search') && history.length > 1) {
+    history.back();
+    return;
+  }
   pushPostUrl(null);
   showExploreView();
 };
@@ -1834,22 +1839,21 @@ window.switchProfileTab = function(tab) {
 function renderPostRichText(rawText) {
   if (!rawText) return '';
   let value = window.escapeHTML(rawText);
-  value = value.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/g, (match, label, url) => {
-    const safeUrl = /^https?:\\/\\//i.test(url) ? url : '';
-    return safeUrl ? `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${label}</a>` : match;
+  value = value.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (match, label, url) => {
+    const safeUrl = /^https?:\/\//i.test(url) ? url : '';
+    return safeUrl ? \`<a href="\${safeUrl}" target="_blank" rel="noopener noreferrer">\${label}</a>\` : match;
   });
   value = value.replace(/~~([^~]+)~~/g, '<s>$1</s>');
   value = value.replace(/__([^_]+)__/g, '<u>$1</u>');
-  value = value.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');
-  value = value.replace(/\\*([^*]+)\\*/g, '<em>$1</em>');
-  value = value.replace(/###([^#\\n]+)###/g, '<span class="sz-huge">$1</span>');
-  value = value.replace(/##([^#\\n]+)##/g, '<span class="sz-large">$1</span>');
-  value = value.replace(/#([^#\\n]+)#/g, '<span class="sz-small">$1</span>');
-  value = value.replace(/(^|[\\s(])#([a-zA-Z0-9_]{1,50})\\b/g, (match, prefix, slug) =>
+  value = value.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  value = value.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  value = value.replace(/###([^#\n]+)###/g, '<span class="sz-huge">$1</span>');
+  value = value.replace(/##([^#\n]+)##/g, '<span class="sz-large">$1</span>');
+  value = value.replace(/#([^#\n]+)#/g, '<span class="sz-small">$1</span>');
+  value = value.replace(/(^|[\s(])#([a-zA-Z0-9_]{1,50})\b/g, (match, prefix, slug) =>
     prefix + '<a class="post-hashtag" href="/search?q=%23' + encodeURIComponent(slug.toLowerCase()) + '">#' + slug + '</a>');
-  return value.replace(/\\n/g, '<br>');
+  return value.replace(/\n/g, '<br>');
 }
-
 async function loadPostPage(postId) {
   const container = document.getElementById('post-page-content');
   if (!container) return;
@@ -2023,12 +2027,6 @@ window.closePostDetail = function() {
 
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && getPostFromUrl()) window.backFromPost();
-});
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    document.getElementById('post-detail-overlay')?.classList.remove('show');
-  }
 });
 
 
