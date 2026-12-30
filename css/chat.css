@@ -2666,3 +2666,63 @@
 .group-details-member-info{display:grid;gap:2px;min-width:0}
 .group-details-member .group-member-remove{border:1px solid var(--border,rgba(255,255,255,.12));background:transparent;color:var(--text-muted,#999);border-radius:7px;padding:5px 9px;font:inherit;font-size:.7rem;cursor:pointer}
 .group-details-member .group-member-remove:hover{border-color:var(--danger,#d44);color:var(--danger,#d44)}
+
+
+/* ── DEVICE RESILIENCE PATCH ── */
+.chat-shell,
+.inbox,
+.chat-area,
+.inbox-list,
+.msg-list,
+.chat-input-area,
+.chat-head {
+  min-width: 0;
+}
+.msg-text,
+.inbox-row-preview,
+.chat-link-preview-url,
+.message-request-info {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .chat-shell {
+    height: calc(100vh - var(--header-h) - 60px);
+    height: calc(100dvh - var(--header-h) - 60px - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+  }
+  .inbox,
+  .chat-area {
+    min-height: 0;
+  }
+  .inbox .inbox-list,
+  .msg-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 480px) {
+  .chat-shell {
+    width: 100%;
+    max-width: 100%;
+  }
+  .chat-head,
+  .chat-head-actions,
+  .message-request-actions {
+    flex-wrap: wrap;
+  }
+  .msg-group,
+  .msg-text {
+    max-width: 100%;
+  }
+}
+/* Short landscape phones: keep the composer and conversation usable. */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  .chat-shell {
+    height: calc(100vh - var(--header-h) - 60px);
+    height: calc(100dvh - var(--header-h) - 60px - env(safe-area-inset-bottom, 0px));
+  }
+  .chat-head {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

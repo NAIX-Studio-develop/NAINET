@@ -15,7 +15,7 @@ const MENTION_SPAM_KEY = 'cesc_mention_spam';
 const LONG_PRESS_MS = 500;
 const GLOBAL_CHAT_SLUG = 'global-chat';
 const NOTE_MAX_LEN = 60;
-const ONLINE_THRESHOLD_MS = 90 * 1000;
+const ONLINE_THRESHOLD_MS = 2 * 60 * 1000;
 const ACTIVE_STATUS_TICK_MS = 30 * 1000;
 const NEAR_BOTTOM_THRESHOLD_PX = 120;
 const MSG_PAGE_SIZE = 20;
@@ -299,11 +299,16 @@ async function loadProfilesIndex() {
     return;
   }
   const ids=(data||[]).map(p=>p.id);
-  const {data:visibleRows,error:visibilityError}=ids.length?await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:ids}):{data:[],error:null};
-  if(visibilityError)console.warn('Could not load online visibility:',visibilityError);
-  const visible=new Set((visibleRows||[]).map(row=>row.user_id));
+  const {data:presenceRows,error:presenceError}=ids.length?await window.supabaseClient.rpc('get_visible_user_presence',{p_user_ids:ids}):{data:[],error:null};
+  if(presenceError)console.warn('Could not load account presence:',presenceError);
+  const presenceById=new Map((presenceRows||[]).map(row=>[row.user_id,row]));
   profilesIndex={};profilesIndexById={};
-  (data||[]).forEach(p=>{p.is_online=visible.has(p.id);if(!p.is_online)p.last_seen=null;profilesIndex[p.username]=p;profilesIndexById[p.id]=p;});
+  (data||[]).forEach(p=>{
+    const presence=presenceById.get(p.id);
+    p.is_online=presence?.is_online===true;
+    p.last_seen=presence?.last_seen||null;
+    profilesIndex[p.username]=p;profilesIndexById[p.id]=p;
+  });
 }
 
 async function fillGlobalChatPreview(globalEntry) {}
@@ -317,10 +322,14 @@ async function loadConversations() {
   if(profileIds.length){
     const {data}=await window.supabaseClient.from('profiles').select('id,username,display_name,pfp_url,last_seen').in('id',profileIds);
     profiles=data||[];
-    const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:profileIds});
-    if(visibilityError)console.warn('Could not load conversation online visibility:',visibilityError);
-    const visible=new Set((visibleRows||[]).map(row=>row.user_id));
-    profiles.forEach(p=>{p.is_online=visible.has(p.id);if(!p.is_online)p.last_seen=null;});
+    const {data:presenceRows,error:presenceError}=await window.supabaseClient.rpc('get_visible_user_presence',{p_user_ids:profileIds});
+    if(presenceError)console.warn('Could not load conversation presence:',presenceError);
+    const presenceById=new Map((presenceRows||[]).map(row=>[row.user_id,row]));
+    profiles.forEach(p=>{
+      const presence=presenceById.get(p.id);
+      p.is_online=presence?.is_online===true;
+      p.last_seen=presence?.last_seen||null;
+    });
   }
   const pmap=new Map(profiles.map(p=>[p.id,p]));profiles.forEach(p=>{profilesIndexById[p.id]=p;});
   const {data:messages}=await window.supabaseClient.from('messages').select('id,conversation_id,sender_id,content,attachments,created_at,deleted_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250);
@@ -806,11 +815,13 @@ function setupProfilesRealtime() {
       const p = payload.new;
       if (!p || !p.username) return;
 
-      const {data:visibleRows,error:visibilityError}=await window.supabaseClient.rpc('get_visible_online_user_ids',{p_user_ids:[p.id]});
-      if(visibilityError)console.warn('Could not refresh online visibility:',visibilityError);
-      const isVisibleOnline=!visibilityError&&(visibleRows||[]).some(row=>row.user_id===p.id);
+      const {data:presenceRows,error:presenceError}=await window.supabaseClient.rpc('get_visible_user_presence',{p_user_ids:[p.id]});
+      if(presenceError)console.warn('Could not refresh account presence:',presenceError);
+      const presence=(presenceRows||[]).find(row=>row.user_id===p.id);
+      const isVisibleOnline=presence?.is_online===true;
+      const visibleLastSeen=presence?.last_seen||null;
       if (profilesIndex[p.username]) {
-        profilesIndex[p.username].last_seen = isVisibleOnline ? p.last_seen : null;
+        profilesIndex[p.username].last_seen = visibleLastSeen;
         profilesIndex[p.username].is_online = isVisibleOnline;
         if (p.pfp_url) profilesIndex[p.username].pfp_url = p.pfp_url;
         if (p.display_name) profilesIndex[p.username].display_name = p.display_name;
@@ -820,9 +831,16 @@ function setupProfilesRealtime() {
           username: p.username,
           display_name: p.display_name,
           pfp_url: p.pfp_url,
-          last_seen: isVisibleOnline ? p.last_seen : null,
+          last_seen: visibleLastSeen,
           is_online: isVisibleOnline
         };
+      }
+
+      if (profilesIndexById[p.id]) {
+        profilesIndexById[p.id].last_seen = visibleLastSeen;
+        profilesIndexById[p.id].is_online = isVisibleOnline;
+        if (p.pfp_url) profilesIndexById[p.id].pfp_url = p.pfp_url;
+        if (p.display_name) profilesIndexById[p.id].display_name = p.display_name;
       }
 
       updateInboxPresenceDots();

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>NETBASHI — Notifications</title>
 <meta name="theme-color" content="#4a9eff">
 <link rel="apple-touch-icon" href="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png">
@@ -10,11 +10,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
 <link rel="stylesheet" href="./shared.css"/>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="./shared.js"></script>
 <link rel="stylesheet" href="./css/notifications.css"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="./js/theme-presets.js"></script>
 <script src="./js/theme-engine.js"></script>
+<script src="./shared.js"></script>
 </head>
 <body data-page-title="Notifications">
 <div id="loading-screen">
@@ -51,7 +51,7 @@ let notificationUnreadCount = 0;
 let notificationRefreshTimer = null;
 let notificationRefreshBusy = false;
 let notificationRefreshPending = false;
-let notificationRealtimeChannel = null;
+let notificationPageRealtimeChannel = null;
 
 function notificationLabel(type) {
   const labels = {
@@ -106,7 +106,7 @@ async function loadNotifications() {
   if (notificationRefreshBusy) { notificationRefreshPending = true; return; }
   notificationRefreshBusy = true;
   try {
-    const { data, error } = await window.supabaseClient
+    const { data, error, count } = await window.supabaseClient
       .from('notifications')
       .select('id,recipient_id,actor_id,type,post_id,comment_id,follow_id,metadata,is_read,read_at,created_at', { count: 'exact' })
       .eq('recipient_id', window.session.user.id)
@@ -153,8 +153,8 @@ async function loadNotifications() {
 function setupNotificationPageRealtime() {
   const userId = window.session?.user?.id;
   if (!userId) return;
-  if (notificationRealtimeChannel) window.supabaseClient.removeChannel(notificationRealtimeChannel);
-  notificationRealtimeChannel = window.supabaseClient
+  if (notificationPageRealtimeChannel) window.supabaseClient.removeChannel(notificationPageRealtimeChannel);
+  notificationPageRealtimeChannel = window.supabaseClient
     .channel('notification-page-' + userId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'recipient_id=eq.' + userId }, () => {
       loadNotifications();
@@ -292,6 +292,8 @@ window.markAllNotificationsRead = async function() {
   }
 };
 
+// Define the complete loading sequence BEFORE shared.js starts initPage().
+// shared.js advances the shared stages (theme/auth/profile/PFP/background/online/ads).
 function definePageSteps() {
   defineLoadingSteps([
     { id: 'theme', label: 'Loading theme...', technical: 'Applying saved theme preferences' },
@@ -299,21 +301,15 @@ function definePageSteps() {
     { id: 'profile', label: 'Loading profile...', technical: 'Fetching your account' },
     { id: 'pfp', label: 'Loading avatars...', technical: 'Preparing profile pictures' },
     { id: 'notifications', label: 'Loading notifications...', technical: 'Fetching your notifications' },
-    { id: 'online', label: 'Checking online status...', technical: 'Finishing page setup' },
-    { id: 'ready', label: 'Done!', technical: 'Notifications ready' }
+    { id: 'background', label: 'Preparing NETBASHI...', technical: 'Starting background services' },
+    { id: 'online', label: 'Checking online status...', technical: 'Updating online and unread counts' },
+    { id: 'ads', label: 'Finishing up...', technical: 'Preparing page extras' }
   ]);
 }
+definePageSteps();
 
 async function pageInit() {
-  definePageSteps();
-  nextLoadingStep(); // theme
-  nextLoadingStep(); // auth
-  nextLoadingStep(); // profile
-  nextLoadingStep(); // pfp
-  nextLoadingStep(); // notifications
   await loadNotifications();
-  nextLoadingStep(); // online
-  nextLoadingStep(); // ready
   setupNotificationPageRealtime();
   document.addEventListener('visibilitychange', handleNotificationVisibility);
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
@@ -331,9 +327,9 @@ if (document.readyState === 'loading') {
 window.addEventListener('beforeunload', () => {
   if (notificationRefreshTimer) clearInterval(notificationRefreshTimer);
   document.removeEventListener('visibilitychange', handleNotificationVisibility);
-  if (notificationRealtimeChannel) {
-    window.supabaseClient.removeChannel(notificationRealtimeChannel);
-    notificationRealtimeChannel = null;
+  if (notificationPageRealtimeChannel) {
+    window.supabaseClient.removeChannel(notificationPageRealtimeChannel);
+    notificationPageRealtimeChannel = null;
   }
 });
 </script>

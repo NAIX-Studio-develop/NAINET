@@ -1637,3 +1637,71 @@ html::-webkit-scrollbar {
 .quark-symbol{width:1.2em;height:1.2em;display:inline-block;vertical-align:-0.18em;flex:0 0 auto;overflow:visible}
 .nav-icon .quark-symbol,.downbar-icon .quark-symbol,.downbar-more-icon .quark-symbol{width:1.35em;height:1.35em}
 .di-icon .quark-symbol{width:1.1em;height:1.1em}
+
+
+/* ── DEVICE RESILIENCE PATCH ──
+   Safe-area spacing, dynamic viewport sizing, and narrow-screen overflow guards.
+   Kept as an additive layer so existing page layouts remain intact. */
+@supports (min-height: 100svh) {
+  body { min-height: 100svh; }
+}
+img, video, iframe, canvas {
+  max-width: 100%;
+}
+.main,
+.main > *,
+.page-header > * {
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  .downbar {
+    height: calc(60px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .downbar-inner {
+    height: 60px;
+  }
+  .main {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+  .downbar-more {
+    max-height: 70vh;
+    max-height: 70dvh;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sidebar.open {
+    height: calc(100vh - var(--header-h)) !important;
+    height: calc(100dvh - var(--header-h)) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+@media (max-width: 480px) {
+  .main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .top-header {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+}
+
+
+/* iOS safe-area top inset: keep the fixed header below the status/notch area. */
+@media (max-width: 768px) {
+  .top-header {
+    height: calc(64px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .main {
+    margin-top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+  .sidebar.open {
+    top: calc(64px + env(safe-area-inset-top, 0px)) !important;
+    height: calc(100vh - 64px - env(safe-area-inset-top, 0px)) !important;
+    height: calc(100dvh - 64px - env(safe-area-inset-top, 0px)) !important;
+  }
+}

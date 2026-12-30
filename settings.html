@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>NETBASHI — Settings</title>
 
 <link rel="manifest" href="./manifest.json">
@@ -190,7 +190,7 @@ if ('serviceWorker' in navigator) {
     </div>
   </div>
 
-  <!-- ── CEIN WALLET ── -->
+  <!-- ── QUARK WALLET ── -->
   <div class="settings-section">
     <div class="section-title"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg> QUARK Wallet</div>
     <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;">Your QUARK balance and total earnings</p>
@@ -592,22 +592,22 @@ function updateChangeBadge() {
   if (badge) badge.className = 'change-limit-badge' + (remaining === 0 ? ' used' : '');
 }
 
-// ── CEIN WALLET ──
-async function loadCEINWallet() {
+// ── QUARK WALLET ──
+async function loadQuarkWallet() {
   try {
     const { data, error } = await window.supabaseClient.rpc('get_my_credits');
-    if (error || data !== true) {
+    if (error || !data?.ok) {
       console.error('get_my_credits:', error || data);
       return;
     }
     const balEl = document.getElementById('cein-balance-value');
     const earnedEl = document.getElementById('cein-total-earned');
     const spentEl = document.getElementById('cein-total-spent');
-    if (balEl) balEl.textContent = data.balance + ' QUARK';
-    if (earnedEl) earnedEl.textContent = data.total_earned;
-    if (spentEl) spentEl.textContent = data.total_spent;
+    if (balEl) balEl.textContent = Number(data.balance || 0).toLocaleString() + ' QUARK';
+    if (earnedEl) earnedEl.textContent = Number(data.total_earned || 0).toLocaleString();
+    if (spentEl) spentEl.textContent = Number(data.total_spent || 0).toLocaleString();
   } catch (e) {
-    console.error('loadCEINWallet:', e);
+    console.error('loadQuarkWallet:', e);
   }
 }
 
@@ -1340,9 +1340,9 @@ async function pageInit() {
   renderThemeCards();
   updateCurrentThemeName();
 
-  // Load CEIN wallet + privacy state
+  // Load Quark wallet + privacy state
   await Promise.all([
-    loadCEINWallet(),
+    loadQuarkWallet(),
     loadPrivacyState(),
     loadBlockedUsers(),
     loadNotificationPreferences(),
