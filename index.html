@@ -1016,7 +1016,9 @@ window.switchFeedTab = function(tab) {
 function loadFeedTabPreference() {
   let saved = null;
   try { saved = localStorage.getItem(FEED_TAB_KEY); } catch {}
-  if (saved === 'following' || saved === 'explore') {
+  if (window.isGuestMode) {
+    currentFeedTab = 'explore';
+  } else if (saved === 'following' || saved === 'explore') {
     currentFeedTab = saved;
   } else {
     currentFeedTab = 'explore';
