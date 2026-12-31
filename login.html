@@ -275,8 +275,6 @@ window.showAuthPanel = function (panel) {
   loginTab.setAttribute('aria-selected', String(!signup));
   signupTab.setAttribute('aria-selected', String(signup));
   document.title = signup ? 'NETBASHI — Create Account' : 'NETBASHI — Login';
-  const firstInput = document.querySelector(signup ? '#signup-username' : '#login-input');
-  if (firstInput) firstInput.focus({ preventScroll: true });
 };
 
 window.togglePw = function () {
