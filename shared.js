@@ -1072,7 +1072,8 @@ document.addEventListener('click',e=>{
  const gate=e.target.closest('[data-guest-gate]');
  const link=e.target.closest('a[href]');
  const href=link?.getAttribute('href')||'';
- const restricted=/(^|\\/)(chat|games|wallet|settings|notifications|moderation)(?:\\.html)?(?:[?#]|$)/i.test(href);
+ const path=href.split('?')[0].split('#')[0].toLowerCase();
+ const restricted=['chat','games','wallet','settings','notifications','moderation'].some(route=>path.endsWith('/'+route+'.html')||path.endsWith('/'+route));
  if(gate||restricted){
   e.preventDefault();e.stopImmediatePropagation();
   showGuestGate(gate?.dataset.guestGate||(href.match(/(chat|games|wallet|settings|notifications|moderation)/i)||[])[0]||'This feature');
