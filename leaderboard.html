@@ -405,7 +405,7 @@ async function loadStreakTab() {
 }
 
 window.switchTab = async function(tab) {
-  if (!['quarks', 'streak'].includes(tab) || tab === currentTab) return;
+  if (!['quarks', 'games', 'streak'].includes(tab) || tab === currentTab) return;
   currentTab = tab;
 
   document.querySelectorAll('.lb-tab').forEach(button => {
@@ -437,50 +437,11 @@ window.switchTab = async function(tab) {
 };
 
 async function pageInit() {
-  const { data } = await window.supabaseClient.auth.getSession();
-  myUserId = data?.session?.user?.id || null;
+  myUserId = window.session?.user?.id || null;
   await loadQuarkTab();
 }
 
-function setupGuestNavigation() {
-  document.body.classList.add('guest-view');
-
-  const headerRight = document.querySelector('.top-header .header-right');
-  if (headerRight && !headerRight.querySelector('.guest-login-link')) {
-    const link = document.createElement('a');
-    link.href = '/login';
-    link.className = 'guest-login-link';
-    link.textContent = 'Sign in';
-    headerRight.appendChild(link);
-  }
-}
-
-async function bootLeaderboard() {
-  try {
-    const { data, error } = await window.supabaseClient.auth.getSession();
-    if (error) throw error;
-
-    if (data?.session) {
-      window.initPage(pageInit);
-      return;
-    }
-
-    window.showLoadingScreen();
-    setupGuestNavigation();
-    await loadQuarkTab();
-    window.hideLoadingScreen();
-  } catch (error) {
-    console.error('Leaderboard initialization failed:', error);
-    renderEmpty('Could not connect to NETBASHI. Check your connection and retry.', 'fa-triangle-exclamation');
-    window.hideLoadingScreen();
-  }
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootLeaderboard);
-} else {
-  bootLeaderboard();
-}
+document.addEventListener('DOMContentLoaded', () => window.initPage(pageInit));
 </script>
 </body>
 </html>
