@@ -224,6 +224,7 @@ window.supabaseClient.auth.getSession().then(({ data }) => {
     window.location.href = './index.html';
     return;
   }
+  if (typeof window.initGuestTheme === 'function') window.initGuestTheme();
   window.updateLoadingProgress(100, 'Ready!', 'Login page ready');
   setTimeout(() => window.hideLoadingScreen(), 300);
 }).catch(() => {
