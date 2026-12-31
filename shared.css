@@ -1734,3 +1734,60 @@ body.guest-view [data-auth-only="true"]{display:none!important}
 .guest-feed-note strong{color:var(--text-bright);font-size:.95rem}
 .guest-feed-note span{color:var(--muted);font-size:.82rem;line-height:1.5}
 .guest-feed-note a{color:var(--neon);font-size:.82rem;font-weight:800;text-decoration:none;width:max-content}
+
+
+/* ── NETBASHI NEW YEAR 2027 RELEASE EXPERIENCE ── */
+html.new-year-locked, html.new-year-locked body { overflow: hidden !important; min-height: 100%; }
+html.new-year-locked body > *:not(#new-year-lock) { visibility: hidden !important; pointer-events: none !important; }
+.ny-lock-screen {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+  overflow: hidden; padding: max(24px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));
+  color: #f5f8ff; background: radial-gradient(ellipse at 50% 25%,rgba(57,130,255,.28),transparent 55%),
+  radial-gradient(ellipse at 15% 85%,rgba(130,86,255,.18),transparent 48%),#080d1b;
+  transform: translateY(0); transition: transform .95s cubic-bezier(.76,0,.24,1),opacity .8s ease;
+}
+.ny-lock-screen.is-unlocking { transform: translateY(-105%); opacity: .96; }
+.ny-lock-glow { position:absolute; width:min(80vw,680px); aspect-ratio:1; border-radius:50%; background:rgba(49,129,255,.12); filter:blur(75px); pointer-events:none; }
+.ny-lock-content { position:relative; width:min(100%,520px); text-align:center; animation:ny-rise-in .9s cubic-bezier(.2,.8,.2,1) both; }
+.ny-lock-poppers,.ny-poppers { font-size:clamp(2rem,7vw,3.2rem); letter-spacing:.2em; margin-bottom:20px; }
+.ny-lock-brand { color:#91baff; font-size:.82rem; font-weight:800; letter-spacing:.32em; }
+.ny-lock-kicker,.ny-eyebrow { margin-top:28px; color:#9aaccb; font-size:.72rem; font-weight:800; letter-spacing:.22em; }
+.ny-lock-content h1,.ny-year {
+  margin:8px 0 0; font-size:clamp(5.5rem,24vw,9.5rem); line-height:.98; letter-spacing:-.075em; font-weight:900;
+  background:linear-gradient(135deg,#fff 15%,#9dc6ff 55%,#b7a2ff); -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.ny-lock-copy { max-width:360px; margin:22px auto 30px; color:#aebbd2; line-height:1.65; font-size:.98rem; }
+.ny-countdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; max-width:440px; margin:0 auto; }
+.ny-countdown > div { padding:14px 6px 12px; border:1px solid rgba(143,178,232,.2); border-radius:15px; background:rgba(255,255,255,.055); }
+.ny-countdown strong { display:block; font:800 clamp(1.55rem,6vw,2.25rem)/1.1 'Space Mono',monospace; color:#f4f7ff; font-variant-numeric:tabular-nums; }
+.ny-countdown span { display:block; margin-top:7px; color:#899ab8; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; }
+.ny-lock-status { display:inline-flex; align-items:center; gap:9px; margin-top:28px; color:#b8c7df; font-size:.82rem; }
+.ny-live-dot { width:8px; height:8px; border-radius:50%; background:#69dba6; box-shadow:0 0 14px rgba(105,219,166,.7); }
+.ny-lock-foot { margin-top:38px; color:#66748e; font-size:.75rem; }
+.ny-celebration { position:fixed; inset:0; z-index:2147483001; display:grid; place-items:center; overflow:hidden; padding:20px; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,rgba(20,39,78,.96),rgba(5,10,22,.97)); transition:opacity .55s ease; }
+.ny-celebration.is-visible { opacity:1; }
+.ny-celebration-card { position:relative; text-align:center; animation:ny-celebrate-pop .8s cubic-bezier(.18,.9,.25,1.25) both; }
+.ny-celebration-card .ny-poppers { margin:0 0 16px; }
+.ny-celebration-card .ny-year { font-size:clamp(6rem,28vw,12rem); }
+.ny-message { margin-top:14px; color:#f7f9ff; font-size:clamp(1.6rem,6vw,2.5rem); font-weight:850; }
+.ny-submessage { margin-top:9px; color:#a9bad8; font-size:.95rem; }
+.ny-confetti { position:absolute; inset:0; overflow:hidden; }
+.ny-confetti-piece { position:absolute; top:-14px; left:var(--left); width:8px; height:14px; border-radius:2px; background:linear-gradient(180deg,#a7caff,#7b8dff); opacity:0; animation:ny-confetti-fall var(--duration) var(--delay) ease-in forwards; }
+.ny-confetti-piece:nth-child(3n) { background:#ffd36f; width:6px; height:10px; }
+.ny-confetti-piece:nth-child(3n + 1) { background:#ff91c8; border-radius:50%; }
+.ny-confetti-piece:nth-child(3n + 2) { background:#7ee5c2; }
+@keyframes ny-confetti-fall { 0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)} 10%{opacity:1} 100%{opacity:0;transform:translate3d(18px,110vh,0) rotate(var(--spin))} }
+@keyframes ny-rise-in { from{opacity:0;transform:translateY(22px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes ny-celebrate-pop { from{opacity:0;transform:scale(.72) translateY(24px)} to{opacity:1;transform:scale(1) translateY(0)} }
+@media(max-width:420px) { .ny-countdown{gap:6px} .ny-countdown>div{border-radius:11px;padding:12px 3px} .ny-countdown span{font-size:.59rem} }
+
+/* ── REUSABLE ACCOUNT TAGS ── */
+.profile-tags { display:inline-flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.user-tag { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:999px; border:1px solid rgba(255,255,255,.12); font-size:.64rem; line-height:1.2; font-weight:800; white-space:nowrap; vertical-align:middle; }
+.user-tag i { font-size:.62rem; }
+.user-tag--gold { color:#f4cf7a; background:rgba(201,151,49,.12); border-color:rgba(232,187,91,.28); }
+.user-tag--blue { color:#9fcaff; background:rgba(74,158,255,.12); border-color:rgba(74,158,255,.25); }
+.user-tag--green { color:#8ce0bd; background:rgba(63,185,132,.12); border-color:rgba(63,185,132,.25); }
+.user-tag--violet { color:#c4b0ff; background:rgba(142,108,255,.12); border-color:rgba(142,108,255,.25); }
+.user-tag--red { color:#ffaaa9; background:rgba(255,92,92,.12); border-color:rgba(255,92,92,.25); }
+.post-username-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
