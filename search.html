@@ -2010,7 +2010,7 @@ async function loadPostPage(postId) {
     likeBtn.className = 'post-detail-action' + (isLiked ? ' liked' : '');
     likeBtn.innerHTML = '<i class="fas fa-heart"></i> <span class="pd-like-count">' + likeCount + '</span>';
     likeBtn.onclick = async () => {
-      if (!myId) { window.showToast('Log in first', 'error'); return; }
+      if (!myId) { if(window.requireSignIn)window.requireSignIn('Liking posts');else window.showToast('Log in first', 'error'); return; }
       if (window.guardPendingAction('like posts')) return;
       const wasLiked = likeBtn.classList.contains('liked');
       const count = likeBtn.querySelector('.pd-like-count');
