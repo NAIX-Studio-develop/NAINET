@@ -147,7 +147,7 @@ async function loadSupportInbox(){
  if(!host||!moderatorIsAdmin)return;
  host.innerHTML='<div class="mod-empty">Loading support messages…</div>';
  const {data:items,error}=await window.supabaseClient.from('feedback')
-  .select('id,user_id,category,title,body,status,created_at,updated_at')
+  .select('id,user_id,guest_name,contact_link,category,title,body,status,created_at,updated_at')
   .order('created_at',{ascending:false}).limit(100);
  if(error){console.error('Support inbox:',error);host.innerHTML='<div class="mod-empty mod-error">Could not load support messages. Check admin permissions.</div>';return;}
  if(!items?.length){host.innerHTML='<div class="mod-empty">No feedback submissions yet.</div>';return;}
@@ -164,7 +164,9 @@ async function loadSupportInbox(){
   const head=document.createElement('div');head.className='mod-card-head';
   const title=document.createElement('div');const strong=document.createElement('div');strong.className='mod-reason';strong.textContent=(item.title||'Feedback')+' · '+(item.category||'other');
   const meta=document.createElement('div');meta.className='mod-meta';meta.textContent='Submitted '+new Date(item.created_at).toLocaleString()+' · '+item.status;
-  title.append(strong,meta);head.append(title);
+  if(!item.user_id&&item.guest_name){const guest=document.createElement('div');guest.className='mod-meta';guest.textContent='Guest submission · '+item.guest_name;title.append(strong,meta,guest);}else{title.append(strong,meta);}
+  if(item.contact_link){const contact=document.createElement('a');contact.href=item.contact_link;contact.target='_blank';contact.rel='noopener noreferrer';contact.className='mod-meta';contact.textContent='Guest contact link';title.append(contact);}
+  head.append(title);
   const pill=document.createElement('span');pill.className='mod-pill';pill.textContent=item.status;head.append(pill);card.append(head);
   const body=document.createElement('p');body.style.cssText='margin:0;white-space:pre-wrap;line-height:1.6';body.textContent=item.body;card.append(body);
   const supportStatus=document.createElement('select');
