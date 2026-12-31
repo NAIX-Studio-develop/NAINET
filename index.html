@@ -1950,10 +1950,12 @@ window.closeImageModal = closeImageModal;
 window.toggleEmojiPicker = toggleEmojiPicker;
 
 window.reportPost = function(postId, preview) {
+  if (window.requireSignIn && !window.requireSignIn('Reporting posts')) return;
   window.openQuickReport('post', postId, preview);
 };
 
 window.reportComment = function(commentId, preview) {
+  if (window.requireSignIn && !window.requireSignIn('Reporting comments')) return;
   window.openQuickReport('comment', commentId, preview);
 };
 
