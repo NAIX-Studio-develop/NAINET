@@ -2530,3 +2530,9 @@
 @media (prefers-reduced-motion: reduce) {
   .post-page-card { animation: none!important; }
 }
+
+
+/* Account tag placement in discovery and profile headers. */
+.explore-profile-tags { justify-content: center; margin-top: 7px; }
+#profile-header-tags { margin-top: 7px; }
+.explore-row-body > .profile-tags { margin-top: 5px; }
