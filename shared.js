@@ -137,7 +137,9 @@ function renderDownbarMoreNav(){
  const p=getActivePageKey(),g=!!window.isGuestMode;
  const items=g?downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+guestMoreGateItem('fa-comments','Chat Room')+guestMoreGateItem('fa-gamepad','Games')+guestMoreGateItem('fa-coins','Wallet')+guestMoreGateItem('fa-cog','Settings')+guestMoreGateItem('fa-bell','Notifications')+'<a href="'+appPath('/login')+'" class="downbar-more-item"><span class="downbar-more-icon"><i class="fas fa-right-to-bracket"></i></span><span class="downbar-more-label">Login / Sign up</span></a>'
  : downbarMoreItem('/','fa-newspaper','Feed',{active:p==='home'})+downbarMoreItem('/chat','fa-comments','Chat')+downbarMoreItem('/search','fa-search','Search',{active:p==='search'})+downbarMoreItem('/games','fa-gamepad','Games',{active:p==='games'||p==='bloxdio'})+downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/settings','fa-cog','Settings',{active:p==='settings'})+downbarMoreItem('/wallet','quark','Wallet',{active:p==='wallet'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+'<a href="'+appPath('/notifications')+'" class="downbar-more-item" id="downbar-more-notif"><span class="downbar-more-icon"><i class="fas fa-bell"></i></span><span class="downbar-more-label">Notifications</span></a><button class="downbar-more-item logout" onclick="window.logout()">Logout</button>';
- return '<div class="downbar-overlay" id="downbar-overlay" onclick="window.closeDownbarMore()"></div><div class="downbar-more" id="downbar-more"><div class="downbar-more-handle" onclick="window.closeDownbarMore()"></div><div class="downbar-more-grid">'+items+'</div>'+(g?'':'<div class="downbar-ad-slot" id="downbar-ad-slot"></div>')+'</div>';
+ // TEMPORARY QA CONTROL: remove after New Year lock/celebration testing.
+ const testNewYearItem = '<button type="button" class="downbar-more-item ny-test-launch-item" onclick="window.testNewYearExperience();window.closeDownbarMore()" aria-label="Test New Year lock and celebration"><span class="downbar-more-icon"><i class="fas fa-party-horn"></i></span><span class="downbar-more-label">Test New Year</span></button>';
+ return '<div class="downbar-overlay" id="downbar-overlay" onclick="window.closeDownbarMore()"></div><div class="downbar-more" id="downbar-more"><div class="downbar-more-handle" onclick="window.closeDownbarMore()"></div><div class="downbar-more-grid">'+items+testNewYearItem+'</div>'+(g?'':'<div class="downbar-ad-slot" id="downbar-ad-slot"></div>')+'</div>';
 }
 // ── INJECT ALL NAV SECTIONS ──
 // Called on DOMContentLoaded, BEFORE the page's initPage() runs.
@@ -331,20 +333,22 @@ function showToast(msg, type = 'error') {
 function isNewYearLaunchWeek(date = new Date()) {
   return date >= new Date(2027, 0, 1) && date < new Date(2027, 0, 8);
 }
-function playNewYearCelebration() {
-  if (!isNewYearLaunchWeek()) return;
-  // localStorage is the primary per-browser/device marker; use a persistent
-  // cookie as a fallback when storage access is blocked.
-  try {
-    if (localStorage.getItem(NEW_YEAR_DEVICE_KEY) === '1') return;
-    localStorage.setItem(NEW_YEAR_DEVICE_KEY, '1');
-  } catch (error) {
-    const cookieSeen = document.cookie.split(';').some(item => item.trim() === NEW_YEAR_DEVICE_KEY + '=1');
-    if (cookieSeen || window._newYearCelebrationPlayed) return;
-    window._newYearCelebrationPlayed = true;
+function playNewYearCelebration(forceTest = false) {
+  if (!forceTest && !isNewYearLaunchWeek()) return;
+  // Test runs deliberately bypass the date/device guard without changing the
+  // real once-per-device marker.
+  if (!forceTest) {
     try {
-      document.cookie = NEW_YEAR_DEVICE_KEY + '=1; max-age=31536000; path=/; SameSite=Lax';
-    } catch (_) {}
+      if (localStorage.getItem(NEW_YEAR_DEVICE_KEY) === '1') return;
+      localStorage.setItem(NEW_YEAR_DEVICE_KEY, '1');
+    } catch (error) {
+      const cookieSeen = document.cookie.split(';').some(item => item.trim() === NEW_YEAR_DEVICE_KEY + '=1');
+      if (cookieSeen || window._newYearCelebrationPlayed) return;
+      window._newYearCelebrationPlayed = true;
+      try {
+        document.cookie = NEW_YEAR_DEVICE_KEY + '=1; max-age=31536000; path=/; SameSite=Lax';
+      } catch (_) {}
+    }
   }
   const overlay = document.createElement('div');
   overlay.className = 'ny-celebration';
@@ -376,6 +380,19 @@ function playNewYearCelebration() {
     setTimeout(() => overlay.remove(), 650);
   }, 6500);
 }
+// TEMPORARY QA ONLY: skip the release lock and force the celebration.
+function testNewYearExperience() {
+  const lock = document.getElementById('new-year-lock');
+  if (lock) {
+    clearInterval(lock._countdownInterval);
+    lock.remove();
+  }
+  document.documentElement.classList.remove('new-year-locked');
+  document.querySelectorAll('.ny-celebration').forEach(node => node.remove());
+  playNewYearCelebration(true);
+}
+window.testNewYearExperience = testNewYearExperience;
+
 function initNewYearExperience() {
   if (Date.now() < NEW_YEAR_UNLOCK_AT) {
     const lock = document.createElement('section');
