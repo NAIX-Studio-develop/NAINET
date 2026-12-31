@@ -1189,10 +1189,9 @@ async function loadFeed() {
   const authorIds = [...new Set(allFetchedPosts.map(p => p.author_id).filter(Boolean))];
   let authorProfiles = [];
   if (authorIds.length) {
-    const { data } = await window.supabaseClient.from('profiles')
-      .select('id, username, display_name, pfp_url, verified')
-      .in('id', authorIds);
-    authorProfiles = data || [];
+    const { data, error } = await window.supabaseClient.rpc('get_profile_directory');
+    if (error) console.error('Could not load public post authors:', error);
+    authorProfiles = (data || []).filter(profile => authorIds.includes(profile.id));
   }
   const profileById = new Map(authorProfiles.map(p => [p.id, p]));
   allFetchedPosts.forEach(post => {
@@ -1360,11 +1359,9 @@ function buildPostCard(post) {
     window._pfpFetching = window._pfpFetching || {};
     window._pfpFetching[post.username] = true;
     window.supabaseClient
-      .from('profiles')
-      .select('pfp_url')
-      .eq('username', post.username)
-      .maybeSingle()
-      .then(({ data }) => {
+      .rpc('get_profile_directory', { p_username: post.username })
+      .then(({ data: profiles }) => {
+        const data = profiles?.[0] || null;
         window._pfpFetching[post.username] = false;
         if (data?.pfp_url) {
           window.pfpCache[post.username] = data.pfp_url;
@@ -1723,10 +1720,9 @@ async function loadComments(postId) {
   const commentAuthorIds = [...new Set(visibleComments.map(c => c.author_id).filter(Boolean))];
   let commentProfiles = [];
   if (commentAuthorIds.length) {
-    const { data } = await window.supabaseClient.from('profiles')
-      .select('id, username, display_name, pfp_url')
-      .in('id', commentAuthorIds);
-    commentProfiles = data || [];
+    const { data, error } = await window.supabaseClient.rpc('get_profile_directory');
+    if (error) console.error('Could not load comment authors:', error);
+    commentProfiles = (data || []).filter(profile => commentAuthorIds.includes(profile.id));
   }
   const commentProfileMap = new Map(commentProfiles.map(p => [p.id, p]));
   const postCardForComments = document.querySelector(`.post-card[data-id="${postId}"]`);
