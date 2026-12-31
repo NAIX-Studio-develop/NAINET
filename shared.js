@@ -333,12 +333,18 @@ function isNewYearLaunchWeek(date = new Date()) {
 }
 function playNewYearCelebration() {
   if (!isNewYearLaunchWeek()) return;
+  // localStorage is the primary per-browser/device marker; use a persistent
+  // cookie as a fallback when storage access is blocked.
   try {
     if (localStorage.getItem(NEW_YEAR_DEVICE_KEY) === '1') return;
     localStorage.setItem(NEW_YEAR_DEVICE_KEY, '1');
   } catch (error) {
-    if (window._newYearCelebrationPlayed) return;
+    const cookieSeen = document.cookie.split(';').some(item => item.trim() === NEW_YEAR_DEVICE_KEY + '=1');
+    if (cookieSeen || window._newYearCelebrationPlayed) return;
     window._newYearCelebrationPlayed = true;
+    try {
+      document.cookie = NEW_YEAR_DEVICE_KEY + '=1; max-age=31536000; path=/; SameSite=Lax';
+    } catch (_) {}
   }
   const overlay = document.createElement('div');
   overlay.className = 'ny-celebration';
