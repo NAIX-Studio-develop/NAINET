@@ -1,3 +1,9 @@
+// ── NEW YEAR 2027 RELEASE GATE ──
+// The release gate follows each device's local clock by design.
+const NEW_YEAR_UNLOCK_AT = new Date(2027, 0, 1, 0, 0, 0, 0).getTime();
+const NEW_YEAR_DEVICE_KEY = 'netbashi_new_year_2027_seen';
+if (Date.now() < NEW_YEAR_UNLOCK_AT) document.documentElement.classList.add('new-year-locked');
+
 // ── SUPABASE CLIENT ──
 // Using CDN version - supabase is already available globally
 const SUPABASE_URL = 'https://yrxsoligschhurxwgeop.supabase.co';
@@ -319,6 +325,96 @@ function showToast(msg, type = 'error') {
   t._timeout = setTimeout(() => {
     t.classList.remove('show');
   }, 2800);
+}
+
+// ── NEW YEAR 2027 LOCK + FIRST-VISIT CELEBRATION ──
+function isNewYearLaunchWeek(date = new Date()) {
+  return date >= new Date(2027, 0, 1) && date < new Date(2027, 0, 8);
+}
+function playNewYearCelebration() {
+  if (!isNewYearLaunchWeek()) return;
+  try {
+    if (localStorage.getItem(NEW_YEAR_DEVICE_KEY) === '1') return;
+    localStorage.setItem(NEW_YEAR_DEVICE_KEY, '1');
+  } catch (error) {
+    if (window._newYearCelebrationPlayed) return;
+    window._newYearCelebrationPlayed = true;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'ny-celebration';
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+  const confetti = document.createElement('div');
+  confetti.className = 'ny-confetti';
+  for (let i = 0; i < 34; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'ny-confetti-piece';
+    piece.style.setProperty('--left', Math.random() * 100 + '%');
+    piece.style.setProperty('--delay', Math.random() * 1.2 + 's');
+    piece.style.setProperty('--duration', 2.4 + Math.random() * 2.2 + 's');
+    piece.style.setProperty('--spin', (Math.random() * 720 - 360) + 'deg');
+    confetti.appendChild(piece);
+  }
+  const card = document.createElement('div');
+  card.className = 'ny-celebration-card';
+  card.innerHTML = '<div class="ny-poppers" aria-hidden="true">🎉 🎊 🎉</div>'
+    + '<div class="ny-eyebrow">A NEW CHAPTER BEGINS</div>'
+    + '<div class="ny-year">2027</div>'
+    + '<div class="ny-message">Happy New Year!</div>'
+    + '<div class="ny-submessage">Welcome to NETBASHI.</div>';
+  overlay.append(confetti, card);
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('is-visible'));
+  setTimeout(() => {
+    overlay.classList.remove('is-visible');
+    setTimeout(() => overlay.remove(), 650);
+  }, 6500);
+}
+function initNewYearExperience() {
+  if (Date.now() < NEW_YEAR_UNLOCK_AT) {
+    const lock = document.createElement('section');
+    lock.id = 'new-year-lock';
+    lock.className = 'ny-lock-screen';
+    lock.setAttribute('role', 'dialog');
+    lock.setAttribute('aria-modal', 'true');
+    lock.setAttribute('aria-label', 'NETBASHI New Year release countdown');
+    lock.innerHTML = '<div class="ny-lock-glow"></div><div class="ny-lock-content">'
+      + '<div class="ny-lock-poppers" aria-hidden="true">🎉 🎊 🎉</div>'
+      + '<div class="ny-lock-brand">NETBASHI</div>'
+      + '<div class="ny-lock-kicker">THE NEW YEAR IS ALMOST HERE</div>'
+      + '<h1>2027</h1>'
+      + '<p class="ny-lock-copy">A new chapter. A new community. Your network, your space.</p>'
+      + '<div class="ny-countdown"><div><strong data-ny-days>00</strong><span>Days</span></div>'
+      + '<div><strong data-ny-hours>00</strong><span>Hours</span></div>'
+      + '<div><strong data-ny-minutes>00</strong><span>Minutes</span></div>'
+      + '<div><strong data-ny-seconds>00</strong><span>Seconds</span></div></div>'
+      + '<div class="ny-lock-status"><span class="ny-live-dot"></span> Unlocks at your local midnight</div>'
+      + '<div class="ny-lock-foot">Until then, the network is getting ready.</div></div>';
+    document.body.appendChild(lock);
+    const update = () => {
+      const remaining = Math.max(0, NEW_YEAR_UNLOCK_AT - Date.now());
+      const total = Math.floor(remaining / 1000);
+      const values = { days: Math.floor(total / 86400), hours: Math.floor(total % 86400 / 3600), minutes: Math.floor(total % 3600 / 60), seconds: total % 60 };
+      Object.entries(values).forEach(([key, value]) => {
+        const node = lock.querySelector('[data-ny-' + key + ']');
+        if (node) node.textContent = String(value).padStart(2, '0');
+      });
+      if (remaining <= 0) {
+        clearInterval(lock._countdownInterval);
+        lock.classList.add('is-unlocking');
+        setTimeout(() => {
+          lock.remove();
+          document.documentElement.classList.remove('new-year-locked');
+          playNewYearCelebration();
+        }, 950);
+      }
+    };
+    update();
+    lock._countdownInterval = setInterval(update, 1000);
+    return;
+  }
+  document.documentElement.classList.remove('new-year-locked');
+  playNewYearCelebration();
 }
 
 // ── TIME HELPERS ──
@@ -1216,6 +1312,7 @@ window.openQuickReport = openQuickReport;
 // ── AUTO-INIT: INJECT NAV + SIDEBAR EXPANSION ──
 function _autoInitOnReady() {
   if (typeof injectNav === 'function') injectNav();
+  if (typeof initNewYearExperience === 'function') initNewYearExperience();
   if (typeof initSidebarExpand === 'function') initSidebarExpand();
 }
 
