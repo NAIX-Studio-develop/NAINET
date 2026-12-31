@@ -1791,3 +1791,18 @@ html.new-year-locked body > *:not(#new-year-lock) { visibility: hidden !importan
 .user-tag--violet { color:#c4b0ff; background:rgba(142,108,255,.12); border-color:rgba(142,108,255,.25); }
 .user-tag--red { color:#ffaaa9; background:rgba(255,92,92,.12); border-color:rgba(255,92,92,.25); }
 .post-username-row { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+
+
+/* TEMPORARY QA CONTROL — remove after New Year release testing. */
+.ny-test-unlock {
+  margin-top: 22px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 205, 112, .55);
+  border-radius: 999px;
+  background: rgba(255, 190, 80, .12);
+  color: #ffd58a;
+  font: 600 .82rem/1.2 inherit;
+  cursor: pointer;
+}
+.ny-test-unlock:active { transform: scale(.97); }
+.ny-test-launch-item { color: #d69a37; }
