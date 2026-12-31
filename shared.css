@@ -1801,7 +1801,10 @@ html.new-year-locked body > *:not(#new-year-lock) { visibility: hidden !importan
   border-radius: 999px;
   background: rgba(255, 190, 80, .12);
   color: #ffd58a;
-  font: 600 .82rem/1.2 inherit;
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
 }
 .ny-test-unlock:active { transform: scale(.97); }
