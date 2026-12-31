@@ -1764,21 +1764,68 @@ html.new-year-locked body > *:not(#new-year-lock) { visibility: hidden !importan
 .ny-lock-status { display:inline-flex; align-items:center; gap:9px; margin-top:28px; color:#b8c7df; font-size:.82rem; }
 .ny-live-dot { width:8px; height:8px; border-radius:50%; background:#69dba6; box-shadow:0 0 14px rgba(105,219,166,.7); }
 .ny-lock-foot { margin-top:38px; color:#66748e; font-size:.75rem; }
-.ny-celebration { position:fixed; inset:0; z-index:2147483001; display:grid; place-items:center; overflow:hidden; padding:20px; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,rgba(20,39,78,.96),rgba(5,10,22,.97)); transition:opacity .55s ease; }
+.ny-celebration {
+  position:fixed; inset:0; z-index:2147483001; display:grid; place-items:center;
+  overflow:hidden; padding:24px; pointer-events:none; opacity:0;
+  background:radial-gradient(ellipse at 50% 48%,rgba(12,25,52,.34),rgba(5,12,27,.16) 58%,rgba(4,9,20,.28));
+  -webkit-backdrop-filter:blur(2px) saturate(1.12); backdrop-filter:blur(2px) saturate(1.12);
+  transition:opacity .7s ease;
+}
 .ny-celebration.is-visible { opacity:1; }
-.ny-celebration-card { position:relative; text-align:center; animation:ny-celebrate-pop .8s cubic-bezier(.18,.9,.25,1.25) both; }
-.ny-celebration-card .ny-poppers { margin:0 0 16px; }
-.ny-celebration-card .ny-year { font-size:clamp(6rem,28vw,12rem); }
-.ny-message { margin-top:14px; color:#f7f9ff; font-size:clamp(1.6rem,6vw,2.5rem); font-weight:850; }
-.ny-submessage { margin-top:9px; color:#a9bad8; font-size:.95rem; }
-.ny-confetti { position:absolute; inset:0; overflow:hidden; }
-.ny-confetti-piece { position:absolute; top:-14px; left:var(--left); width:8px; height:14px; border-radius:2px; background:linear-gradient(180deg,#a7caff,#7b8dff); opacity:0; animation:ny-confetti-fall var(--duration) var(--delay) ease-in forwards; }
-.ny-confetti-piece:nth-child(3n) { background:#ffd36f; width:6px; height:10px; }
-.ny-confetti-piece:nth-child(3n + 1) { background:#ff91c8; border-radius:50%; }
-.ny-confetti-piece:nth-child(3n + 2) { background:#7ee5c2; }
-@keyframes ny-confetti-fall { 0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0)} 10%{opacity:1} 100%{opacity:0;transform:translate3d(18px,110vh,0) rotate(var(--spin))} }
-@keyframes ny-rise-in { from{opacity:0;transform:translateY(22px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
-@keyframes ny-celebrate-pop { from{opacity:0;transform:scale(.72) translateY(24px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.ny-celebration.is-leaving { opacity:0; transition:opacity .85s ease; }
+.ny-atmosphere { position:absolute; inset:-20%; opacity:0; background:
+  radial-gradient(circle at 18% 25%,rgba(70,147,255,.22),transparent 26%),
+  radial-gradient(circle at 82% 30%,rgba(255,191,92,.17),transparent 25%),
+  radial-gradient(circle at 52% 82%,rgba(160,115,255,.18),transparent 32%);
+  animation:ny-atmosphere-bloom 6.8s ease both;
+}
+.ny-celebration-card { position:relative; z-index:3; width:min(100%,760px); text-align:center; padding:clamp(18px,4vw,42px); animation:ny-stage-arrive 1.05s cubic-bezier(.16,1,.3,1) both; }
+.ny-celebration-kicker { display:flex; justify-content:center; align-items:center; gap:12px; color:#f6d58e; font-size:clamp(.62rem,2vw,.78rem); font-weight:850; letter-spacing:.28em; text-shadow:0 2px 18px rgba(0,0,0,.45); }
+.ny-celebration-kicker span { width:clamp(20px,6vw,54px); height:1px; background:linear-gradient(90deg,transparent,#f6d58e); }
+.ny-celebration-kicker span:last-child { transform:scaleX(-1); }
+.ny-year-wrap { position:relative; width:max-content; max-width:100%; margin:8px auto 0; isolation:isolate; }
+.ny-year-shadow,.ny-celebration-card .ny-year {
+  font-size:clamp(6rem,28vw,15rem); line-height:.9; letter-spacing:-.095em; font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+.ny-year-shadow { position:absolute; inset:0; z-index:-1; color:rgba(68,151,255,.34); filter:blur(20px); transform:scale(1.08); }
+.ny-celebration-card .ny-year {
+  margin:0; background:linear-gradient(180deg,#fff 4%,#ffe8ac 43%,#f5b84f 78%,#fff3d4 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  -webkit-text-stroke:1px rgba(255,255,255,.16);
+  filter:drop-shadow(0 8px 24px rgba(0,0,0,.25));
+  animation:ny-year-shine 3.2s .6s ease-in-out infinite alternate;
+}
+.ny-message { margin-top:18px; color:#fff; font-size:clamp(1.55rem,5.5vw,3.2rem); line-height:1.08; font-weight:900; letter-spacing:-.045em; text-shadow:0 4px 24px rgba(0,0,0,.45); }
+.ny-submessage { margin:12px auto 0; color:rgba(255,255,255,.9); font-size:clamp(.84rem,2.5vw,1.08rem); line-height:1.5; text-shadow:0 2px 12px rgba(0,0,0,.55); }
+.ny-celebration-signoff { margin-top:30px; color:rgba(255,255,255,.72); font-size:.59rem; font-weight:800; letter-spacing:.2em; text-shadow:0 2px 10px rgba(0,0,0,.55); }
+.ny-fireworks { position:absolute; inset:0; z-index:1; overflow:hidden; }
+.ny-firework { position:absolute; left:var(--x); top:var(--y); width:8px; aspect-ratio:1; border-radius:50%;
+  background:transparent; box-shadow:0 0 0 0 rgba(255,211,126,0);
+  animation:ny-firework-burst 2.1s var(--fire-delay) ease-out infinite;
+}
+.ny-firework::before,.ny-firework::after { content:""; position:absolute; inset:-3px; border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,220,143,0) 0deg 8deg,rgba(255,220,143,.95) 9deg 11deg,rgba(255,220,143,0) 12deg 20deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 18%,#000 20% 100%); mask:radial-gradient(circle,transparent 0 18%,#000 20% 100%);
+}
+.ny-firework::after { transform:rotate(12deg); filter:blur(2px); opacity:.65; }
+.ny-confetti { position:absolute; inset:0; z-index:2; overflow:hidden; }
+.ny-confetti-piece { position:absolute; top:-18px; left:var(--left); width:7px; height:13px; border-radius:2px;
+  background:linear-gradient(180deg,#fff0b6,#e7a83f); opacity:0;
+  animation:ny-confetti-fall var(--duration) var(--delay) cubic-bezier(.18,.62,.32,1) forwards;
+}
+.ny-confetti-piece:nth-child(4n) { background:linear-gradient(180deg,#b7d9ff,#579cff); width:5px; height:16px; }
+.ny-confetti-piece:nth-child(4n + 1) { background:linear-gradient(180deg,#ffd0e5,#ff79b4); border-radius:50%; width:8px; height:8px; }
+.ny-confetti-piece:nth-child(4n + 2) { background:linear-gradient(180deg,#c5ffe8,#55d6aa); width:5px; height:12px; }
+@keyframes ny-confetti-fall { 0%{opacity:0;transform:translate3d(0,-4vh,0) rotate(0)} 8%{opacity:1} 100%{opacity:0;transform:translate3d(var(--sway),108vh,0) rotate(var(--spin))} }
+@keyframes ny-stage-arrive { 0%{opacity:0;transform:translateY(34px) scale(.88);filter:blur(9px)} 65%{opacity:1;filter:blur(0)} 100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)} }
+@keyframes ny-atmosphere-bloom { 0%{opacity:0;transform:scale(.8)} 25%,75%{opacity:1;transform:scale(1.08)} 100%{opacity:0;transform:scale(1.2)} }
+@keyframes ny-year-shine { from{filter:drop-shadow(0 5px 16px rgba(255,193,91,.22))} to{filter:drop-shadow(0 8px 34px rgba(255,193,91,.6))} }
+@keyframes ny-firework-burst { 0%{opacity:0;transform:scale(.05) rotate(0)} 12%{opacity:.95} 72%{opacity:.65} 100%{opacity:0;transform:scale(var(--fire-scale)) rotate(35deg)} }
+@media(max-width:420px) { .ny-celebration{padding:14px} .ny-celebration-card{padding:12px 4px} .ny-celebration-signoff{letter-spacing:.12em;font-size:.52rem} }
+@media(prefers-reduced-motion:reduce) {
+  .ny-celebration *, .ny-celebration *::before, .ny-celebration *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; }
+}
 @media(max-width:420px) { .ny-countdown{gap:6px} .ny-countdown>div{border-radius:11px;padding:12px 3px} .ny-countdown span{font-size:.59rem} }
 
 /* ── REUSABLE ACCOUNT TAGS ── */
@@ -1786,6 +1833,13 @@ html.new-year-locked body > *:not(#new-year-lock) { visibility: hidden !importan
 .user-tag { display:inline-flex; align-items:center; gap:4px; padding:3px 7px; border-radius:999px; border:1px solid rgba(255,255,255,.12); font-size:.64rem; line-height:1.2; font-weight:800; white-space:nowrap; vertical-align:middle; }
 .user-tag i { font-size:.62rem; }
 .user-tag--gold { color:#f4cf7a; background:rgba(201,151,49,.12); border-color:rgba(232,187,91,.28); }
+/* First Yearly gold badge needs real contrast on pale surfaces. */
+[data-variant="light"] .user-tag--gold {
+  color:#704500; background:#fff0c2; border-color:#d8a43b;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.58),0 1px 3px rgba(105,72,14,.12);
+}
+[data-variant="light"] .user-tag--gold i { color:#9b6200; }
+
 .user-tag--blue { color:#9fcaff; background:rgba(74,158,255,.12); border-color:rgba(74,158,255,.25); }
 .user-tag--green { color:#8ce0bd; background:rgba(63,185,132,.12); border-color:rgba(63,185,132,.25); }
 .user-tag--violet { color:#c4b0ff; background:rgba(142,108,255,.12); border-color:rgba(142,108,255,.25); }
