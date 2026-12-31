@@ -1451,6 +1451,7 @@ function renderProfilePage(p, ctx) {
 
   document.querySelectorAll('.profile-tab[data-tab="following"], .profile-tab[data-tab="followers"]').forEach(tab => {
     tab.style.display = privateVisitor ? 'none' : '';
+    if (window.isGuestMode) tab.dataset.guestGate = 'Viewing follower lists';
   });
 
   renderProfileActions(p, isSelf);
