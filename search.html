@@ -200,6 +200,7 @@ if ('serviceWorker' in navigator) {
               <i class="fas fa-circle-check profile-verified-icon" id="profile-verified-icon" style="display:none;" title="Verified"></i>
             </h1>
             <div class="profile-header-username" id="profile-header-username">@—</div>
+            <div id="profile-header-tags" class="profile-tags" aria-label="Account tags"></div>
           </div>
 
           <div class="profile-header-actions" id="profile-header-actions"></div>
@@ -566,6 +567,23 @@ async function loadAllContent() {
   if (gamesRes.error) console.error('[Explore] Could not load games:', gamesRes.error);
 
   const profiles = profilesRes.data || [];
+  // Load reusable account tags once for the discovered profiles.
+  const profileIds = profiles.map(profile => profile.id).filter(Boolean);
+  const profileTagsById = new Map();
+  if (profileIds.length) {
+    const { data: tagRows, error: tagError } = await window.supabaseClient
+      .from('profile_tags')
+      .select('profile_id, tags(slug,label,color,icon)')
+      .in('profile_id', profileIds);
+    if (tagError) console.warn('[Explore] Account tags unavailable:', tagError);
+    (tagRows || []).forEach(row => {
+      const tag = Array.isArray(row.tags) ? row.tags[0] : row.tags;
+      if (!tag) return;
+      if (!profileTagsById.has(row.profile_id)) profileTagsById.set(row.profile_id, []);
+      profileTagsById.get(row.profile_id).push(tag);
+    });
+  }
+  profiles.forEach(profile => { profile.tags = profileTagsById.get(profile.id) || []; });
   const profileById = new Map(profiles.map(profile => [profile.id, profile]));
   const posts = (postsRes.data || []).map(post => {
     const author = profileById.get(post.author_id) || {};
@@ -580,7 +598,8 @@ async function loadAllContent() {
       pfp_url: author.pfp_url || null,
       verified: !!author.verified,
       image_url: image?.url || null,
-      likes: Number(post.likes) || 0
+      likes: Number(post.likes) || 0,
+      tags: author.tags || []
     };
   });
 
@@ -878,6 +897,7 @@ function buildExplorePostRow(post) {
   username.className = 'explore-row-username';
   username.textContent = '@' + (post.username || '');
   name.appendChild(username);
+  appendProfileTagBadges(body, post.tags);
 
   const excerpt = document.createElement('div');
   excerpt.className = 'explore-row-text';
@@ -932,6 +952,7 @@ function buildExploreProfileRow(profile) {
     detail.appendChild(bio);
   }
   body.append(name, detail);
+  appendProfileTagBadges(body, profile.tags);
   row.appendChild(body);
 
   const stats = document.createElement('div');
@@ -1042,6 +1063,26 @@ function buildExplorePostCard(post) {
   return card;
 }
 
+
+// ── REUSABLE ACCOUNT TAG BADGES ──
+function renderProfileTagBadges(tags) {
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return tags.map(tag => {
+    const color = ['gold','blue','green','violet','red'].includes(tag.color) ? tag.color : 'blue';
+    const icon = /^fa-[a-z0-9-]+$/.test(tag.icon || '') ? tag.icon : 'fa-tag';
+    const label = window.escapeHTML(tag.label || tag.slug || 'Tag');
+    return '<span class="user-tag user-tag--' + color + '"><i class="fas ' + icon + '"></i>' + label + '</span>';
+  }).join('');
+}
+function appendProfileTagBadges(container, tags) {
+  const markup = renderProfileTagBadges(tags);
+  if (!markup) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'profile-tags explore-profile-tags';
+  wrap.innerHTML = markup;
+  container.appendChild(wrap);
+}
+
 // ── PROFILE CARD ──
 function buildExploreProfileCard(profile) {
   const card = document.createElement('div');
@@ -1061,6 +1102,7 @@ function buildExploreProfileCard(profile) {
   username.className = 'explore-profile-username';
   username.textContent = '@' + profile.username;
   card.appendChild(username);
+  appendProfileTagBadges(card, profile.tags);
 
   if (profile.bio) {
     const bio = document.createElement('div');
@@ -1329,6 +1371,12 @@ async function loadProfilePage(username) {
     profileData = p;
     profileUserId = p.id;
     profileIsPrivate = !!p.is_private;
+    const { data: profileTagRows, error: profileTagError } = await window.supabaseClient
+      .from('profile_tags')
+      .select('tags(slug,label,color,icon)')
+      .eq('profile_id', p.id);
+    if (profileTagError) console.warn('[Profile] Account tags unavailable:', profileTagError);
+    p.tags = (profileTagRows || []).map(row => Array.isArray(row.tags) ? row.tags[0] : row.tags).filter(Boolean);
 
     const isSelf = window.session && window.session.user.id === p.id;
 
@@ -1440,6 +1488,8 @@ function renderProfilePage(p, ctx) {
 
   document.getElementById('profile-header-name').textContent = p.display_name || p.username;
   document.getElementById('profile-header-username').textContent = '@' + p.username;
+  const profileTagsEl = document.getElementById('profile-header-tags');
+  if (profileTagsEl) profileTagsEl.innerHTML = renderProfileTagBadges(p.tags);
   document.getElementById('profile-verified-icon').style.display = p.verified ? 'inline-block' : 'none';
 
   const privateVisitor = !!p.is_private && !isSelf;
