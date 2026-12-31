@@ -20,6 +20,8 @@ function appPath(path = '') {
 // ── GLOBALS ──
 let session = null;
 let currentUser = null;
+window.isGuestMode = false;
+const GUEST_ALLOWED_PAGES = new Set(['home','search','leaderboard','info','feedback','login']);
 const pfpCache = {};
 let notificationRealtimeChannel = null;
 
@@ -105,148 +107,46 @@ function downbarMoreItem(href, icon, label, opts) {
 }
 
 // ── HEADER ──
-function renderHeaderNav() {
-  const title = document.body.dataset.pageTitle || 'NETBASHI';
-  return ''
-    + '<header class="top-header">'
-    +   '<div class="header-left">'
-    +     '<a href="' + appPath('/') + '" class="header-logo">'
-    +       '<img src="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png" alt="NETBASHI"/>'
-    +     '</a>'
-    +     '<span class="header-page-title">' + title + '</span>'
-    +   '</div>'
-    +   '<div class="header-right">'
-    +     '<span class="header-online-status">'
-    +       '<span class="online-pulse-ring"><span class="online-pulse-dot"></span></span>'
-    +       '<span class="online-count-number" id="online-count">...</span>'
-    +       '<span class="online-status-text">online now</span>'
-    +     '</span>'
-    +     '<button class="hdr-btn theme-toggle" id="theme-btn" onclick="cycleTheme()" title="Toggle theme"><i class="fas fa-moon"></i></button>'
-    +     '<a href="' + appPath('/notifications') + '" class="hdr-btn" title="Notifications">'
-    +       '<i class="fas fa-bell"></i>'
-    +       '<span class="notif-badge" id="notif-badge">0</span>'
-    +     '</a>'
-    +     '<div class="profile-chip" id="profile-chip" onclick="window.toggleDropdown()">'
-    +       '<div class="chip-av" id="chip-av"><span id="chip-initial">?</span></div>'
-    +       '<span class="chip-name" id="chip-name">loading</span>'
-    +       '<span class="chip-arrow"><i class="fas fa-chevron-down"></i></span>'
-    +       '<div class="profile-dropdown" id="profile-dropdown">'
-    +         '<div class="dd-header">'
-    +           '<div class="dd-name" id="dd-name">—</div>'
-    +           '<div class="dd-sub">NETBASHI member</div>'
-    +         '</div>'
-    +         '<a href="' + appPath('/search') + '?u=' + encodeURIComponent(window.currentUser?.username || '') + '" class="dd-item"><span class="di-icon"><i class="fas fa-search"></i></span> My Profile</a>'
-    +         '<a href="' + appPath('/settings') + '" class="dd-item"><span class="di-icon"><i class="fas fa-cog"></i></span> Settings</a>'
-+         '<a href="' + appPath('/leaderboard') + '" class="dd-item"><span class="di-icon"><i class="fas fa-fire" style="color:var(--yellow);"></i></span> Streak · <span class="dd-streak-count" id="dd-streak-count" style="margin-left:4px;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--yellow);font-weight:700;">0</span> days</a>'
-    +         '<a href="' + appPath('/wallet') + '" class="dd-item"><span class="di-icon"><svg class="quark-symbol" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(0 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6.5" transform="rotate(120 20 20)"/></g><g fill="currentColor"><circle cx="20" cy="5" r="2.6"/><circle cx="7" cy="27.5" r="2.6"/><circle cx="33" cy="27.5" r="2.6"/><circle cx="20" cy="20" r="3.1"/></g></svg></span> Wallet <span class="dd-cein-balance" id="dd-quark-balance" style="margin-left:auto;font-family:Space Mono,monospace;font-size:0.72rem;color:var(--neon);font-weight:700;"></span></a>'
-    +         '<a href="' + appPath('/info') + '" class="dd-item"><span class="di-icon"><i class="fas fa-info-circle"></i></span> Info</a>'
-+         '<a href="' + appPath('/feedback') + '" class="dd-item"><span class="di-icon"><i class="fas fa-comment-dots"></i></span> Feedback</a>'
-+         '<button class="dd-item" onclick="window.forceUpdate()"><span class="di-icon"><i class="fas fa-rotate"></i></span> Force Update</button>'
-+         '<div class="dd-div"></div>'
-+         '<button class="dd-item logout" onclick="window.logout()"><span class="di-icon"><i class="fas fa-sign-out-alt"></i></span> Logout</button>'
-    +       '</div>'
-    +     '</div>'
-    +   '</div>'
-    + '</header>';
+function guestGateItem(icon,label){return '<button type="button" class="nav-item guest-gated-item" data-guest-gate="'+label+'"><span class="nav-icon"><i class="fas '+icon+'"></i></span><span class="nav-label-text">'+label+'</span></button>';}
+function guestMoreGateItem(icon,label){return '<button type="button" class="downbar-more-item guest-gated-item" data-guest-gate="'+label+'"><span class="downbar-more-icon"><i class="fas '+icon+'"></i></span><span class="downbar-more-label">'+label+'</span></button>';}
+function renderHeaderNav(){
+ const title=document.body.dataset.pageTitle||'NETBASHI', guest=!!window.isGuestMode;
+ const right=guest
+ ? '<a href="'+appPath('/login')+'" class="guest-auth-link"><i class="fas fa-right-to-bracket"></i><span>Login / Sign up</span></a>'
+ : '<span class="header-online-status"><span class="online-pulse-ring"><span class="online-pulse-dot"></span></span><span class="online-count-number" id="online-count">...</span><span class="online-status-text">online now</span></span><a href="'+appPath('/notifications')+'" class="hdr-btn"><i class="fas fa-bell"></i><span class="notif-badge" id="notif-badge">0</span></a><div class="profile-chip" id="profile-chip" onclick="window.toggleDropdown()"><div class="chip-av" id="chip-av"><span id="chip-initial">?</span></div><span class="chip-name" id="chip-name">loading</span><span class="chip-arrow"><i class="fas fa-chevron-down"></i></span><div class="profile-dropdown" id="profile-dropdown"><div class="dd-header"><div class="dd-name" id="dd-name">—</div><div class="dd-sub">NETBASHI member</div></div><a href="'+appPath('/search')+'?u='+encodeURIComponent(window.currentUser?.username||'')+'" class="dd-item" id="dd-my-profile">My Profile</a><a href="'+appPath('/settings')+'" class="dd-item">Settings</a><a href="'+appPath('/wallet')+'" class="dd-item">Wallet</a><a href="'+appPath('/info')+'" class="dd-item">Info</a><a href="'+appPath('/feedback')+'" class="dd-item">Feedback</a><button class="dd-item" onclick="window.forceUpdate()">Force Update</button><button class="dd-item logout" onclick="window.logout()">Logout</button></div></div>';
+ return '<header class="top-header"><div class="header-left"><a href="'+appPath('/')+'" class="header-logo"><img src="https://uploads.onecompiler.io/43m56waex/45cdqtyrr/nainet-main.png" alt="NETBASHI"/></a><span class="header-page-title">'+title+'</span></div><div class="header-right">'+right+'<button class="hdr-btn theme-toggle" id="theme-btn" onclick="cycleTheme()" title="Toggle theme"><i class="fas fa-moon"></i></button></div></header>';
 }
-
-// ── SIDEBAR ──
-function renderSidebarNav() {
-  const p = getActivePageKey();
-  return ''
-    + '<aside class="sidebar" id="sidebar">'
-    +   '<div class="sidebar-nav-scroll">'
-    +     navItem('/',           'fa-newspaper',   'Feed',          { active: p === 'home' })
-    +     navItem('/chat',       'fa-comments',    'Chat Room',     { active: p === 'chat', id: 'chat-nav', badge: 'chat-nav-badge' })
-    +     navItem('/search',      'fa-search',       'Search',         { active: p === 'search' })
-    +     navItem('/games',      'fa-gamepad',     'Games',         { active: p === 'games' || p === 'bloxdio' })
-    +     navItem('/leaderboard','fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
-    +     navItem('/wallet',     'quark',           'Wallet',        { active: p === 'wallet' })
-    +     navItem('/settings',   'fa-cog',         'Settings',      { active: p === 'settings' })
-    +     navItem('/notifications','fa-bell',      'Notifications', { active: p === 'notifications', id: 'notif-nav', badge: 'notif-nav-badge' })
-    +     navItem('/info',        'fa-info-circle', 'Info',            { active: p === 'info' })
-    +     navItem('/feedback',   'fa-comment-dots','Feedback',      { active: p === 'feedback' })
-    +   '</div>'
-    +   '<div class="sidebar-bottom-fixed">'
-    +     '<button class="sidebar-toggle" onclick="window.toggleSidebarExpand()" title="Toggle sidebar">'
-    +       '<i class="fas fa-chevron-right"></i>'
-    +       '<span class="toggle-label">Collapse</span>'
-    +     '</button>'
-    +     '<div class="sidebar-ad-slot" id="sidebar-ad-slot"></div>'
-    +   '</div>'
-    + '</aside>';
+function renderSidebarNav(){
+ const p=getActivePageKey(),g=!!window.isGuestMode;
+ const items=g
+ ? navItem('/','fa-newspaper','Feed',{active:p==='home'})+navItem('/search','fa-search','Search',{active:p==='search'})+navItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+navItem('/info','fa-info-circle','Info',{active:p==='info'})+navItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+guestGateItem('fa-comments','Chat Room')+guestGateItem('fa-gamepad','Games')+guestGateItem('fa-coins','Wallet')+guestGateItem('fa-cog','Settings')+guestGateItem('fa-bell','Notifications')
+ : navItem('/','fa-newspaper','Feed',{active:p==='home'})+navItem('/chat','fa-comments','Chat Room',{active:p==='chat',id:'chat-nav',badge:'chat-nav-badge'})+navItem('/search','fa-search','Search',{active:p==='search'})+navItem('/games','fa-gamepad','Games',{active:p==='games'||p==='bloxdio'})+navItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+navItem('/wallet','quark','Wallet',{active:p==='wallet'})+navItem('/settings','fa-cog','Settings',{active:p==='settings'})+navItem('/notifications','fa-bell','Notifications',{active:p==='notifications',id:'notif-nav',badge:'notif-nav-badge'})+navItem('/info','fa-info-circle','Info',{active:p==='info'})+navItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'});
+ return '<aside class="sidebar" id="sidebar"><div class="sidebar-nav-scroll">'+items+'</div><div class="sidebar-bottom-fixed">'+(g?'<a class="guest-sidebar-signup" href="'+appPath('/login')+'">Sign in to unlock NETBASHI</a>':'<button class="sidebar-toggle" onclick="window.toggleSidebarExpand()" title="Toggle sidebar"><i class="fas fa-chevron-right"></i><span class="toggle-label">Collapse</span></button><div class="sidebar-ad-slot" id="sidebar-ad-slot"></div>')+'</div></aside>';
 }
-
-// ── DOWNBAR (mobile, 5 icons) ──
-function renderDownbarNav() {
-  const p = getActivePageKey();
-  return ''
-    + '<nav class="downbar" id="downbar">'
-    +   '<div class="downbar-inner">'
-    +     downbarItem('/',        'fa-newspaper', { active: p === 'home',     id: 'downbar-home' })
-    +     '<a href="' + appPath('/chat') + '" class="downbar-item' + (p === 'chat' ? ' active' : '') + '" id="downbar-chat" style="position:relative;">'
-    +       '<span class="downbar-icon"><i class="fas fa-comments"></i></span>'
-    +       '<span class="nav-badge-count" id="downbar-chat-badge">0</span>'
-    +     '</a>'
-    +     downbarItem('/search',  'fa-search',     { active: p === 'search', id: 'downbar-search' })
-    +     downbarItem('/games',   'fa-gamepad',   { active: p === 'games' || p === 'bloxdio', id: 'downbar-games' })
-    +     '<button class="downbar-item more-btn" onclick="window.toggleDownbarMore()" id="downbar-more-btn">'
-    +       '<span class="downbar-icon"><i class="fas fa-ellipsis-h"></i></span>'
-    +     '</button>'
-    +   '</div>'
-    + '</nav>';
+function renderDownbarNav(){
+ const p=getActivePageKey(),g=!!window.isGuestMode;
+ return '<nav class="downbar" id="downbar"><div class="downbar-inner">'+downbarItem('/','fa-newspaper',{active:p==='home',id:'downbar-home'})+(g?downbarItem('/search','fa-search',{active:p==='search',id:'downbar-search'}):'<a href="'+appPath('/chat')+'" class="downbar-item'+(p==='chat'?' active':'')+'" id="downbar-chat"><span class="downbar-icon"><i class="fas fa-comments"></i></span></a>'+downbarItem('/search','fa-search',{active:p==='search',id:'downbar-search'})+downbarItem('/games','fa-gamepad',{active:p==='games'||p==='bloxdio',id:'downbar-games'}))+'<button class="downbar-item more-btn" onclick="window.toggleDownbarMore()" id="downbar-more-btn"><span class="downbar-icon"><i class="fas fa-ellipsis-h"></i></span></button></div></nav>';
 }
-
-// ── DOWNBAR MORE (drawer + overlay) ──
-function renderDownbarMoreNav() {
-  const p = getActivePageKey();
-  return ''
-    + '<div class="downbar-overlay" id="downbar-overlay" onclick="window.closeDownbarMore()"></div>'
-    + '<div class="downbar-more" id="downbar-more">'
-    +   '<div class="downbar-more-handle" onclick="window.closeDownbarMore()"></div>'
-    +   '<div class="downbar-more-grid">'
-    +     downbarMoreItem('/',            'fa-newspaper',   'Feed',          { active: p === 'home' })
-    +     '<a href="' + appPath('/chat') + '" class="downbar-more-item' + (p === 'chat' ? ' active' : '') + '">'
-    +       '<span class="downbar-more-icon"><i class="fas fa-comments"></i></span>'
-    +       '<span class="downbar-more-label">Chat</span>'
-    +       '<span class="nav-badge-count" id="downbar-more-chat-badge" style="position:absolute;top:2px;right:2px;">0</span>'
-    +     '</a>'
-    +     downbarMoreItem('/search',       'fa-search',       'Search',         { active: p === 'search' })
-    +     downbarMoreItem('/games',       'fa-gamepad',     'Games',         { active: p === 'games' || p === 'bloxdio' })
-    +     downbarMoreItem('/leaderboard', 'fa-trophy',      'Leaderboard',   { active: p === 'leaderboard' })
-    +     downbarMoreItem('/settings',    'fa-cog',         'Settings',      { active: p === 'settings' })
-    +     downbarMoreItem('/wallet',      'quark',           'Wallet',        { active: p === 'wallet' })
-    +     downbarMoreItem('/info',          'fa-info-circle', 'Info',            { active: p === 'info' })
-    +     downbarMoreItem('/feedback',    'fa-comment-dots','Feedback',      { active: p === 'feedback' })
-    +     '<a href="' + appPath('/notifications') + '" class="downbar-more-item' + (p === 'notifications' ? ' active' : '') + '" id="downbar-more-notif">'
-    +       '<span class="downbar-more-icon"><i class="fas fa-bell"></i></span>'
-    +       '<span class="downbar-more-label">Notifications</span>'
-    +       '<span class="nav-badge-count" id="downbar-more-notif-badge" style="position:absolute;top:2px;right:2px;">0</span>'
-    +     '</a>'
-    +     '<button class="downbar-more-item logout" onclick="window.logout()">'
-    +       '<span class="downbar-more-icon"><i class="fas fa-sign-out-alt"></i></span>'
-    +       '<span class="downbar-more-label">Logout</span>'
-    +     '</button>'
-    +   '</div>'
-    +   '<div class="downbar-ad-slot" id="downbar-ad-slot"></div>'
-    + '</div>';
+function renderDownbarMoreNav(){
+ const p=getActivePageKey(),g=!!window.isGuestMode;
+ const items=g?downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+guestMoreGateItem('fa-comments','Chat Room')+guestMoreGateItem('fa-gamepad','Games')+guestMoreGateItem('fa-coins','Wallet')+guestMoreGateItem('fa-cog','Settings')+guestMoreGateItem('fa-bell','Notifications')+'<a href="'+appPath('/login')+'" class="downbar-more-item"><span class="downbar-more-icon"><i class="fas fa-right-to-bracket"></i></span><span class="downbar-more-label">Login / Sign up</span></a>'
+ : downbarMoreItem('/','fa-newspaper','Feed',{active:p==='home'})+downbarMoreItem('/chat','fa-comments','Chat')+downbarMoreItem('/search','fa-search','Search',{active:p==='search'})+downbarMoreItem('/games','fa-gamepad','Games',{active:p==='games'||p==='bloxdio'})+downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/settings','fa-cog','Settings',{active:p==='settings'})+downbarMoreItem('/wallet','quark','Wallet',{active:p==='wallet'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+'<a href="'+appPath('/notifications')+'" class="downbar-more-item" id="downbar-more-notif"><span class="downbar-more-icon"><i class="fas fa-bell"></i></span><span class="downbar-more-label">Notifications</span></a><button class="downbar-more-item logout" onclick="window.logout()">Logout</button>';
+ return '<div class="downbar-overlay" id="downbar-overlay" onclick="window.closeDownbarMore()"></div><div class="downbar-more" id="downbar-more"><div class="downbar-more-handle" onclick="window.closeDownbarMore()"></div><div class="downbar-more-grid">'+items+'</div>'+(g?'':'<div class="downbar-ad-slot" id="downbar-ad-slot"></div>')+'</div>';
 }
-
 // ── INJECT ALL NAV SECTIONS ──
 // Called on DOMContentLoaded, BEFORE the page's initPage() runs.
 // Replaces the 4 placeholder divs with the rendered nav.
-function injectNav() {
-  const headerMount     = document.getElementById('app-header');
-  const sidebarMount    = document.getElementById('app-sidebar');
-  const downbarMount    = document.getElementById('app-downbar');
-  const downbarMoreMount = document.getElementById('app-downbar-more');
-
-  if (headerMount)      headerMount.outerHTML      = renderHeaderNav();
-  if (sidebarMount)     sidebarMount.outerHTML     = renderSidebarNav();
-  if (downbarMount)     downbarMount.outerHTML     = renderDownbarNav();
-  if (downbarMoreMount) downbarMoreMount.outerHTML = renderDownbarMoreNav();
+function injectNav(){
+ const h=document.getElementById('app-header')||document.querySelector('.top-header');
+ const side=document.getElementById('app-sidebar')||document.querySelector('.sidebar');
+ const down=document.getElementById('app-downbar')||document.querySelector('.downbar');
+ const more=document.getElementById('app-downbar-more')||document.querySelector('.downbar-more');
+ if(h)h.outerHTML=renderHeaderNav();
+ if(side)side.outerHTML=renderSidebarNav();
+ if(down)down.outerHTML=renderDownbarNav();
+ if(more){const overlay=document.getElementById('downbar-overlay');if(overlay)overlay.remove();more.outerHTML=renderDownbarMoreNav();}
+ else if(document.getElementById('app-downbar-more'))document.getElementById('app-downbar-more').outerHTML=renderDownbarMoreNav();
 }
-
 // ── QUICK REPORT (from any page) ──
 // Redirects to /feedback with query params that pre-fill the target.
 function openQuickReport(targetType, targetId, preview) {
@@ -1125,156 +1025,50 @@ function stopBackgroundTasks() {
 }
 
 // ── PAGE INIT WRAPPER ──
-async function initPage(pageInitFn) {
-  if (_loadingInProgress) return;
-  _loadingInProgress = true;
-  
-  // Show loading screen
-  showLoadingScreen();
-  
-  // Set retry callback
-  setLoadingRetry(() => {
-    _loadingInProgress = true;
-    _currentStepIndex = 0;
-    initPage(pageInitFn);
-  });
-  
-  // Enable escape key for debugging
-  setLoadingEscapeEnabled(true);
-  
-  try {
-    // Step 1: Theme
-    nextLoadingStep();
-    if (typeof window.initTheme === 'function') {
-      window.initTheme();
-    }
-    
-    // Step 2: Auth
-    nextLoadingStep();
-    const sess = await initAuth();
-    if (!sess) {
-      _loadingInProgress = false;
-      return;
-    }
-    await loadAccountPreferencesForSession();
-
-    // Step 3: User Profile
-    nextLoadingStep();
-    const profile = await loadUserProfile();
-    if (profile) {
-      const isOnboardingPage = /(^|\/)onboarding(?:\.html)?$/.test(window.location.pathname);
-      if (!profile.onboarding_completed_at && !isOnboardingPage) {
-        _loadingInProgress = false;
-        window.location.replace(appPath('/onboarding'));
-        return;
-      }
-      updateUserUI(profile);
-      // Streak — runs on every page, once per day, silently
-      try { await updateStreak(); } catch (e) { console.error('updateStreak failed:', e); }
-
-      // ── TIMEOUT ENFORCEMENT ──
-      // Skip the check on /timeout itself to avoid redirect loop
-      const isTimeoutPage = window.location.pathname.endsWith('/timeout.html');
-      if (!isTimeoutPage) {
-        // Auto-clear expired timeouts (RPC handles both state + timeouts table)
-        try {
-          await supabaseClient.rpc('check_and_clear_my_timeout');
-        } catch (e) {
-          console.error('check_and_clear_my_timeout failed:', e);
-        }
-
-        // Re-fetch profile (state may have changed)
-        const rechecked = await loadUserProfile();
-
-        if (rechecked && rechecked.is_timed_out) {
-          // Still timed out → redirect to prison
-          _loadingInProgress = false;
-          window.location.replace(appPath('/timeout'));
-          return;
-        }
-
-      }
-
-      // ── QUARK: DAILY LOGIN CLAIM ──
-      // Server-side idempotent. Silent if already claimed.
-      try { await claimDailyLoginQuarks(); } catch (e) { console.error('claimDailyLoginQuarks failed:', e); }
-    }
-    
-    // Step 4: PFP Cache
-    nextLoadingStep();
-    await loadPfpCache();
-    
-    // Step 5: Page-specific init
-    if (typeof pageInitFn === 'function') {
-      await pageInitFn();
-    }
-    
-    // Step 6: Background tasks
-    nextLoadingStep();
-    startBackgroundTasks();
-    
-    // Step 7: Online & Notifications
-    nextLoadingStep();
-    await Promise.all([
-      loadOnlineCount(),
-      loadNotifCount(),
-      loadChatUnreadCount()
-    ]);
-    setupNotificationRealtime();
-
-    // ── ADS: load ads + mount slots BEFORE hiding the loading screen ──
-    nextLoadingStep(); // extra step for ads
-    try {
-      if (window.Ads && typeof window.Ads.init === 'function') {
-        await window.Ads.init();
-      }
-
-      // Loading-screen ad (show while loading is still visible)
-      const loadingSlot = document.getElementById('loading-ad-slot');
-      if (loadingSlot && window.Ads && typeof window.Ads.mountLoadingSlot === 'function') {
-        window.Ads.mountLoadingSlot(loadingSlot);
-      }
-
-      // Sidebar ad (all pages with a sidebar)
-      const sidebarSlot = document.getElementById('sidebar-ad-slot');
-      if (sidebarSlot && window.Ads && typeof window.Ads.mountSidebarSlot === 'function') {
-        window.Ads.mountSidebarSlot(sidebarSlot);
-      }
-
-      // Downbar more drawer ad (mobile expanded drawer)
-      const downbarSlot = document.getElementById('downbar-ad-slot');
-      if (downbarSlot && window.Ads && typeof window.Ads.mountDownbarSlot === 'function') {
-        window.Ads.mountDownbarSlot(downbarSlot);
-      }
-    } catch (e) {
-      console.log('[Ads init exception]', e);
-    }
-
-    // Complete
-    nextLoadingStep();
-    completeLoading();
-    _loadingInProgress = false;
-
-    // ── ADS: re-render ads that depend on the page being ready ──
-    try {
-      if (window.Ads && typeof window.Ads.reRenderAll === 'function') {
-        setTimeout(() => {
-          try { window.Ads.reRenderAll(); } catch (e) {}
-        }, 200);
-      }
-    } catch (e) {}
-
-  } catch (error) {
-    console.error('Loading error:', error);
-    _loadingInProgress = false;
-    
-    // Show error
-    const friendly = error.friendly || 'Something went wrong';
-    const technical = error.technical || error.message || 'Unknown error';
-    showLoadingError(friendly, technical);
+async function initPage(pageInitFn){
+ if(_loadingInProgress)return;_loadingInProgress=true;showLoadingScreen();
+ setLoadingRetry(()=>{_loadingInProgress=true;_currentStepIndex=0;initPage(pageInitFn);});setLoadingEscapeEnabled(true);
+ try{
+  nextLoadingStep();if(typeof window.initTheme==='function')window.initTheme();
+  nextLoadingStep();const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  session=data?.session||null;window.isGuestMode=!session;
+  const pageKey=getActivePageKey();
+  if(!session&&!GUEST_ALLOWED_PAGES.has(pageKey)){_loadingInProgress=false;window.location.replace(appPath('/login'));return;}
+  if(!session){
+   currentUser=null;document.body.classList.add('guest-view');
+   if(window.initGuestTheme)window.initGuestTheme();
+   injectNav();
+   if(typeof pageInitFn==='function')await pageInitFn();
+   hideLoadingScreen();_loadingInProgress=false;return;
   }
+  document.body.classList.remove('guest-view');injectNav();
+  await loadAccountPreferencesForSession();nextLoadingStep();
+  const profile=await loadUserProfile();
+  if(profile){
+   const isOnboardingPage=/(^|\/)onboarding(?:\.html)?$/.test(window.location.pathname);
+   if(!profile.onboarding_completed_at&&!isOnboardingPage){_loadingInProgress=false;window.location.replace(appPath('/onboarding'));return;}
+   updateUserUI(profile);try{await updateStreak();}catch(e){console.error('updateStreak failed:',e);}
+   if(!window.location.pathname.endsWith('/timeout.html')){
+    try{await supabaseClient.rpc('check_and_clear_my_timeout');}catch(e){console.error(e);}
+    const rechecked=await loadUserProfile();if(rechecked&&rechecked.is_timed_out){_loadingInProgress=false;window.location.replace(appPath('/timeout'));return;}
+   }
+   try{await claimDailyLoginQuarks();}catch(e){console.error(e);}
+  }
+  nextLoadingStep();await loadPfpCache();if(typeof pageInitFn==='function')await pageInitFn();
+  nextLoadingStep();startBackgroundTasks();nextLoadingStep();
+  await Promise.all([loadOnlineCount(),loadNotifCount(),loadChatUnreadCount()]);setupNotificationRealtime();
+  nextLoadingStep();try{if(window.Ads?.init)await window.Ads.init();const a=document.getElementById('loading-ad-slot');if(a&&window.Ads?.mountLoadingSlot)window.Ads.mountLoadingSlot(a);const b=document.getElementById('sidebar-ad-slot');if(b&&window.Ads?.mountSidebarSlot)window.Ads.mountSidebarSlot(b);const d=document.getElementById('downbar-ad-slot');if(d&&window.Ads?.mountDownbarSlot)window.Ads.mountDownbarSlot(d);}catch(e){console.log('[Ads init exception]',e);}
+  nextLoadingStep();completeLoading();_loadingInProgress=false;
+  try{if(window.Ads?.reRenderAll)setTimeout(()=>{try{window.Ads.reRenderAll();}catch(e){}},200);}catch(e){}
+ }catch(error){console.error('Loading error:',error);_loadingInProgress=false;showLoadingError(error.friendly||'Something went wrong',error.technical||error.message||'Unknown error');}
 }
-
+function showGuestGate(feature){
+ let modal=document.getElementById('guest-gate-modal');
+ if(!modal){modal=document.createElement('div');modal.id='guest-gate-modal';modal.className='guest-gate-modal';modal.innerHTML='<div class="guest-gate-card" role="dialog" aria-modal="true" aria-labelledby="guest-gate-title"><button type="button" class="guest-gate-close" aria-label="Close">×</button><div class="guest-gate-icon"><i class="fas fa-lock"></i></div><h2 id="guest-gate-title">Sign in required</h2><p class="guest-gate-message"></p><div class="guest-gate-actions"><a href="'+appPath('/login')+'" class="guest-gate-primary">Sign in</a><a href="'+appPath('/login')+'?mode=signup" class="guest-gate-secondary">Create account</a></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.guest-gate-close'))modal.classList.remove('show');});}
+ modal.querySelector('.guest-gate-message').textContent=(feature||'This feature')+' is available after you sign in.';modal.classList.add('show');
+}
+document.addEventListener('click',e=>{const gate=e.target.closest('[data-guest-gate]');if(window.isGuestMode&&gate){e.preventDefault();e.stopImmediatePropagation();showGuestGate(gate.dataset.guestGate);}},true);
+window.showGuestGate=showGuestGate;window.requireSignIn=feature=>{if(!window.isGuestMode)return true;showGuestGate(feature);return false;};
 // ── CLICK OUTSIDE HANDLER ──
 document.addEventListener('click', e => {
   // Close dropdown
