@@ -155,6 +155,8 @@ async function pageInit(){
   if(reportTarget){
     target.textContent='Reporting '+reportTarget.type+(reportTarget.preview?' — '+reportTarget.preview:'');
   }else{
+    document.querySelector('.page-header h1').textContent='Feedback';
+    document.querySelector('.report-intro').textContent='Share a bug, suggestion, question or idea with the NETBASHI team.';
     document.getElementById('report-form-title').textContent='Send feedback';
     target.parentElement.hidden=true;
     document.getElementById('general-category-field').hidden=false;
