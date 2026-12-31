@@ -118,6 +118,12 @@ function initTheme() {
   const current = getCurrentTheme();
   applyTheme(current.id, current.variant);
 }
+function initGuestTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('netbashi_guest_theme_variant'); } catch (e) {}
+  const variant = saved === 'light' || saved === 'dark' ? saved : (getSystemPreference() === 'light' ? 'light' : 'dark');
+  applyTheme('nebula', variant);
+}
 
 // ── CYCLE (moon/sun button) ──
 function persistThemePreference(variant) {
@@ -133,7 +139,10 @@ function persistThemePreference(variant) {
 function cycleTheme() {
   const current = getCurrentTheme();
   const next = current.variant === 'dark' ? 'light' : 'dark';
-  applyTheme(current.id, next);
+  applyTheme(window.isGuestMode ? 'nebula' : current.id, next);
+  if (window.isGuestMode) {
+    try { localStorage.setItem('netbashi_guest_theme_variant', next); } catch (e) {}
+  }
   persistThemePreference(next);
   return next;
 }
@@ -151,6 +160,7 @@ function switchTheme(familyId) {
 // ── EXPOSE ──
 window.applyTheme = applyTheme;
 window.initTheme = initTheme;
+window.initGuestTheme = initGuestTheme;
 window.cycleTheme = cycleTheme;
 window.toggleTheme = cycleTheme;
 window.switchTheme = switchTheme;
