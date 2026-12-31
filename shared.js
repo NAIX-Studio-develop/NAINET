@@ -1067,7 +1067,17 @@ function showGuestGate(feature){
  if(!modal){modal=document.createElement('div');modal.id='guest-gate-modal';modal.className='guest-gate-modal';modal.innerHTML='<div class="guest-gate-card" role="dialog" aria-modal="true" aria-labelledby="guest-gate-title"><button type="button" class="guest-gate-close" aria-label="Close">×</button><div class="guest-gate-icon"><i class="fas fa-lock"></i></div><h2 id="guest-gate-title">Sign in required</h2><p class="guest-gate-message"></p><div class="guest-gate-actions"><a href="'+appPath('/login')+'" class="guest-gate-primary">Sign in</a><a href="'+appPath('/login')+'?mode=signup" class="guest-gate-secondary">Create account</a></div></div>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.guest-gate-close'))modal.classList.remove('show');});}
  modal.querySelector('.guest-gate-message').textContent=(feature||'This feature')+' is available after you sign in.';modal.classList.add('show');
 }
-document.addEventListener('click',e=>{const gate=e.target.closest('[data-guest-gate]');if(window.isGuestMode&&gate){e.preventDefault();e.stopImmediatePropagation();showGuestGate(gate.dataset.guestGate);}},true);
+document.addEventListener('click',e=>{
+ if(!window.isGuestMode)return;
+ const gate=e.target.closest('[data-guest-gate]');
+ const link=e.target.closest('a[href]');
+ const href=link?.getAttribute('href')||'';
+ const restricted=/(^|\\/)(chat|games|wallet|settings|notifications|moderation)(?:\\.html)?(?:[?#]|$)/i.test(href);
+ if(gate||restricted){
+  e.preventDefault();e.stopImmediatePropagation();
+  showGuestGate(gate?.dataset.guestGate||(href.match(/(chat|games|wallet|settings|notifications|moderation)/i)||[])[0]||'This feature');
+ }
+},true);
 window.showGuestGate=showGuestGate;window.requireSignIn=feature=>{if(!window.isGuestMode)return true;showGuestGate(feature);return false;};
 // ── CLICK OUTSIDE HANDLER ──
 document.addEventListener('click', e => {
