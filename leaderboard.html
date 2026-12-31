@@ -295,7 +295,6 @@ async function loadQuarkTab() {
 
     const presenceByUser = await loadMutualPresence(rows);
     await attachLeaderboardTags(rows);
-    await attachLeaderboardTags(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const balance = Number(person.balance) || 0;
@@ -367,6 +366,7 @@ async function loadGamesLeaderboard(gameSlug = null) {
       return;
     }
 
+    await attachLeaderboardTags(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const seconds = Number(person.total_seconds) || 0;
@@ -427,6 +427,7 @@ async function loadStreakTab() {
     }
 
     const presenceByUser = await loadMutualPresence(rows);
+    await attachLeaderboardTags(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const streak = Number(person.streak) || 0;
