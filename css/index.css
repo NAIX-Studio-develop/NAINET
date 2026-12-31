@@ -1384,3 +1384,27 @@
   transform: scale(0.97);
 }
 .feed-empty-btn i { font-size: 0.82rem; }
+
+/* Guest feed layout: keep the notice in normal document flow below the toolbar. */
+body.guest-view .page-header {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+body.guest-view .page-header > div:last-child {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+body.guest-view .guest-feed-note {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body.guest-view .main,
+body.guest-view #feed {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
