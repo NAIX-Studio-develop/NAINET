@@ -1591,17 +1591,20 @@ function renderProfileActions(p, isSelf) {
   followBtn.className = followBtnClass;
   followBtn.innerHTML = followBtnHTML;
   followBtn.onclick = () => handleFollowClick(followBtnAction);
+  if (window.isGuestMode) followBtn.dataset.guestGate = 'Following members';
   container.appendChild(followBtn);
 
   const msgBtn = document.createElement('a');
   msgBtn.href = '/chat?c=' + encodeURIComponent(dmSlug(window.currentUser?.username, p.username));
   msgBtn.className = 'profile-action-btn secondary';
   msgBtn.innerHTML = '<i class="fas fa-comment"></i> Message';
+  if (window.isGuestMode) { msgBtn.href = '#'; msgBtn.dataset.guestGate = 'Messaging'; }
   container.appendChild(msgBtn);
 
   const reportBtn = document.createElement('button');
   reportBtn.className = 'profile-action-btn danger';
   reportBtn.title = 'Report profile';
+  if (window.isGuestMode) reportBtn.dataset.guestGate = 'Reporting profiles';
   reportBtn.innerHTML = '<i class="fas fa-flag"></i>';
   reportBtn.onclick = () => {
     window.openQuickReport('user', p.id, p.username);
@@ -1617,6 +1620,7 @@ function dmSlug(a, b) {
 }
 
 async function handleFollowClick(action) {
+  if (window.requireSignIn && !window.requireSignIn('Following members')) return;
   if (!profileData) return;
   const target = profileData.id;
 
