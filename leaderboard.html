@@ -167,6 +167,38 @@ async function loadMutualPresence(rows) {
   }
 }
 
+async function attachLeaderboardTags(people) {
+  const ids = [...new Set((people || []).map(person => person.user_id || person.id).filter(Boolean))];
+  const byId = new Map();
+  if (!ids.length) return byId;
+  const { data, error } = await window.supabaseClient
+    .from('profile_tags')
+    .select('profile_id, tags(slug,label,color,icon)')
+    .in('profile_id', ids);
+  if (error) {
+    console.warn('[Leaderboard] Account tags unavailable:', error);
+    return byId;
+  }
+  (data || []).forEach(row => {
+    const tag = Array.isArray(row.tags) ? row.tags[0] : row.tags;
+    if (!tag) return;
+    if (!byId.has(row.profile_id)) byId.set(row.profile_id, []);
+    byId.get(row.profile_id).push(tag);
+  });
+  (people || []).forEach(person => { person.tags = byId.get(person.user_id || person.id) || []; });
+  return byId;
+}
+
+function leaderboardTagMarkup(tags) {
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return tags.map(tag => {
+    const color = ['gold','blue','green','violet','red'].includes(tag.color) ? tag.color : 'blue';
+    const icon = /^fa-[a-z0-9-]+$/.test(tag.icon || '') ? tag.icon : 'fa-tag';
+    return '<span class="user-tag user-tag--' + color + '"><i class="fas ' + icon + '"></i>' +
+      window.escapeHTML(tag.label || tag.slug || 'Tag') + '</span>';
+  }).join('');
+}
+
 function buildLeaderboardRow(rank, person, value, subtitle, isMe, presence = null) {
   const row = document.createElement('div');
   row.className = 'lb-row' + (isMe ? ' me' : '');
@@ -191,6 +223,13 @@ function buildLeaderboardRow(rank, person, value, subtitle, isMe, presence = nul
   username.className = 'lb-username';
   username.textContent = '@' + (person.username || 'member');
   info.append(name, username);
+  const tagsMarkup = leaderboardTagMarkup(person.tags);
+  if (tagsMarkup) {
+    const tags = document.createElement('div');
+    tags.className = 'profile-tags';
+    tags.innerHTML = tagsMarkup;
+    info.appendChild(tags);
+  }
 
   const lastOnline = formatLastOnline(presence);
   if (lastOnline) {
@@ -255,6 +294,8 @@ async function loadQuarkTab() {
     }
 
     const presenceByUser = await loadMutualPresence(rows);
+    await attachLeaderboardTags(rows);
+    await attachLeaderboardTags(rows);
     list.replaceChildren();
     rows.forEach((person, index) => {
       const balance = Number(person.balance) || 0;
