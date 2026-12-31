@@ -1198,6 +1198,7 @@ function buildExplorePostRow(post) {
   username.className = 'explore-row-username';
   username.textContent = '@' + (post.username || '');
   name.appendChild(username);
+  appendProfileTagBadges(body, post.tags);
 
   const excerpt = document.createElement('div');
   excerpt.className = 'explore-row-text';
@@ -1248,6 +1249,7 @@ function buildExploreProfileRow(profile) {
   detail.textContent = '@' + (profile.username || '') +
     (profile.bio ? ' · ' + (profile.bio.length > 70 ? profile.bio.slice(0, 70).trimEnd() + '...' : profile.bio) : '');
   body.append(name, detail);
+  appendProfileTagBadges(body, profile.tags);
   row.appendChild(body);
 
   const stats = document.createElement('div');
