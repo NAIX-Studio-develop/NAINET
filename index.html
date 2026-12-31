@@ -1194,12 +1194,27 @@ async function loadFeed() {
     authorProfiles = (data || []).filter(profile => authorIds.includes(profile.id));
   }
   const profileById = new Map(authorProfiles.map(p => [p.id, p]));
+  const authorTagsById = new Map();
+  if (authorIds.length) {
+    const { data: tagRows, error: tagError } = await window.supabaseClient
+      .from('profile_tags')
+      .select('profile_id, tags(slug,label,color,icon)')
+      .in('profile_id', authorIds);
+    if (tagError) console.warn('Could not load account tags:', tagError);
+    (tagRows || []).forEach(row => {
+      const tag = Array.isArray(row.tags) ? row.tags[0] : row.tags;
+      if (!tag) return;
+      if (!authorTagsById.has(row.profile_id)) authorTagsById.set(row.profile_id, []);
+      authorTagsById.get(row.profile_id).push(tag);
+    });
+  }
   allFetchedPosts.forEach(post => {
     const author = profileById.get(post.author_id) || {};
     post.user_id = post.author_id;
     post.username = author.username || 'member';
     post.display_name = author.display_name || author.username || 'Member';
     post.pfp_url = author.pfp_url || null;
+    post.tags = authorTagsById.get(post.author_id) || [];
     const media = Array.isArray(post.media) ? post.media : [];
     post.image_url = media.find(item => item && item.type === 'image' && item.url)?.url
       || media.find(item => item && item.url)?.url || null;
@@ -1396,8 +1411,16 @@ function buildPostCard(post) {
   
   const meta = document.createElement('div');
   meta.className = 'post-meta';
+  const tagsMarkup = (post.tags || []).map(tag => {
+    const color = ['gold','blue','green','violet','red'].includes(tag.color) ? tag.color : 'blue';
+    const icon = /^fa-[a-z0-9-]+$/.test(tag.icon || '') ? tag.icon : 'fa-tag';
+    return '<span class="user-tag user-tag--' + color + '"><i class="fas ' + icon + '"></i>' + window.escapeHTML(tag.label || tag.slug || 'Tag') + '</span>';
+  }).join('');
   meta.innerHTML = `
-    <div class="post-username">${window.escapeHTML(displayName)}</div>
+    <div class="post-username-row">
+      <div class="post-username">${window.escapeHTML(displayName)}</div>
+      ${tagsMarkup ? '<div class="profile-tags">' + tagsMarkup + '</div>' : ''}
+    </div>
     <div class="post-time">${window.timeAgo(post.created_at)}</div>
   `;
   top.appendChild(meta);
