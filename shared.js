@@ -138,7 +138,7 @@ function renderDownbarMoreNav(){
  const items=g?downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+guestMoreGateItem('fa-comments','Chat Room')+guestMoreGateItem('fa-gamepad','Games')+guestMoreGateItem('fa-coins','Wallet')+guestMoreGateItem('fa-cog','Settings')+guestMoreGateItem('fa-bell','Notifications')+'<a href="'+appPath('/login')+'" class="downbar-more-item"><span class="downbar-more-icon"><i class="fas fa-right-to-bracket"></i></span><span class="downbar-more-label">Login / Sign up</span></a>'
  : downbarMoreItem('/','fa-newspaper','Feed',{active:p==='home'})+downbarMoreItem('/chat','fa-comments','Chat')+downbarMoreItem('/search','fa-search','Search',{active:p==='search'})+downbarMoreItem('/games','fa-gamepad','Games',{active:p==='games'||p==='bloxdio'})+downbarMoreItem('/leaderboard','fa-trophy','Leaderboard',{active:p==='leaderboard'})+downbarMoreItem('/settings','fa-cog','Settings',{active:p==='settings'})+downbarMoreItem('/wallet','quark','Wallet',{active:p==='wallet'})+downbarMoreItem('/info','fa-info-circle','Info',{active:p==='info'})+downbarMoreItem('/feedback','fa-comment-dots','Feedback',{active:p==='feedback'})+'<a href="'+appPath('/notifications')+'" class="downbar-more-item" id="downbar-more-notif"><span class="downbar-more-icon"><i class="fas fa-bell"></i></span><span class="downbar-more-label">Notifications</span></a><button class="downbar-more-item logout" onclick="window.logout()">Logout</button>';
  // TEMPORARY QA CONTROL: remove after New Year lock/celebration testing.
- const testNewYearItem = '<button type="button" class="downbar-more-item ny-test-launch-item" onclick="window.testNewYearExperience();window.closeDownbarMore()" aria-label="Test New Year lock and celebration"><span class="downbar-more-icon"><i class="fas fa-party-horn"></i></span><span class="downbar-more-label">Test New Year</span></button>';
+ const testNewYearItem = '<button type="button" class="downbar-more-item ny-test-launch-item" onclick="window.testNewYearExperience();window.closeDownbarMore()" aria-label="Test New Year lock and celebration"><span class="downbar-more-icon"><i class="fas fa-gift"></i></span><span class="downbar-more-label">Test New Year</span></button>';
  return '<div class="downbar-overlay" id="downbar-overlay" onclick="window.closeDownbarMore()"></div><div class="downbar-more" id="downbar-more"><div class="downbar-more-handle" onclick="window.closeDownbarMore()"></div><div class="downbar-more-grid">'+items+testNewYearItem+'</div>'+(g?'':'<div class="downbar-ad-slot" id="downbar-ad-slot"></div>')+'</div>';
 }
 // ── INJECT ALL NAV SECTIONS ──
@@ -412,7 +412,8 @@ function initNewYearExperience() {
       + '<div><strong data-ny-minutes>00</strong><span>Minutes</span></div>'
       + '<div><strong data-ny-seconds>00</strong><span>Seconds</span></div></div>'
       + '<div class="ny-lock-status"><span class="ny-live-dot"></span> Unlocks at your local midnight</div>'
-      + '<div class="ny-lock-foot">Until then, the network is getting ready.</div></div>';
+      + '<div class="ny-lock-foot">Until then, the network is getting ready.</div>'
+      + '<button type="button" class="ny-test-unlock" onclick="window.testNewYearExperience()">TEST: Skip lock &amp; preview celebration</button></div>';
     document.body.appendChild(lock);
     const update = () => {
       const remaining = Math.max(0, NEW_YEAR_UNLOCK_AT - Date.now());
