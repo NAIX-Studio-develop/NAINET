@@ -107,6 +107,21 @@ if ('serviceWorker' in navigator) {
       </div>
     </div>
 
+    <div class="auth-switcher" role="tablist" aria-label="Choose sign in or sign up">
+      <button class="auth-switch active" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-panel" onclick="window.showAuthPanel('login')">
+        <i class="fas fa-right-to-bracket"></i><span>Sign In</span>
+      </button>
+      <button class="auth-switch" id="signup-tab" type="button" role="tab" aria-selected="false" aria-controls="signup-panel" onclick="window.showAuthPanel('signup')">
+        <i class="fas fa-user-plus"></i><span>Create Account</span>
+      </button>
+    </div>
+
+    <section class="auth-panel" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+      <div class="auth-panel-heading">
+        <h1>Welcome back</h1>
+        <p>Sign in to continue to your NETBASHI space.</p>
+      </div>
+
     <!-- PRIVACY NOTICE -->
     <div class="privacy-notice">
       <div class="privacy-line">
@@ -165,39 +180,49 @@ if ('serviceWorker' in navigator) {
 
     <div class="msg error" id="err"></div>
 
-    <div class="divider"></div>
+    <button class="auth-switch-link" type="button" onclick="window.showAuthPanel('signup')">
+      New to NETBASHI? <strong>Create an account</strong> <i class="fas fa-arrow-right"></i>
+    </button>
+    </section>
 
-    <!-- DIRECT ACCOUNT CREATION -->
-    <div class="request-block" id="signup-block">
-      <div class="request-title">
-        <i class="fas fa-user-plus"></i>
-        Create your account
+    <section class="auth-panel" id="signup-panel" role="tabpanel" aria-labelledby="signup-tab" hidden>
+      <div class="auth-panel-heading">
+        <h1>Join NETBASHI</h1>
+        <p>Create your account and find your community.</p>
       </div>
-      <p class="request-sub">New here? Sign up directly — no invitation required.</p>
-      <div class="field">
-        <label for="signup-username">Username</label>
-        <input type="text" id="signup-username" placeholder="Choose a username" autocomplete="username" maxlength="20"/>
+      <div class="request-block" id="signup-block">
+        <div class="request-title">
+          <i class="fas fa-user-plus"></i>
+          Create your account
+        </div>
+        <p class="request-sub">New here? Sign up directly — no invitation required.</p>
+        <div class="field">
+          <label for="signup-username">Username</label>
+          <input type="text" id="signup-username" placeholder="Choose a username" autocomplete="username" maxlength="20"/>
+        </div>
+        <div class="field">
+          <label for="signup-email">Email</label>
+          <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email"/>
+        </div>
+        <div class="field">
+          <label for="signup-password">Password</label>
+          <input type="password" id="signup-password" placeholder="Create a password" autocomplete="new-password"/>
+        </div>
+        <div class="field">
+          <label for="signup-confirm-password">Confirm password</label>
+          <input type="password" id="signup-confirm-password" placeholder="Enter password again" autocomplete="new-password" onkeydown="window.signupEnter(event)"/>
+        </div>
+        <button class="request-btn" id="signup-btn" onclick="window.createAccount()">
+          <i class="fas fa-user-plus"></i>
+          <span id="signup-btn-text">Create Account</span>
+        </button>
+        <div class="msg error" id="signup-err"></div>
+        <p class="request-note">Use a valid email address. Email verification is not required for NETBASHI accounts.</p>
       </div>
-      <div class="field">
-        <label for="signup-email">Email</label>
-        <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email"/>
-      </div>
-      <div class="field">
-        <label for="signup-password">Password</label>
-        <input type="password" id="signup-password" placeholder="Create a password" autocomplete="new-password"/>
-      </div>
-      <div class="field">
-        <label for="signup-confirm-password">Confirm password</label>
-        <input type="password" id="signup-confirm-password" placeholder="Enter password again" autocomplete="new-password" onkeydown="window.signupEnter(event)"/>
-      </div>
-      <button class="request-btn" id="signup-btn" onclick="window.createAccount()">
-        <i class="fas fa-user-plus"></i>
-        <span id="signup-btn-text">Create Account</span>
+      <button class="auth-switch-link" type="button" onclick="window.showAuthPanel('login')">
+        <i class="fas fa-arrow-left"></i> Already have an account? <strong>Sign in</strong>
       </button>
-      <div class="msg error" id="signup-err"></div>
-      <p class="request-note">Use a valid email address. Email verification is not required for NETBASHI accounts.</p>
-    </div>
-
+    </section>
   </div>
 
   <!-- FOOTER -->
@@ -236,6 +261,23 @@ window.supabaseClient.auth.getSession().then(({ data }) => {
 <!-- ── LOGIN LOGIC ── -->
 <script>
 let pwVisible = false;
+
+window.showAuthPanel = function (panel) {
+  const signup = panel === 'signup';
+  const loginPanel = document.getElementById('login-panel');
+  const signupPanel = document.getElementById('signup-panel');
+  const loginTab = document.getElementById('login-tab');
+  const signupTab = document.getElementById('signup-tab');
+  loginPanel.hidden = signup;
+  signupPanel.hidden = !signup;
+  loginTab.classList.toggle('active', !signup);
+  signupTab.classList.toggle('active', signup);
+  loginTab.setAttribute('aria-selected', String(!signup));
+  signupTab.setAttribute('aria-selected', String(signup));
+  document.title = signup ? 'NETBASHI — Create Account' : 'NETBASHI — Login';
+  const firstInput = document.querySelector(signup ? '#signup-username' : '#login-input');
+  if (firstInput) firstInput.focus({ preventScroll: true });
+};
 
 window.togglePw = function () {
   pwVisible = !pwVisible;
