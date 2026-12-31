@@ -1320,7 +1320,7 @@ function trackViewsForVisiblePosts() {
 // ── MEMBER SAFETY: block another account ──
 window.blockMember = async function(targetUserId, displayName) {
   const myId = window.session?.user?.id;
-  if (!myId) { window.showToast('Please sign in first.', 'error'); return; }
+  if (!myId) { if(window.requireSignIn)window.requireSignIn('Blocking members');else window.showToast('Please sign in first.', 'error'); return; }
   if (!targetUserId || targetUserId === myId) return;
   const label = displayName || 'this member';
   if (!window.confirm('Block ' + label + '? They will no longer be able to contact you through supported NETBASHI interactions. You can unblock them in Settings.')) return;
@@ -1554,7 +1554,8 @@ let shareTargetsCache = [];
 
 async function sharePost(postId, postContent, btn) {
   if (!window.session?.user) {
-    window.showToast('You must be logged in', 'error');
+    if (window.requireSignIn) window.requireSignIn('Sharing posts');
+    else window.showToast('You must be logged in', 'error');
     return;
   }
   pendingSharePostId = postId;
