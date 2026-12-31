@@ -350,35 +350,55 @@ function playNewYearCelebration(forceTest = false) {
       } catch (_) {}
     }
   }
+  // Build a transparent, cinematic celebration layer over the live page.
   const overlay = document.createElement('div');
   overlay.className = 'ny-celebration';
   overlay.setAttribute('role', 'status');
   overlay.setAttribute('aria-live', 'polite');
+
+  const atmosphere = document.createElement('div');
+  atmosphere.className = 'ny-atmosphere';
+  const fireworks = document.createElement('div');
+  fireworks.className = 'ny-fireworks';
+  for (let i = 0; i < 4; i++) {
+    const burst = document.createElement('span');
+    burst.className = 'ny-firework';
+    burst.style.setProperty('--x', [16, 82, 27, 73][i] + '%');
+    burst.style.setProperty('--y', [25, 22, 68, 72][i] + '%');
+    burst.style.setProperty('--fire-delay', (i * .42) + 's');
+    burst.style.setProperty('--fire-scale', (0.72 + Math.random() * .55).toFixed(2));
+    fireworks.appendChild(burst);
+  }
+
   const confetti = document.createElement('div');
   confetti.className = 'ny-confetti';
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 76; i++) {
     const piece = document.createElement('span');
     piece.className = 'ny-confetti-piece';
     piece.style.setProperty('--left', Math.random() * 100 + '%');
-    piece.style.setProperty('--delay', Math.random() * 1.2 + 's');
-    piece.style.setProperty('--duration', 2.4 + Math.random() * 2.2 + 's');
-    piece.style.setProperty('--spin', (Math.random() * 720 - 360) + 'deg');
+    piece.style.setProperty('--delay', (Math.random() * 2.1) + 's');
+    piece.style.setProperty('--duration', (3.1 + Math.random() * 2.8) + 's');
+    piece.style.setProperty('--spin', (Math.random() * 1080 - 540) + 'deg');
+    piece.style.setProperty('--sway', (Math.random() * 130 - 65) + 'px');
     confetti.appendChild(piece);
   }
+
   const card = document.createElement('div');
   card.className = 'ny-celebration-card';
-  card.innerHTML = '<div class="ny-poppers" aria-hidden="true">🎉 🎊 🎉</div>'
-    + '<div class="ny-eyebrow">A NEW CHAPTER BEGINS</div>'
-    + '<div class="ny-year">2027</div>'
-    + '<div class="ny-message">Happy New Year!</div>'
-    + '<div class="ny-submessage">Welcome to NETBASHI.</div>';
-  overlay.append(confetti, card);
+  card.innerHTML = '<div class="ny-celebration-kicker"><span></span> NETBASHI PRESENTS <span></span></div>'
+    + '<div class="ny-year-wrap"><div class="ny-year-shadow" aria-hidden="true">2027</div><div class="ny-year">2027</div></div>'
+    + '<div class="ny-message">A whole new chapter.</div>'
+    + '<div class="ny-submessage">Happy New Year — let’s make it unforgettable.</div>'
+    + '<div class="ny-celebration-signoff">NEW YEAR · NEW CONNECTIONS · SAME COMMUNITY</div>';
+
+  overlay.append(atmosphere, fireworks, confetti, card);
   document.body.appendChild(overlay);
   requestAnimationFrame(() => overlay.classList.add('is-visible'));
   setTimeout(() => {
     overlay.classList.remove('is-visible');
-    setTimeout(() => overlay.remove(), 650);
-  }, 6500);
+    overlay.classList.add('is-leaving');
+    setTimeout(() => overlay.remove(), 900);
+  }, 6800);
 }
 // TEMPORARY QA ONLY: skip the release lock and force the celebration.
 function testNewYearExperience() {
