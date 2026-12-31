@@ -414,7 +414,8 @@ function parseContent(text) {
 
 function openPostModal() {
   if (!window.session || !window.currentUser) {
-    window.showToast('You must be logged in', 'error');
+    if (window.requireSignIn) window.requireSignIn('Creating posts');
+    else window.showToast('You must be logged in', 'error');
     return;
   }
 
@@ -705,7 +706,8 @@ async function submitPost() {
     return;
   }
   if (!window.session || !window.session.user) {
-    window.showToast('You must be logged in', 'error');
+    if (window.requireSignIn) window.requireSignIn('Liking posts');
+    else window.showToast('You must be logged in', 'error');
     return;
   }
 
@@ -1173,13 +1175,14 @@ async function loadFeed() {
 
   let allFetchedPosts = postsRes.data || [];
   // Hide accounts the signed-in member has blocked from their feed.
-  const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
-    .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
-  if (blockLookupError) {
-    console.error('Could not load blocked accounts for feed filtering:', blockLookupError);
-  } else if (myBlocks?.length) {
-    const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
-    allFetchedPosts = allFetchedPosts.filter(post => !blockedIds.has(post.author_id));
+  if (window.session?.user?.id) {
+    const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
+      .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
+    if (blockLookupError) console.error('Could not load blocked accounts for feed filtering:', blockLookupError);
+    else if (myBlocks?.length) {
+      const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
+      allFetchedPosts = allFetchedPosts.filter(post => !blockedIds.has(post.author_id));
+    }
   }
   const authorIds = [...new Set(allFetchedPosts.map(p => p.author_id).filter(Boolean))];
   let authorProfiles = [];
@@ -1647,7 +1650,8 @@ function closePostShareModal() {
 
 async function toggleLike(postId, btn) {
   if (!window.session || !window.session.user) {
-    window.showToast('You must be logged in', 'error');
+    if (window.requireSignIn) window.requireSignIn('Commenting');
+    else window.showToast('You must be logged in', 'error');
     return;
   }
   
@@ -1704,13 +1708,14 @@ async function loadComments(postId) {
     .eq('post_id', postId)
     .order('created_at', { ascending: true });
   let visibleComments = comments || [];
-  const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
-    .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
-  if (blockLookupError) {
-    console.error('Could not load blocked accounts for comments:', blockLookupError);
-  } else if (myBlocks?.length) {
-    const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
-    visibleComments = visibleComments.filter(comment => !blockedIds.has(comment.author_id));
+  if (window.session?.user?.id) {
+    const { data: myBlocks, error: blockLookupError } = await window.supabaseClient
+      .from('blocks').select('blocked_id').eq('blocker_id', window.session.user.id);
+    if (blockLookupError) console.error('Could not load blocked accounts for comments:', blockLookupError);
+    else if (myBlocks?.length) {
+      const blockedIds = new Set(myBlocks.map(row => row.blocked_id));
+      visibleComments = visibleComments.filter(comment => !blockedIds.has(comment.author_id));
+    }
   }
   const commentAuthorIds = [...new Set(visibleComments.map(c => c.author_id).filter(Boolean))];
   let commentProfiles = [];
@@ -1969,7 +1974,7 @@ function updateBannerStreak() {
 // ── QUARK BALANCE BANNER ──
 async function updateBannerQuarks() {
   const el = document.getElementById('banner-cein-count');
-  if (!el) return;
+  if (!el || !window.session?.user?.id) return;
   try {
     const { data, error } = await window.supabaseClient.rpc('get_my_credits');
     if (error || !data || !data.ok) return;
@@ -2001,7 +2006,20 @@ async function pageInit() {
   await loadFeed();
 
   updateBannerStreak();
-  updateBannerQuarks();
+  if (window.session?.user?.id) updateBannerQuarks();
+  if (window.isGuestMode) {
+    document.body.classList.add('guest-view');
+    document.querySelectorAll('.create-post-btn, .feed-compose, [data-auth-only="true"]').forEach(el => el.hidden = true);
+    document.querySelectorAll('.feed-tab[data-feed="following"]').forEach(el => el.hidden = true);
+    const host = document.querySelector('.feed-header, .feed-top, .feed-toolbar, .page-header');
+    if (host && !document.getElementById('guest-feed-note')) {
+      const note = document.createElement('div');
+      note.id = 'guest-feed-note';
+      note.className = 'guest-feed-note';
+      note.innerHTML = '<strong>Welcome to NETBASHI</strong><span>You are browsing as a guest. Sign in to post, like, comment and follow people.</span><a href="./login.html">Join the community</a>';
+      host.appendChild(note);
+    }
+  }
 
   try {
     const tryMountFeedAd = (attempt = 0) => {
